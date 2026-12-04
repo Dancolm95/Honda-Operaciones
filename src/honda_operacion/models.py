@@ -1,0 +1,41 @@
+from django.db import models
+
+
+class CierreProductividad(models.Model):
+    fecha_operativa = models.DateField()
+    origen_fecha_operativa = models.CharField(max_length=255)
+    importado_en = models.DateTimeField(auto_now_add=True)
+    resumen = models.JSONField()
+
+
+class ReporteProductividad(models.Model):
+    cierre = models.ForeignKey(
+        CierreProductividad, on_delete=models.CASCADE, related_name="reportes"
+    )
+    centro = models.CharField(max_length=4)
+    archivo = models.CharField(max_length=255)
+    extraido_en = models.DateTimeField(null=True, blank=True)
+    filas = models.JSONField()
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        permissions = [
+            ("importar_cierre", "Puede importar un cierre de productividad"),
+            ("activar_reporte", "Puede activar una versión de un reporte"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["cierre", "centro"],
+                condition=models.Q(activo=True),
+                name="un_reporte_activo_por_centro",
+            ),
+        ]
+
+
+class CargaProductividad(models.Model):
+    cierre = models.ForeignKey(CierreProductividad, on_delete=models.CASCADE, related_name="cargas")
+    registrada_en = models.DateTimeField(auto_now_add=True)
+    reportes = models.JSONField()
+
+    class Meta:
+        ordering = ["-pk"]

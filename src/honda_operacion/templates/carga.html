@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block titulo %}Cargar un cierre{% endblock %}
+{% block estilos %}
+  main { width: min(48rem, 94%); margin: 4vh auto; overflow-wrap: anywhere; }
+  nav { margin-top: .6rem; }
+  h2 { font-size: 1.1rem; margin-bottom: .3rem; }
+  p { margin: .4rem 0; }
+  input { min-width: 0; background: white; color: inherit; }
+  input[type=file] { font-size: .91rem; }
+  input[type=date] { max-width: 16rem; }
+  .reportes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  @media (max-width: 43rem) { .reportes { grid-template-columns: 1fr; gap: 0; } }
+  .errorlist { color: #972728; margin: .3rem 0; padding-left: 1.2rem; }
+  .aviso { padding: 1rem; margin: 1rem 0; background: #fdf2f1; border-radius: .5rem; }
+  .resultado { padding: 1rem; background: #edf7f4; border-radius: .5rem; }
+  table { width: 100%; border-collapse: collapse; text-align: right; font-variant-numeric: tabular-nums; }
+  caption { text-align: left; margin: 1rem 0 .4rem; font-weight: 650; }
+  th, td { padding: .35rem; border-bottom: 1px solid #bbd4cd; }
+  th:first-child { text-align: left; }
+{% endblock %}
+{% block contenido %}
+  <nav><a href="{% url 'inicio' %}">Volver a mi acceso</a></nav>
+  {% if recibo %}
+    <h1>Resultado de la carga</h1>
+    <section class="resultado" aria-label="Resultado">
+      {% for mensaje in recibo.mensajes %}<p>{{ mensaje }}</p>{% endfor %}
+      <table>
+        <caption>Versiones activas · {{ recibo.fecha }}</caption>
+        <thead><tr><th>Centro</th><th>Filas SAP</th><th>Filas MP</th><th>Total MP</th></tr></thead>
+        <tbody>
+          {% for centro, datos in resumen.items %}
+            <tr><th scope="row">{{ centro }}</th><td>{{ datos.filas_origen }}</td>
+              <td>{{ datos.filas_mp }}</td><td>{{ datos.suma_componentes_mp }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    <p>Las versiones inactivas quedan fuera de estos totales.</p>
+    <p><a href="{% url 'consultar' %}?cierre={{ cierre_id }}">Consultar este cierre</a></p>
+    <p><a href="{% url 'cargar' %}">Cargar otro cierre</a></p>
+  {% else %}
+    <h1>Cargar un cierre</h1>
+    <p>Selecciona los tres archivos XLSX del mismo día. Revisa a qué centro corresponde cada reporte.</p>
+    {% if form.errors %}
+      <div class="aviso" role="alert">
+        <strong>No se guardó la carga.</strong>
+        {{ form.non_field_errors }}
+        <p>Revisa los datos y vuelve a seleccionar los tres archivos.</p>
+      </div>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ form.fecha.as_field_group }}
+      {{ form.seguimiento.as_field_group }}
+      <small>Si el seguimiento cambió o el día no tiene reglas confirmadas, la carga se detiene.</small>
+      <div class="reportes">
+        <div>{{ form.reporte_3001.as_field_group }}</div>
+        <div>{{ form.reporte_3005.as_field_group }}</div>
+      </div>
+      <h2>Fecha y hora de extracción</h2>
+      <small>Usa la hora de Lima. Si no consta en el origen, deja el campo vacío.</small>
+      <div class="reportes">
+        <div>{{ form.extraccion_3001.as_field_group }}</div>
+        <div>{{ form.extraccion_3005.as_field_group }}</div>
+      </div>
+      <button type="submit">Validar y guardar</button>
+      <p><small>Las correcciones se guardan como versiones inactivas hasta que se confirmen.</small></p>
+    </form>
+  {% endif %}
+{% endblock %}

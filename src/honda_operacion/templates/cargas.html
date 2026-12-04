@@ -1,0 +1,27 @@
+{% with cargas=cierre.cargas.all %}
+  {% if cargas %}
+    <p>Última carga aceptada · <strong>{{ cargas.0.registrada_en|date:"d/m/Y H:i:s" }}</strong> (Lima)</p>
+    <details class="historial-cargas">
+      <summary>Historial de cargas del cierre ({{ cargas|length }})</summary>
+      <p>Seguimiento de todas las cargas · {{ cierre.origen_fecha_operativa }}</p>
+      <div class="tabla" tabindex="0" role="region" aria-label="Cargas aceptadas">
+        <table class="texto">
+          <thead><tr><th>Carga</th><th>Fecha y hora (Lima)</th><th>Reportes recibidos</th></tr></thead>
+          <tbody>
+          {% for carga in cargas %}
+            <tr><th scope="row">{{ carga.pk }}</th>
+              <td>{{ carga.registrada_en|date:"d/m/Y H:i:s" }}</td>
+              <td>{% for centro, dato in carga.reportes.items %}
+                <div>{{ centro }} · {{ dato.archivo }} · Versión {{ dato.version }} · {{ dato.tipo }}</div>
+              {% endfor %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <small>Solo se muestran cargas aceptadas desde que se habilitó el historial.</small>
+    </details>
+  {% else %}
+    <p>El cierre es anterior al historial de cargas. La próxima carga aceptada aparecerá aquí.</p>
+  {% endif %}
+{% endwith %}

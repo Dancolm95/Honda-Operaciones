@@ -1,0 +1,49 @@
+{% extends "base_consulta.html" %}
+{% block titulo %}Consultar cierres{% endblock %}
+{% block contenido %}
+  <nav>
+    <a href="{% url 'inicio' %}">Volver a mi acceso</a>
+    {% if 'importar_cierre' in permisos %}<a href="{% url 'cargar' %}">Cargar un cierre</a>{% endif %}
+  </nav>
+  <h1>Consultar cierres</h1>
+  {% if not fechas %}
+    <p>Aún no hay cierres guardados.</p>
+  {% else %}
+    <form class="filtro" method="get">
+      <label for="cierre">Fecha operativa</label>
+      <select id="cierre" name="cierre">
+        {% for opcion in fechas %}
+          <option value="{{ opcion.pk }}" {% if opcion.pk == cierre.pk %}selected{% endif %}>
+            {{ opcion.fecha_operativa|date:"d/m/Y" }} · Cierre {{ opcion.pk }}
+          </option>
+        {% endfor %}
+      </select>
+      <button type="submit">Consultar</button>
+    </form>
+    <p>Seguimiento · <strong>{{ cierre.origen_fecha_operativa }}</strong></p>
+    <small>Cierre registrado el {{ cierre.importado_en|date:"d/m/Y H:i:s" }} (Lima). Se muestran las versiones activas.</small>
+    {% include "cargas.html" %}
+    <section class="centros" aria-label="Resumen por centro">
+      {% for centro, datos in cierre.resumen.items %}
+        <article {% if centro == reporte.centro %}class="actual"{% endif %}>
+          <h2>{{ centro }}{% if centro == '3001' %} · Local{% elif centro == '3005' %} · Exportación{% endif %}</h2>
+          <p><strong class="total">{{ datos.suma_componentes_mp }}</strong> Total MP</p>
+          <p>{{ datos.filas_origen }} filas SAP · {{ datos.filas_mp }} MP · {{ datos.filas_honda }} Honda · {{ datos.filas_kits }} Kits</p>
+          <p>Filas donde el total SAP difiere de la suma de actividades · <strong>{{ datos.filas_con_diferencia_total }} de {{ datos.filas_origen }}</strong></p>
+          <small>El total MP suma las cuatro actividades de las filas MP.</small>
+          <p>MP · {{ datos.codigos_mp_sin_asignacion|length }} sin asignación · {{ datos.codigos_mp_en_conflicto|length }} en conflicto</p>
+          <nav aria-label="Centro {{ centro }}">
+            <a href="?cierre={{ cierre.pk }}&amp;centro={{ centro }}#detalle">Ver filas de {{ centro }}</a>
+            <a href="{% url 'versiones' cierre.pk centro %}">Historial de {{ centro }}</a>
+          </nav>
+        </article>
+      {% endfor %}
+    </section>
+    {% if reporte %}
+      <section class="detalle" id="detalle" aria-labelledby="titulo-detalle">
+        <h2 id="titulo-detalle">Centro {{ reporte.centro }} · {{ cierre.fecha_operativa|date:"d/m/Y" }}</h2>
+        {% include "filas.html" %}
+      </section>
+    {% endif %}
+  {% endif %}
+{% endblock %}

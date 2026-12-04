@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Acceso a productividad{% endblock %} · Honda Operación</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f3f5f8; color: #182c40; font: 1rem/1.55 system-ui, sans-serif; }
+    main { width: min(28rem, 92%); margin: 9vh auto; padding: clamp(1.5rem, 5vw, 2.6rem);
+           background: white; border: 1px solid #d4dce4; border-radius: 1rem; }
+    header { color: #41576d; font-size: .88rem; font-weight: 650; }
+    h1 { margin: 1.5rem 0 .5rem; font-size: 1.7rem; line-height: 1.2; }
+    label { display: block; margin: 1rem 0 .25rem; font-weight: 600; }
+    input, button { width: 100%; padding: .72rem; font: inherit; border: 1px solid #718497; border-radius: .4rem; }
+    button { background: #193e60; color: white; font-weight: 650; margin-top: 1.5rem; cursor: pointer; }
+    button:hover { background: #102d46; }
+    :focus-visible { outline: 3px solid #0d7290; outline-offset: 3px; }
+    [role=alert] { color: #972728; }
+    small { color: #41576d; }
+    a { color: #174f78; }
+    .accion { display: block; text-align: center; text-decoration: none; padding: .75rem;
+              border-radius: .4rem; background: #193e60; color: white; font-weight: 650; }
+    .secundario { background: white; color: #193e60; }
+    .secundario:hover { background: #f3f5f8; }
+    {% block estilos %}{% endblock %}
+  </style>
+</head>
+<body>
+<main>
+  {% if ensayo %}<p style="padding:.65rem;background:#fff0cc;color:#653c00"><strong>ENSAYO P13 · Base de prueba</strong></p>{% endif %}
+  <header>Honda Operación · Productividad</header>
+  {% block contenido %}{% endblock %}
+</main>
+</body>
+</html>

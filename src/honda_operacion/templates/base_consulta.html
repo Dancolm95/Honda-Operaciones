@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block estilos %}
+  main { width: min(78rem, 96%); margin: 4vh auto; padding: clamp(1rem, 3vw, 2rem); }
+  nav, .filtro, .cifras { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1.4rem; }
+  nav { margin-top: .5rem; }
+  p { margin: .45rem 0; overflow-wrap: anywhere; }
+  h2 { font-size: 1.25rem; margin: 0; }
+  .filtro { margin: 1.3rem 0 .8rem; gap: .6rem; }
+  .filtro label, .filtro button { margin: 0; width: auto; }
+  select { padding: .7rem; border: 1px solid #718497; border-radius: .4rem; max-width: 100%;
+           color: inherit; background: white; font: inherit; }
+  .centros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr));
+             gap: 1rem; margin: 1.5rem 0; }
+  article { border: 1px solid #c5d1dd; padding: 1.2rem; border-radius: .65rem; }
+  article.actual { background: #f1f7fc; border-color: #326993; }
+  .total { font-size: 1.8rem; color: #135e55; margin-right: .3rem; }
+  article a { display: inline-block; margin-top: .5rem; font-weight: 650; }
+  .detalle { border-top: 1px solid #c5d1dd; padding-top: 1rem; }
+  .cifras { background: #f3f5f8; padding: .8rem; margin: .9rem 0; }
+  .aviso { color: #834217; background: #fff3e4; padding: .2rem .35rem; border-radius: .3rem; }
+  .tabla { overflow: auto; max-height: 65vh; border: 1px solid #c5d1dd; border-radius: .45rem; margin-top: .8rem; }
+  table { width: 100%; border-spacing: 0; font-size: .9rem; text-align: right; font-variant-numeric: tabular-nums; }
+  th, td { padding: .6rem; vertical-align: top; border-bottom: 1px solid #d4dce4; }
+  thead th { position: sticky; top: 0; background: #193e60; color: white; white-space: nowrap; }
+  .texto { text-align: left; min-width: 10rem; }
+  td.kits { background: #ffe2a8; color: #613500; font-weight: 700; }
+  summary { color: #174f78; cursor: pointer; }
+  .original { white-space: pre-wrap; overflow-wrap: anywhere; }
+  tbody tr:nth-child(even) { background: #f6f8fa; }
+{% endblock %}

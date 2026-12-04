@@ -1,0 +1,50 @@
+<p><strong>{{ reporte.archivo }}</strong> · Sheet1 · Versión {% if reporte.activo %}activa{% else %}inactiva{% endif %} {{ reporte.pk }}</p>
+<small>Extracción SAP · {% if reporte.extraido_en %}{{ reporte.extraido_en|date:"d/m/Y H:i:s" }} (Lima){% else %}Sin fecha ni hora registradas{% endif %}</small>
+<div class="cifras">
+  <span>Total publicado por SAP <strong>{{ resumen.total_sap_origen }}</strong></span>
+  <span>Suma de actividades de todas las filas <strong>{{ resumen.suma_componentes_origen }}</strong></span>
+  <span>Total MP <strong>{{ resumen.suma_componentes_mp }}</strong></span>
+</div>
+{% if resumen.codigos_mp_sin_asignacion %}
+  <p class="aviso">Sin asignación · {{ resumen.codigos_mp_sin_asignacion|join:", " }}</p>
+{% endif %}
+{% if resumen.codigos_mp_en_conflicto %}
+  <p class="aviso">Asignación en conflicto · {{ resumen.codigos_mp_en_conflicto|join:", " }}</p>
+{% endif %}
+<p>Abre un código para ver el nombre de SAP y la asignación del día. Honda y Kits quedan fuera del total MP.</p>
+<small>«Difiere» indica que el total publicado por SAP y la suma de las cuatro actividades son distintos.</small>
+<div class="tabla" role="region" aria-label="Filas del reporte SAP" tabindex="0">
+  <table aria-labelledby="titulo-detalle">
+    <thead><tr>
+      <th>Fila</th><th class="texto">Código SAP</th><th class="texto">Categoría</th>
+      <th>Recepción</th><th>Picking</th><th>Packing</th><th>Mantenimiento</th><th>Total SAP</th><th>Suma</th>
+    </tr></thead>
+    <tbody>
+      {% for fila in reporte.filas %}
+        <tr>
+          <th scope="row">{{ fila.fila }}</th>
+          <td class="texto">
+            <details>
+              <summary><code class="original">{{ fila.codigo_sap_original }}</code></summary>
+              <p>Nombre SAP · <span class="original">{{ fila.nombre_sap|default:"Sin nombre" }}</span></p>
+              {% if fila.persona_base %}<p>Persona asignada · {{ fila.persona_base }}</p>{% endif %}
+              {% if fila.personas_base_originales %}<p>Personas en Base · {{ fila.personas_base_originales|join:" / " }}</p>{% endif %}
+            </details>
+          </td>
+          <td class="texto{% if fila.categoria == 'Kits' %} kits{% endif %}">
+            {% if fila.motivo_exclusion %}Excluido · {{ fila.motivo_exclusion }}
+            {% else %}
+              {{ fila.categoria }}
+              {% if fila.estado_asignacion_base == 'conflicto' %}<span class="aviso">En conflicto</span>
+              {% elif fila.estado_asignacion_base == 'sin_asignacion' %}<span class="aviso">Sin asignación</span>
+              {% elif fila.estado_asignacion_base == 'correccion_confirmada' %}· Corrección confirmada{% endif %}
+            {% endif %}
+          </td>
+          <td>{{ fila.recepcion }}</td><td>{{ fila.picking }}</td><td>{{ fila.packing }}</td><td>{{ fila.mantenimiento }}</td>
+          <td>{{ fila.total_sap }}{% if fila.total_difiere %}<br><small class="aviso">Difiere</small>{% endif %}</td>
+          <td><strong>{{ fila.suma_componentes }}</strong></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

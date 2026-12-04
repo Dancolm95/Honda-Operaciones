@@ -1,0 +1,62 @@
+{% extends "base_consulta.html" %}
+{% block titulo %}Historial de {{ reporte.centro }}{% endblock %}
+{% block estilos %}
+  {{ block.super }}
+  .historial { text-align: left; }
+  .historial .elegida { background: #e9f2fa; }
+  .estado { color: #135e55; font-weight: 650; }
+  .detalle { margin-top: 1.6rem; }
+  .comparacion { display: flex; flex-wrap: wrap; gap: 1rem 3rem; margin: 1rem 0; }
+  .comparacion strong { display: block; font-size: 1.5rem; }
+  .confirmacion { max-width: 38rem; margin-top: 1.3rem; padding: 1.2rem;
+                  background: #f1f7fc; border: 1px solid #c5d1dd; border-radius: .65rem; }
+  .confirmacion button { width: auto; margin: .5rem 1rem .5rem 0; }
+{% endblock %}
+{% block contenido %}
+  <nav><a href="{% url 'consultar' %}?cierre={{ cierre.pk }}">Volver al cierre {{ cierre.pk }}</a></nav>
+  <h1>Historial de {{ reporte.centro }}</h1>
+  <p>Fecha operativa <strong>{{ cierre.fecha_operativa|date:"d/m/Y" }}</strong> · Seguimiento {{ cierre.origen_fecha_operativa }}</p>
+  {% include "cargas.html" %}
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  <div class="tabla" tabindex="0" role="region" aria-label="Historial de versiones">
+    <table class="historial">
+      <thead><tr><th>Versión</th><th>Archivo SAP</th><th>Estado</th><th>Detalle</th></tr></thead>
+      <tbody>
+        {% for v in historial %}
+          <tr {% if v.pk == reporte.pk %}class="elegida"{% endif %}>
+            <th scope="row">{{ v.pk }}</th>
+            <td class="original">{{ v.archivo }}</td>
+            <td>{% if v.activo %}<span class="estado">Activa</span>{% else %}Inactiva{% endif %}</td>
+            <td>{% if v.pk == reporte.pk %}En pantalla{% else %}
+              <a href="?version={{ v.pk }}#detalle" aria-label="Revisar versión {{ v.pk }}">Revisar</a>
+            {% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if historial|length == 1 %}<p>Solo hay una versión registrada para este centro y fecha.</p>{% endif %}
+  <section class="detalle" id="detalle" aria-labelledby="titulo-detalle">
+    <h2 id="titulo-detalle">Versión {{ reporte.pk }} · {{ reporte.centro }} · {{ cierre.fecha_operativa|date:"d/m/Y" }}</h2>
+    {% if not reporte.activo %}
+      <div class="comparacion">
+        <div>Total MP vigente · Versión {{ activa.pk }}<strong>{{ vigente.suma_componentes_mp }}</strong></div>
+        <div>Total MP si activas la versión {{ reporte.pk }}<strong>{{ resumen.suma_componentes_mp }}</strong></div>
+      </div>
+      <p>Esta versión está inactiva. Revisarla no cambia el cierre.</p>
+    {% endif %}
+    {% include "filas.html" %}
+    {% if not reporte.activo and 'activar_reporte' in permisos %}
+      <form method="post" class="confirmacion" action="?version={{ reporte.pk }}">
+        {% csrf_token %}
+        <input type="hidden" name="vigente" value="{{ activa.pk }}">
+        <h2>Confirmar el cambio de versión</h2>
+        <p>Para el {{ cierre.fecha_operativa|date:"d/m/Y" }}, el total MP de {{ reporte.centro }}
+          pasará de <strong>{{ vigente.suma_componentes_mp }}</strong> a <strong>{{ resumen.suma_componentes_mp }}</strong>.
+          La versión {{ activa.pk }} quedará disponible en el historial.</p>
+        <button type="submit" name="confirmar" value="{{ reporte.pk }}">Confirmar y activar versión {{ reporte.pk }}</button>
+        <a href="{% url 'versiones' cierre.pk reporte.centro %}">Cancelar</a>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}
