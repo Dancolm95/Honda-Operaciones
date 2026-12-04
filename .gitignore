@@ -1,3 +1,7 @@
 data/
 database/
 docs/
+/.venv/
+/productividad_piloto.sqlite3*
+__pycache__/
+AGENTS.md
