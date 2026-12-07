@@ -39,3 +39,22 @@ class CargaProductividad(models.Model):
 
     class Meta:
         ordering = ["-pk"]
+
+
+class ArchivoMovimientos(models.Model):
+    nombre = models.CharField(max_length=255)
+    sha256 = models.CharField(max_length=64, unique=True)
+    columnas = models.PositiveSmallIntegerField()
+    contenido = models.BinaryField()
+    filas = models.JSONField()
+    registrado_en = models.DateTimeField(auto_now_add=True)
+
+
+class CargaMovimientos(models.Model):
+    archivo = models.ForeignKey(ArchivoMovimientos, on_delete=models.CASCADE, related_name="cargas")
+    nombre_recibido = models.CharField(max_length=255)
+    registrada_en = models.DateTimeField(auto_now_add=True)
+    repetida = models.BooleanField()
+
+    class Meta:
+        ordering = ["-pk"]

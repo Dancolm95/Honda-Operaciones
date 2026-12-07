@@ -18,6 +18,10 @@ P09 y P10 quedaron verificadas en el piloto local. El usuario confirmó el ingre
 
 Se completaron la ficha y la validación del segundo cierre. El usuario verificó el historial de P12. El ensayo automático P13.1 pasó con ambos días en una base temporal. Daniel realizará la [validación interna P13.2](ensayo_productividad.md) sin esperar la reunión prevista en el calendario original. Queda por confirmar si el 18 se espera una demostración local o una aplicación accesible para él.
 
+## Lunes 7 de diciembre
+
+Daniel completó los diez pasos del ensayo interno P13.2 en la base de prueba. Confirmó 1061 como total MP de 3005 al activar la corrección y volvió al original de 1054. Las 30 pruebas automáticas pasaron. La [guía](ensayo_productividad.md) registra los bloqueos, las versiones, las diferencias SAP y el estado final de los cierres. Daniel confirmó que la entrega del 18 será una demostración en su Mac. El piloto local conserva los dos cierres, las cuatro versiones originales activas y la cuenta provisional `AlbertoMP-H` con su rol. Django pasó `check` y tiene las cuatro migraciones del módulo aplicadas. La identidad visual de FormularioMP se aplicó y se revisó en las pantallas locales. La [preparación técnica P15.1](productividad.md#p15--ensayo-de-la-entrega-local-con-alberto) comprobó las cuatro vistas del piloto. Daniel eligió el puerto 8000 con la base piloto y la cuenta provisional para el ensayo con Alberto. El 7 de diciembre comunicó que Alberto validó el flujo. El piloto registra una carga repetida y otra con corrección de 3005, actualmente inactiva. Faltan sus observaciones y los resultados de consulta y activación para cerrar el registro de P15.2.
+
 ## Calendario original hasta la entrega
 
 La meta es el **viernes 18 de diciembre de 2026**. El plan reserva **54 horas en nueve jornadas de seis horas**, incluida la entrega. El 8 y el 9 son feriados nacionales en Perú y se dejan fuera del cálculo. Si decides trabajarlos, aportan hasta 12 horas de margen. [Calendario oficial de feriados](https://www.gob.pe/feriados)
@@ -35,3 +39,7 @@ La meta es el **viernes 18 de diciembre de 2026**. El plan reserva **54 horas en
 | Vie 18 | Presentar la primera entrega y compartir las instrucciones de uso. | Flujo demostrado con evidencia de las pruebas y pendientes acordados para el siguiente incremento. |
 
 Como pauta para cada jornada, reservar cuatro horas para la tarea, una para comprobarla y una para ajustes o coordinación. Si el plazo obliga a recortar, priorizar el flujo de productividad con Alberto y acordar un calendario distinto para los módulos adicionales.
+
+## Siguiente incremento · MOVIMIENTOS
+
+El 7 de diciembre Daniel eligió MOVIMIENTOS como siguiente módulo y confirmó que deben admitirse los tres archivos recibidos. La [especificación](movimientos.md) registra dos formatos: 33 columnas en el archivo inicial y 69 en los archivos `-2` y `-3`. M01 inventarió los tres; M02 y M02b verificaron la lectura de celdas e íconos de origen. Daniel pidió registrar cada carga repetida en el historial. M03a archivó los tres originales en la base piloto y registra los intentos de carga con la hora de importación. M03b esperará la fecha, hora y parámetros de extracción SAP, ausentes de los libros. M04 requiere confirmar con Operaciones los roles de usuario, los estados incluidos y la correspondencia de las categorías del ETL anterior con ZLP70.

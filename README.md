@@ -125,7 +125,7 @@ Para iniciar el servidor local, ejecutar desde la raíz del proyecto.
 
 Abrir [Honda Operación en este equipo](http://127.0.0.1:8000/). Tras ingresar, la página muestra el rol y los permisos, ofrece el enlace de carga y permite cerrar sesión. Para verificar los permisos con una cuenta temporal, ejecutar `.venv/bin/python src/manage.py test honda_operacion.test_acceso`.
 
-Usar el servidor de desarrollo solo en este equipo. Sin `DJANGO_SECRET_KEY` se genera una clave temporal por proceso y hay que volver a iniciar sesión al reiniciar. Los comandos locales `guardar_cierre` y `activar_reporte` siguen sin pedir credenciales. Restringir el acceso local a la base y a la terminal de administración. No compartir contraseñas por chat ni guardarlas en el repositorio.
+Usar el servidor de desarrollo solo en este equipo. La clave local que firma las sesiones se guarda en `database/.django_secret_key`, fuera de Git, con permisos de lectura para el usuario local. `DJANGO_SECRET_KEY` puede sustituirla si se configura en el entorno. La cuenta `AlbertoMP-H` existe por separado en el piloto del puerto 8000 y en el ensayo del puerto 8001. Para cambiar su contraseña en el ensayo se necesita `--settings=honda_operacion.settings_ensayo`. Los comandos locales `guardar_cierre` y `activar_reporte` siguen sin pedir credenciales. Restringir el acceso local a la base y a la terminal de administración. No compartir contraseñas por chat ni guardarlas en el repositorio.
 
 ## Cargar el piloto desde la web
 
@@ -153,3 +153,17 @@ En el piloto, 3005 muestra 0 publicado por SAP, 1061 al sumar las cuatro activid
 4. Para volver al original, seleccionarlo en el historial y repetir la confirmación.
 
 Con una sola versión no hay nada que activar. Para probar el cambio y la vuelta al original sin agregar datos ficticios al historial local, ejecutar `.venv/bin/python src/manage.py test honda_operacion.test_versiones`. La prueba usa una base temporal.
+
+## Ensayo interno de diez pasos
+
+La [guía de validación interna](specs/ensayo_productividad.md) contiene la lista de diez pasos, los archivos exactos y los resultados esperados. El ensayo manual usa el puerto **8001** y una base independiente. Las instrucciones anteriores de carga y consulta corresponden al piloto local del puerto 8000.
+
+## MOVIMIENTOS · lectura de origen
+
+La [especificación de MOVIMIENTOS](specs/movimientos.md) separa los dos formatos observados y las reglas operativas pendientes. Para validar los tres archivos recibidos y ver el número de filas y centros sin guardarlos en la base, ejecutar desde la raíz:
+
+```sh
+PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX
+```
+
+Los tres originales ya están archivados en la base piloto. Para archivar un archivo nuevo o registrar una repetición, ejecutar `.venv/bin/python src/manage.py guardar_movimientos RUTA_DEL_ARCHIVO`. Cada carga aceptada queda en el historial y los bytes originales se conservan una sola vez por huella SHA-256. La hora del comando es la hora de **importación**, no la de extracción SAP. Esta última no aparece en las propiedades de los tres libros recibidos; puede consultarse en la variante o pantalla de exportación LT22, el registro de descarga o con quien generó el archivo. Hasta contar con esa evidencia, los archivos no se vinculan automáticamente a una fecha operativa.
