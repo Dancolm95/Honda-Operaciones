@@ -1,10 +1,10 @@
 # Plan técnico — PRODUCTIVIDAD
 
-**Spec:** [`spec.md`](spec.md), versión 0.1, vigente para el piloto con
-aprobación formal pendiente.
-**Estado:** migrado desde `historial.md`; no habilita tareas nuevas hasta que el
-usuario confirme la spec.
-**Aprobación técnica:** pendiente para el alcance de entrega.
+**Spec:** [`spec.md`](spec.md), versión 0.2, aprobada el 7 de diciembre de 2026.
+**Versión:** 0.2
+**Estado:** aprobado para el alcance del piloto y la demo del 18 de diciembre;
+habilita las tareas de verificación y demo.
+**Aprobación técnica:** aprobada por Daniel el 7 de diciembre de 2026.
 **Última actualización:** 2026-12-07
 
 ## 1. Alcance técnico

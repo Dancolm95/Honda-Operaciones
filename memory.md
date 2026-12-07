@@ -18,9 +18,11 @@ bloqueo comprobado.
   anterior están versionados. El `.rar`, los datos y las credenciales siguen
   fuera de Git.
 - PRODUCTIVIDAD y MOVIMIENTOS tienen `spec.md`, `plan.md`, `tasks.md` e
-  `historial.md`. La spec de productividad queda vigente para el piloto con
-  aprobación formal pendiente; la de movimientos es borrador con alcance
+  `historial.md`. La spec de productividad está aprobada (v0.2, 7-dic-2026) y su
+  plan aprobado técnicamente; la de movimientos es borrador con alcance
   aprobado.
+- P15.3 — Demostración del 18 quedó creada con sus subtareas. La demo usa los
+  datos ya cargados y Alberto conduce.
 - Adaptadores listos: OpenCode en `.opencode/agents` y `.opencode/commands`;
   Codex en `.codex/agents`, `.agents/skills` y `.codex/rules`. Las reglas de
   Codex se probaron con `codex execpolicy check` (`git push` y `git add .`
@@ -34,16 +36,16 @@ bloqueo comprobado.
 
 ## Próximo paso
 
-Confirmar con el usuario el estado de aprobación de la spec de productividad.
-Después, ejecutar `/sdd-status productividad` y `/sdd-status movimientos` para
-elegir la primera tarea habilitada. P15.2, M03b y M04 siguen bloqueadas; no se
-implementan hasta que lleguen las observaciones o las reglas externas.
+Cerrar P09.5 y P15.2. Para P15.2, agendar con Alberto una carga de repetición
+idempotente del día 2, consulta y revisión de la corrección. Después, preparar el
+backup y el guion de la demo del 18. M03b y M04 siguen bloqueadas; no se
+implementan hasta que lleguen los datos o las reglas externas.
 
 ## Bloqueos conocidos
 
-- **P15.2:** faltan las observaciones de Alberto y el detalle de consulta y
-  activación. Daniel comunicó que el flujo fue validado, pero la base no
-  registra qué hizo Alberto.
+- **P15.2:** pendiente la sesión con Alberto. Se hará una carga de repetición
+  idempotente, consulta y revisión de la corrección. La base no registra todavía
+  qué hizo Alberto.
 - **M03b:** faltan fecha, hora, zona y parámetros de extracción SAP.
 - **M04:** faltan reglas de Operaciones sobre roles, estados, filtros y
   equivalencia de categorías del ETL anterior con ZLP70.

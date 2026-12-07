@@ -33,7 +33,7 @@ que ya funcione.
 
 | Capacidad | Spec | Plan | Tareas | Estado | Próximo paso |
 | --- | --- | --- | --- | --- | --- |
-| PRODUCTIVIDAD | `productividad/spec.md` | `productividad/plan.md` | `productividad/tasks.md` | Spec vigente para el piloto, aprobación formal pendiente. P01–P14 verificadas; P15.2 bloqueada. | Confirmar la aprobación de la spec y obtener las observaciones de Alberto. |
+| PRODUCTIVIDAD | `productividad/spec.md` | `productividad/plan.md` | `productividad/tasks.md` | Spec v0.2 aprobada el 7-dic-2026; plan v0.2 aprobado técnicamente. P01–P14 y P15.1 verificadas; P15.2 y P15.3 en curso. | Cerrar P09.5 y P15.2; preparar y ejecutar la demo del 18. |
 | MOVIMIENTOS | `movimientos/spec.md` | `movimientos/plan.md` | `movimientos/tasks.md` | Borrador con alcance aprobado. M01–M03a verificadas; M03b y M04 bloqueadas. | Obtener los datos de extracción SAP (M03b) y las reglas de Operaciones (M04). |
 
 ## Nomenclatura

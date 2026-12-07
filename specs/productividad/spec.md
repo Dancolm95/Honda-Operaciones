@@ -1,9 +1,9 @@
 # Especificación — PRODUCTIVIDAD
 
 **ID:** PRODUCTIVIDAD
-**Versión:** 0.1 (migrada desde `historial.md`)
-**Estado:** vigente para el piloto; aprobación formal pendiente
-**Aprobación:** confirmaciones de Operaciones para los cortes del 2 y 3 de diciembre de 2026 registradas; falta la confirmación explícita del usuario para el alcance de entrega.
+**Versión:** 0.2 (migrada desde `historial.md`)
+**Estado:** aprobada
+**Aprobación:** aprobada por Daniel el 7 de diciembre de 2026 para el alcance del piloto y la demo del 18 de diciembre. Las confirmaciones de Operaciones para los cortes del 2 y 3 de diciembre de 2026 siguen registradas.
 **Última actualización:** 2026-12-07
 
 ## 1. Objetivo
@@ -134,3 +134,4 @@ Detalle completo y evidencia: [`historial.md`](historial.md).
 | Fecha | Versión | Cambio | Autor |
 | --- | --- | --- | --- |
 | 2026-12-07 | 0.1 | Migración desde `specs/productividad.md` a la estructura SDD. Se conserva el original en `historial.md`. | Daniel |
+| 2026-12-07 | 0.2 | Aprobación explícita para el alcance del piloto y la demo del 18 de diciembre. | Daniel |

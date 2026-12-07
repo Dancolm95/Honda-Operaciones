@@ -1,11 +1,12 @@
 # Tareas — PRODUCTIVIDAD
 
-**Spec:** [`spec.md`](spec.md), versión 0.1, vigente para el piloto con
-aprobación formal pendiente.
-**Plan:** [`plan.md`](plan.md), versión 0.1, migrado; no habilita tareas nuevas.
+**Spec:** [`spec.md`](spec.md), versión 0.2, aprobada el 7 de diciembre de 2026.
+**Plan:** [`plan.md`](plan.md), versión 0.2, aprobado técnicamente el 7 de
+diciembre de 2026.
 **Estado del corte:** P01–P14 verificadas en el piloto o en base temporal.
-P15.1 verificada; P15.2 bloqueada por las observaciones de Alberto. La
-presentación de incidencias con Operaciones sigue pendiente.
+P15.1 verificada; P15.2 se cierra en una sesión previa con Alberto y P15.3
+prepara la demo del 18. La presentación de incidencias con Operaciones sigue
+pendiente.
 
 Los IDs se conservan desde `historial.md`. La evidencia detallada está en ese
 documento; aquí se registra el estado y el criterio verificable.
@@ -28,7 +29,8 @@ documento; aquí se registra el estado y el criterio verificable.
 | P12 | Revisar y activar versiones | P07, P09.4, P11 | Historial con activa e inactiva; 1054 → 1061 → 1054; 3001 intacto. | [x] Verificado. `test_versiones`. |
 | P13 | Ensayo de productividad | P08–P12 | P13.1 automático y P13.2 manual con 1054 → 1061 → 1054. | [x] Verificado internamente el 7-dic. `test_ensayo`. |
 | P14 | Identidad visual local | P09 | Acceso, encabezado y pie con FormularioMP; recursos con HTTP 200; revisión en Chrome. | [x] Verificado en local. P14.1–P14.3. |
-| P15 | Ensayo de entrega con Alberto | P08–P14 | P15.1: cuatro reportes activos y totales 1388/1054/1324/901. P15.2: recorrido y observaciones registradas. | [ ] P15.1 verificada; P15.2 bloqueada por D09. |
+| P15 | Ensayo de entrega con Alberto | P08–P14 | P15.1: cuatro reportes activos y totales 1388/1054/1324/901. P15.2: recorrido y observaciones registradas. | [ ] P15.1 verificada; P15.2 y P15.3 en curso. |
+| P15.3 | Demostración del 18 | P15.1, P15.2, P09.5 | Demo ejecutada con evidencia y pendientes acordados. | [ ] Pendiente. |
 
 ## Tareas abiertas
 
@@ -67,12 +69,78 @@ documento; aquí se registra el estado y el criterio verificable.
   carga, consulta y revisa una corrección; se registran sus observaciones y el
   resultado de cada paso.
 - **Depende de:** P15.1 y la disponibilidad de Alberto.
+- **Decisión del 7-dic:** se cierra en una sesión previa con Alberto, con una
+  carga de repetición idempotente del día 2, consulta y revisión de la
+  corrección. La demo del 18 usa esos datos ya cargados.
 - **Hecho cuando:** constan sus observaciones y el resultado detallado de
   consulta y activación, no solo el aviso de que el flujo fue validado.
 - **Evidencia:** Daniel comunicó el 7-dic que Alberto validó el flujo. En la
   base piloto constan dos cargas del 2-dic; la corrección es la versión 5 y
   quedó inactiva. La base no registra qué consultó ni si activó y revirtió.
 - **Bloqueo:** D09.
+
+### P15.3 — Demostración del 18 de diciembre
+
+- [ ] Pendiente
+- **Fuente:** `spec.md` C14, `hoja_de_ruta.md` y decisión de Daniel del
+  7-dic-2026.
+- **Alcance:** demo local en la Mac de Daniel, solo productividad, con Alberto
+  conduciendo y los datos ya cargados. No se hace una carga nueva durante la
+  demo.
+- **Depende de:** P15.1, P15.2 y P09.5.
+- **Hecho cuando:** Alberto completa el recorrido de acceso, consulta de los dos
+  cierres, procedencia, historial, revisión, activación y reversión; se registran
+  sus observaciones y los totales 1388/1054/1324/901; al terminar quedan la
+  versión 4 activa y la versión 5 inactiva.
+- **Evidencia:** pendiente.
+- **Bloqueo:** ninguno, una vez cerrados P15.2 y P09.5.
+
+#### P15.3a — Registrar la aprobación de spec y plan
+
+- [x] Hecha el 7-dic-2026
+- **Fuente:** `spec.md` v0.2 y `plan.md` v0.2.
+- **Hecho cuando:** la spec figura aprobada y el plan aprobado técnicamente.
+- **Evidencia:** este cambio documental.
+
+#### P15.3b — Verificar P09.5
+
+- [ ] Pendiente
+- **Depende de:** P09.5.
+- **Hecho cuando:** tras reiniciar Django, la sesión de `AlbertoMP-H` sigue
+  activa sin volver a escribir la contraseña.
+- **Evidencia:** se registra en P09.5.
+
+#### P15.3c — Cerrar P15.2 con Alberto
+
+- [ ] Pendiente
+- **Depende de:** disponibilidad de Alberto.
+- **Hecho cuando:** Alberto hace una carga de repetición del día 2, consulta
+  1388/1054, revisa la versión 5 inactiva y cancela sin activar.
+- **Evidencia:** se registra en P15.2 y en la guía del ensayo.
+
+#### P15.3d — Verificar el piloto y preparar el backup
+
+- [ ] Pendiente
+- **Hecho cuando:** existen dos cierres, cuatro reportes activos, la versión 5
+  inactiva y los totales 1388/1054/1324/901; hay copia de la base, `data/` y la
+  clave, con hash.
+- **Evidencia:** consulta a SQLite y `shasum -a 256`.
+
+#### P15.3e — Guion y ensayo general
+
+- [ ] Pendiente
+- **Hecho cuando:** el recorrido de 30–35 minutos se ejecuta completo en una
+  sesión de ensayo y se registran tiempos y fallos.
+- **Evidencia:** guion con marcas de tiempo.
+
+#### P15.3f — Ejecutar la demo y registrar evidencia
+
+- [ ] Pendiente
+- **Hecho cuando:** la demo se ejecuta con Alberto y se registran observaciones,
+  resultados y pendientes acordados.
+- **Evidencia:** sección de la demo en
+  [`../evidencia/ensayo_productividad.md`](../evidencia/ensayo_productividad.md)
+  y actualización de `memory.md`.
 
 ### P08.2b — Registrar una maestra revisada
 
