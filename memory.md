@@ -33,16 +33,16 @@ bloqueo comprobado.
   reviewer, y no edita producto ni ejecuta shell.
 - La suite completa pasa: `.venv/bin/python src/manage.py test honda_operacion`
   ejecuta 35 pruebas. `manage.py check` pasa en configuración local y de ensayo.
-- El 7-dic-2026 Daniel verificó el ingreso con `AlbertoMP-H` en el puerto 8000.
-  P09.5 sigue pendiente del reinicio de Django y de comprobar que la sesión
-  continúa activa.
+- El 7-dic-2026 Daniel confirmó que, tras reiniciar Django en el puerto 8000,
+  la sesión de `AlbertoMP-H` siguió activa y `/cierres/` cargó sin nuevo
+  ingreso; P09.5 quedó cerrada.
 
 ## Próximo paso
 
-Cerrar P09.5 y P15.2. Para P15.2, agendar con Alberto una carga de repetición
-idempotente del día 2, consulta y revisión de la corrección. Después, preparar el
-backup y el guion de la demo del 18. M03b y M04 siguen bloqueadas; no se
-implementan hasta que lleguen los datos o las reglas externas.
+Cerrar P15.2 con Alberto: agendar una carga de repetición idempotente del día 2,
+consulta y revisión de la corrección. Después, preparar el backup y el guion de
+la demo del 18. M03b y M04 siguen bloqueadas; no se implementan hasta que
+lleguen los datos o las reglas externas.
 
 ## Bloqueos conocidos
 

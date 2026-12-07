@@ -23,7 +23,7 @@ documento; aquí se registra el estado y el criterio verificable.
 | P06 | Reimportar el mismo archivo | P05 | Repetir deja un cierre, dos reportes y los mismos totales. | [x] Verificado. `guardar_cierre`; base temporal. |
 | P07 | Registrar un extracto corregido | P06, confirmación de activación | Corrección inactiva; activar cambia solo el centro; la anterior sigue consultable. | [x] Verificado. `activar_reporte`; base temporal. |
 | P08 | Cargar un segundo cierre | P01–P07 | 28 y 22 filas SAP; 1324 y 901 MP; 50 filas guardadas sin alterar el cierre 1. | [x] Verificado. Cierre del 3-dic; `test_carga`. |
-| P09 | Acceso y permisos | P07, migraciones | Sin sesión pide ingreso; sin permiso rechaza; permisos independientes. | [x] Verificado con salvedad: falta continuidad de sesión real tras reinicio (P09.5). |
+| P09 | Acceso y permisos | P07, migraciones | Sin sesión pide ingreso; sin permiso rechaza; permisos independientes. | [x] Verificado. Continuidad de sesión real tras reinicio confirmada (P09.5 cerrada el 7-dic-2026). |
 | P10 | Cargar desde la web | P05, P08 | 55 filas y 1388/1054; corrección de 3005 inactiva; errores no guardan. | [x] Verificado. `test_carga`; usuario confirmó el 4-dic. |
 | P11 | Consultar por fecha y centro | P03, P05, P07 | Totales, 55 filas, procedencia, Kits y 21 diferencias; sin POST. | [x] Verificado. `test_consulta`; usuario aprobó el 4-dic. |
 | P12 | Revisar y activar versiones | P07, P09.4, P11 | Historial con activa e inactiva; 1054 → 1061 → 1054; 3001 intacto. | [x] Verificado. `test_versiones`. |
@@ -36,16 +36,16 @@ documento; aquí se registra el estado y el criterio verificable.
 
 ### P09.5 — Conservar la sesión local
 
-- [ ] Pendiente de comprobación real
+- [x] Hecha el 7-dic-2026
 - **Fuente:** incidencia de Daniel del 7-dic-2026 y `spec.md` R10.
 - **Alcance:** la clave de firma persiste en `database/.django_secret_key` con
   permisos `600`; una sesión válida debe seguir si se reinicia Django.
 - **Depende de:** P09.2.
 - **Hecho cuando:** se inicia sesión, se reinicia el servidor y la misma sesión
   sigue autenticada sin volver a escribir la contraseña.
-- **Evidencia:** el 7-dic-2026 Daniel verificó el ingreso con `AlbertoMP-H` en
-  el puerto 8000 sin problemas. La firma se validó entre dos procesos. Falta
-  reiniciar Django y confirmar que la sesión sigue activa.
+- **Evidencia:** el 7-dic-2026 Daniel ingresó con `AlbertoMP-H` en el puerto
+  8000; tras reiniciar Django, la sesión siguió activa y `/cierres/` cargó sin
+  volver a ingresar. La firma ya se había validado entre dos procesos.
 - **Bloqueo:** ninguno técnico; es una comprobación manual.
 
 ### P11 — Presentación de incidencias
@@ -105,11 +105,12 @@ documento; aquí se registra el estado y el criterio verificable.
 
 #### P15.3b — Verificar P09.5
 
-- [ ] Pendiente
+- [x] Hecha el 7-dic-2026
 - **Depende de:** P09.5.
 - **Hecho cuando:** tras reiniciar Django, la sesión de `AlbertoMP-H` sigue
   activa sin volver a escribir la contraseña.
-- **Evidencia:** se registra en P09.5.
+- **Evidencia:** P09.5 verificada: tras reiniciar Django, la sesión de
+  `AlbertoMP-H` persistió y `/cierres/` cargó sin nuevo ingreso.
 
 #### P15.3c — Cerrar P15.2 con Alberto
 
