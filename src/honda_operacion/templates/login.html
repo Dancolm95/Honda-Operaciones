@@ -1,0 +1,33 @@
+{% extends "mp360.html" %}
+{% load static %}
+{% block titulo %}Acceso a productividad{% endblock %}
+{% block header_brand %}
+    <div class="brand">
+        <img class="brand-logo" src="{% static 'brand/mp360-logo.svg' %}" alt="MP360" width="112" height="50">
+    </div>
+{% endblock %}
+{% block content %}
+    <div class="login-layout">
+        <div class="login-showcase">
+            <span class="eyebrow">ESPACIO DE TRABAJO · MP360</span>
+            <h2>Productividad - Honda</h2>
+            <p>Consulte los cierres de productividad y revise los reportes SAP de cada centro.</p>
+        </div>
+        <div class="login-card">
+            <span class="eyebrow">ÁREA PRIVADA</span>
+            <h1>Acceso a productividad</h1>
+            <p>Ingrese con su usuario autorizado.</p>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ next }}">
+                {% if form.non_field_errors %}
+                    <div class="notice error" role="alert">No se pudo iniciar sesión. Revisa el usuario y la contraseña.</div>
+                {% endif %}
+                {% for field in form %}
+                    {% include "campo_acceso.html" with field=field %}
+                {% endfor %}
+                <button type="submit" class="button primary full">Ingresar</button>
+            </form>
+        </div>
+    </div>
+{% endblock %}

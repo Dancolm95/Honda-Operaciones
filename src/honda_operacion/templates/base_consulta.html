@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block estilos %}
-  main { width: min(78rem, 96%); margin: 4vh auto; padding: clamp(1rem, 3vw, 2rem); }
+  .contenido { width: min(78rem, 96%); margin: 4vh auto; padding: clamp(1rem, 3vw, 2rem); }
   nav, .filtro, .cifras { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1.4rem; }
   nav { margin-top: .5rem; }
   p { margin: .45rem 0; overflow-wrap: anywhere; }
@@ -21,10 +21,10 @@
   .tabla { overflow: auto; max-height: 65vh; border: 1px solid #c5d1dd; border-radius: .45rem; margin-top: .8rem; }
   table { width: 100%; border-spacing: 0; font-size: .9rem; text-align: right; font-variant-numeric: tabular-nums; }
   th, td { padding: .6rem; vertical-align: top; border-bottom: 1px solid #d4dce4; }
-  thead th { position: sticky; top: 0; background: #193e60; color: white; white-space: nowrap; }
+  thead th { position: sticky; top: 0; background: var(--brand-blue); color: white; white-space: nowrap; }
   .texto { text-align: left; min-width: 10rem; }
   td.kits { background: #ffe2a8; color: #613500; font-weight: 700; }
-  summary { color: #174f78; cursor: pointer; }
+  summary { color: var(--brand-blue); cursor: pointer; }
   .original { white-space: pre-wrap; overflow-wrap: anywhere; }
   tbody tr:nth-child(even) { background: #f6f8fa; }
 {% endblock %}

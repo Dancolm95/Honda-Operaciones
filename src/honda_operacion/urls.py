@@ -2,6 +2,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
 from django.shortcuts import render
 from django.urls import path
+from django.views.static import serve
+from pathlib import Path
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
@@ -21,10 +23,11 @@ def inicio(request):
 
 
 urlpatterns = [
+    path("static/<path:path>", serve, {"document_root": Path(__file__).with_name("static")}),
     path("", inicio, name="inicio"),
     path("cargar/", cargar, name="cargar"),
     path("cierres/", consultar, name="consultar"),
     path("cierres/<int:cierre_id>/<str:centro>/versiones/", versiones, name="versiones"),
-    path("ingresar/", LoginView.as_view(template_name="acceso.html"), name="ingresar"),
+    path("ingresar/", LoginView.as_view(template_name="login.html"), name="ingresar"),
     path("salir/", LogoutView.as_view(), name="salir"),
 ]

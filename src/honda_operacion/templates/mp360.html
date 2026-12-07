@@ -1,0 +1,43 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#2565db">
+        <title>{% block titulo %}Honda Operación · Productividad{% endblock %} · MP360</title>
+        <link rel="icon" type="image/x-icon" href="{% static 'brand/favicon.ico' %}?v=2">
+        <link rel="icon" type="image/png" sizes="32x32" href="{% static 'brand/favicon-32x32.png' %}?v=2">
+        <link rel="icon" type="image/png" sizes="16x16" href="{% static 'brand/favicon-16x16.png' %}?v=2">
+        <link rel="stylesheet" href="{% static 'app.css' %}?v=3">
+        {% block hoja_local %}{% endblock %}
+    </head>
+    <body>
+        <header class="site-header">
+            <div class="shell header-inner">
+                {% block header_brand %}
+                    <div class="brand">
+                        <img class="brand-logo" src="{% static 'brand/mp360-logo.svg' %}" alt="MP360" width="112" height="50">
+                        <span class="brand-divider" aria-hidden="true"></span>
+                        <span class="brand-label">Honda Operación · Productividad</span>
+                    </div>
+                {% endblock %}
+                {% block header_navigation %}{% endblock %}
+            </div>
+        </header>
+        <main class="shell">
+            {% if ensayo %}<p class="notice warning"><strong>ENSAYO P13 · Base de prueba</strong></p>{% endif %}
+            {% block content %}{% endblock %}
+        </main>
+        <footer class="site-footer">
+            <div class="shell site-footer__inner">
+                <span class="site-footer__brand">
+                    <img src="{% static 'brand/mp360-footer.png' %}" alt="MP 360" width="68" height="30">
+                </span>
+                <p class="site-footer__tagline">Un nuevo sistema que <strong>unifica, planifica y ejecuta.</strong></p>
+                <span class="site-footer__rights">© {% now "Y" %} Manpower SAC. Derechos Reservados</span>
+            </div>
+        </footer>
+
+    </body>
+</html>

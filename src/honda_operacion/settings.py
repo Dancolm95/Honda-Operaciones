@@ -1,13 +1,31 @@
 """Configuración local para guardar cierres del piloto."""
 
 import os
+from fcntl import LOCK_EX, flock
 from pathlib import Path
 from secrets import token_urlsafe
 
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or token_urlsafe(64)
+
+def local_secret_key():
+    path = BASE_DIR / "database" / ".django_secret_key"
+    path.parent.mkdir(exist_ok=True)
+    descriptor = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+    with os.fdopen(descriptor, "r+") as secret_file:
+        flock(secret_file, LOCK_EX)
+        secret_file.seek(0)
+        key = secret_file.read().strip()
+        if not key:
+            key = token_urlsafe(64)
+            secret_file.write(key)
+            secret_file.flush()
+            os.fsync(secret_file.fileno())
+        return key
+
+
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or local_secret_key()
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
 ROOT_URLCONF = "honda_operacion.urls"
 INSTALLED_APPS = [
@@ -50,3 +68,5 @@ DATABASES = {
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 TIME_ZONE = "America/Lima"
 USE_TZ = True
+
+STATIC_URL = "/static/"

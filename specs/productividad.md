@@ -194,12 +194,15 @@ En `Proyecto_ETL.rar`, `src/etl/jobs/usuarios.py` carga el directorio SAP desde 
 | P09.2 · Iniciar y cerrar sesión | Plan de entrega y P09.1 | Sin sesión, redirigir al ingreso. Con contraseña válida, mostrar los permisos. Denegar el acceso sin rol. Después de salir, exigir el ingreso de nuevo. |
 | P09.3 · Autorizar la importación | P05–P07 y P09.1 | Desde la aplicación, importar el piloto con permiso. Sin permiso, rechazar antes de leer o guardar el cierre. |
 | P09.4 · Autorizar la activación | P07 y P09.1 | Sin permiso, dejar la versión activa intacta. Con permiso, activar la versión seleccionada. |
+| P09.5 · Conservar la sesión local | Incidencia de Daniel del 7 de diciembre y P09.2 | Tras reiniciar Django, la clave de firma local sigue igual y una sesión válida puede continuar. La clave se guarda fuera de Git con permisos locales. |
 
 Las pruebas usan una base temporal y credenciales generadas durante la ejecución. Para repetir, ejecutar `.venv/bin/python src/manage.py test honda_operacion.test_acceso`. Se verificaron el ingreso, la salida, la denegación a otra cuenta y la revocación independiente de los dos permisos. Si el rol tiene varios miembros o la cuenta está desactivada, se deniegan ambas operaciones. La página de acceso muestra los permisos. Los formularios de carga y selección de versiones deben llamar a `ejecutar_operacion` con el usuario de la sesión.
 
 El 4 de diciembre el usuario confirmó que `AlbertoMP-H` es una cuenta provisional y limitó la autenticación a la web. Los comandos de carga y activación por terminal mantienen el comportamiento del piloto. Pasaron las cinco pruebas de acceso y las ocho del piloto. Los datos de cierres y reportes se conservaron al migrar.
 
 El 4 de diciembre el usuario confirmó que ingresó en la web local con `AlbertoMP-H` y vio el rol y sus permisos. Django registra el ingreso y devuelve los permisos `importar_cierre` y `activar_reporte`. El cierre de sesión se verificó en las pruebas automáticas. P09 queda verificada en el piloto local. P10 cubre la carga web y P12 la activación. Queda pendiente confirmar la cuenta definitiva antes de la entrega. [Cómo repetir la prueba de ingreso](../README.md#acceso-local-de-alberto)
+
+El 7 de diciembre Daniel informó que el ingreso al piloto rechazaba la contraseña escrita manualmente, mientras la misma cuenta sí permitía ingresar al ensayo. Con su confirmación se actualizó en el piloto la huella de la contraseña válida del ensayo, sin exponer la contraseña. Las dos bases mantienen cuentas independientes. Se reemplazó la clave de firma de sesiones generada por proceso por una clave local persistente en `database/.django_secret_key`. Se comprobó que las cuentas están activas, tienen la misma huella y que una firma creada en un proceso Django se valida en otro. El archivo de clave tiene permisos `600`. Pasaron `manage.py check` con ambas configuraciones y las cinco pruebas de acceso. Daniel confirmó que pudo ingresar manualmente con `AlbertoMP-H` al piloto en `127.0.0.1:8000`. Queda pendiente comprobar la continuidad de una sesión real después de reiniciar el servidor.
 
 ### P10 · Cargar un cierre desde la web
 
@@ -254,7 +257,57 @@ Pasaron las cinco [pruebas de P12](../src/honda_operacion/test_versiones.py). Pa
 El [plan del 16 de diciembre](plan_avance.md) prevé una prueba con Alberto. Se reutilizan los flujos de P08 a P12 y la corrección de P10. El paquete anterior carece de un flujo web equivalente, como se documentó en P11.
 
 1. **P13.1 · Ensayo automático.** Desde la raíz, ejecutar `.venv/bin/python src/manage.py test honda_operacion.test_ensayo`. En una sola sesión se ingresa con contraseña temporal, se cargan los dos días, se consultan los resultados, se revisa y activa la corrección, se vuelve al original y se cierra sesión. En 3005 del día 2 se esperaban y observaron 1054, 1061 y 1054. Los otros tres totales se mantuvieron. Pasaron las 30 pruebas del módulo.
-2. **P13.2 · Validación interna por Daniel.** El 4 de diciembre el usuario decidió realizar personalmente el ensayo sin esperar a Alberto. Seguir la [guía de diez pasos](ensayo_productividad.md) en el puerto 8001 con base y sesiones independientes. Se requieren los controles de P13.1, los bloqueos de P10 y el registro de observaciones. Pendiente de ejecución manual. La aceptación de Operaciones se registra por separado.
+2. **P13.2 · Validación interna por Daniel.** El 4 de diciembre el usuario decidió realizar personalmente el ensayo sin esperar a Alberto. Se siguió la [guía de diez pasos](ensayo_productividad.md) en el puerto 8001 con base y sesiones independientes. Daniel confirmó los bloqueos, la corrección inactiva, el total MP de 1061 al activarla, la vuelta a 1054 y la salida. Los diez pasos quedaron aprobados internamente el 7 de diciembre. La aceptación de Operaciones se registra por separado.
+
+#### Ajustes de P13.2 solicitados por Daniel el 4 de diciembre
+
+1. **P13.2a · Historial de cargas.** P05–P07 y observación del paso 3. El ETL anterior registra una marca en tbl_log desde src/etl/jobs/produccion.py sin identificar versiones. En Django cada guardado aceptado registra fecha y hora y los archivos, ID y resultado por centro en la misma transacción. Repetir conserva versiones y fechas originales. Una carga rechazada no añade entradas. No se reconstruyen eventos anteriores.
+2. **P13.2b · Kits.** P03 y paso 5. En la fila 10 de 3001 del día 2 se resalta toda la celda de categoría y se mantiene el motivo escrito.
+3. **P13.2c · Diferencias SAP.** P02 y paso 6. En 3005 del día 2 se muestran 21 de 22 filas con total publicado distinto de la suma, sin cambiar el total MP de 1054.
+
+Pasaron las 30 pruebas en ambas configuraciones. Daniel confirmó la revisión visual del historial de cargas, la categoría Kits y el aviso de 21 de 22 filas con diferencias en 3005. La [guía del ensayo](ensayo_productividad.md) conserva las observaciones y la forma de repetir la prueba.
+
+### P14 · Identidad visual de la demostración local
+
+Daniel señaló FormularioMP como referencia el 7 de diciembre. Los archivos de origen están en `/Users/danielcolona/DevProjects/FormularioMP`.
+
+| Tarea | Fuente y dependencia | Alcance y comprobación |
+| --- | --- | --- |
+| P14.1 · Acceso | P09 y `templates/onboarding/login.html`, `_field.html` y `static/app.css` de FormularioMP | Abrir `/ingresar/` sin sesión. Comparar la distribución, campos y botón con el login original. Los textos identifican el módulo de productividad. Probar ingreso y contraseña incorrecta con las pruebas de P09. |
+| P14.2 · Encabezado y pie | P14.1, `templates/onboarding/base.html` y `static/brand/` de FormularioMP | Comprobar el logo, los favicons y el pie de página al ingresar y consultar un cierre. Contrastar los archivos servidos por Django con los originales. |
+| P14.3 · Separación del login y el pie | Observación de Daniel del 7 de diciembre y P14.1 | Mantener un espacio visible debajo de la tarjeta de acceso incluso cuando la página requiera desplazamiento. Comprobarlo en Chrome con una ventana baja y otra donde se vea el pie completo. |
+
+El cliente de pruebas recibió el CSS y los cinco recursos de marca con HTTP 200. Los cinco recursos conservan el contenido original de FormularioMP. El CSS parte del archivo original y contiene el ajuste local de P14.3. Pasaron las 30 pruebas de productividad en la configuración del ensayo. En Chrome a 1440 × 900 se comprobó el login del ensayo con el logo, el formulario de dos columnas y el pie completo. Para P14.2 se abrieron con la cuenta provisional las vistas **Mi acceso**, **Cargar un cierre**, **Consultar cierres** e **Historial de 3005**. Las cuatro devolvieron HTTP 200 y mostraron el encabezado y el pie compartidos. Se revisaron visualmente a 1440 píxeles de ancho. En la consulta y en el historial, el pie aparece después del contenido de la página. P14.2 queda verificada en el ensayo local.
+
+Para P14.3 se añadió un margen inferior de 48 píxeles a `.login-layout` en la copia local de `app.css`. El pie compartido conserva su ubicación. Se revisó el login en Chrome a 1440 × 750 y a 1440 × 1100. En la ventana baja la página permite desplazarse hasta el pie con el espacio definido debajo de la tarjeta. En la ventana alta el espacio se ve completo.
+
+### P15 · Ensayo de la entrega local con Alberto
+
+El [plan de avance](plan_avance.md) prevé que Alberto complete una carga, una consulta y una corrección en la Mac de Daniel. El ensayo interno P13 aporta el recorrido y sus controles. P14 aporta la identidad visual de la demostración.
+
+| Tarea | Fuente y dependencias | Alcance y criterio de aceptación | Estado |
+| --- | --- | --- | --- |
+| P15.1 · Comprobar el piloto local | P08–P14, cierres del 2 y 3 de diciembre y plan de avance | Verificar que la base local conserve cuatro reportes activos, los totales MP 1388, 1054, 1324 y 901, y que la cuenta provisional acceda a Mi acceso, Cargar, Consultar e Historial. Ejecutar `manage.py check` con la configuración local. | Verificado en lectura local |
+| P15.2 · Ensayo con Alberto | Plan del 16 de diciembre, P13 y P15.1 | Alberto ingresa con `AlbertoMP-H` en el piloto local del puerto 8000, realiza una carga, consulta el resultado y revisa una corrección. Registrar sus observaciones y el resultado de cada paso. | Daniel comunicó que Alberto validó el flujo; dos cargas constan en el piloto. Faltan sus observaciones y el resultado detallado de consulta y activación. |
+
+La comprobación de P15.1 encontró los cierres y totales previstos en SQLite. La cuenta `AlbertoMP-H` está activa. Las cuatro vistas respondieron HTTP 200 con el encabezado y el pie de MP360. `manage.py check` no reportó problemas. Daniel confirmó que Alberto usará esa cuenta provisional y la base piloto del puerto 8000. El servidor local respondió HTTP 200 en `/ingresar/` con la identidad visual vigente. El 7 de diciembre Daniel confirmó un ingreso manual exitoso con esa cuenta en el puerto 8000. El recorrido de P15.2 sigue pendiente de Alberto.
+
+#### Recorrido preparado para P15.2
+
+1. Alberto ingresa en `http://127.0.0.1:8000/ingresar/` con `AlbertoMP-H`. En **Mi acceso** deben figurar los permisos de importar cierres y activar versiones.
+2. En **Consultar cierres**, verifica los totales MP del 2 de diciembre, 1388 para 3001 y 1054 para 3005. En el 3 de diciembre, verifica 1324 y 901. Puede abrir **Ver filas** y **Historial** para rastrear el archivo y las versiones activas.
+3. En **Cargar un cierre**, selecciona el 2 de diciembre de 2026 y los tres originales de la tabla siguiente. El recibo debe indicar que las versiones 1 y 2 ya están registradas y conservar los totales activos. El historial de cargas debe agregar una entrada de repetición.
+4. Repite la carga del 2 de diciembre con el seguimiento y 3001 originales y la copia corregida de 3005 de la tabla. Debe crearse una versión inactiva para 3005. En **Historial de 3005 → Revisar**, la fila 5 debe mostrar recepción 14, total MP vigente 1054 y propuesto 1061. Salir con **Cancelar** conserva 1054.
+5. Alberto activa la corrección durante el ensayo y comprueba 1061 en 3005 del día 2. Después reactiva la versión original 2 y comprueba 1054. Los otros tres totales deben conservarse.
+6. Cierra sesión y comprueba que **Consultar cierres** vuelve a pedir ingreso. Registra el resultado observado y las observaciones de Alberto en esta especificación.
+
+| Campo de carga | Original del día 2 | Corrección de 3005 |
+| --- | --- | --- |
+| Seguimiento del día | `/Users/danielcolona/DevProjects/Honda-Operacion/data/Seguimiento 02-12-2026.xlsx` | El mismo original |
+| Reporte SAP · 3001 Local | `/Users/danielcolona/DevProjects/Honda-Operacion/data/3001-2.xlsx` | El mismo original |
+| Reporte SAP · 3005 Exportación | `/Users/danielcolona/DevProjects/Honda-Operacion/data/3005-2.XLSX` | `/Users/danielcolona/DevProjects/Honda-Operacion/database/ensayo_alberto/correccion/3005-2.XLSX` |
+
+La copia corregida tiene la misma huella SHA-256 que la de P13 y cambia `Sheet1!C5` de 7 a 14. Una conciliación de solo lectura con los tres archivos del paso 4 confirmó seguimiento idéntico, 33 filas y 1388 para 3001, y 22 filas y 1061 para 3005. El 7 de diciembre Daniel comunicó que Alberto validó el flujo. En la base piloto constan dos cargas para el 2 de diciembre: una repetición de 3001 y 3005 a las 18:12 UTC, y una repetición de 3001 con corrección de 3005 a las 18:16 UTC. La corrección es la versión 5 y quedó inactiva; las versiones originales de los cuatro reportes siguen activas. La base no registra por sí sola qué consultas hizo Alberto ni si activó y revirtió la corrección. Faltan sus observaciones y los resultados detallados de esos pasos para cerrar la evidencia de P15.2.
 
 ## Decisiones pendientes con Operaciones
 
