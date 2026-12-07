@@ -14,21 +14,21 @@ documento; aquí se registra el estado y el criterio verificable.
 
 | ID | Resultado | Depende de | Hecho cuando | Estado / evidencia |
 | --- | --- | --- | --- | --- |
-| P01 | Leer un reporte SAP | Extractos | 33 filas en 3001 y 22 en 3005; valores y coordenadas conservados; encabezado o código duplicado se reporta con celda. | Verificado. `productividad.py:leer_reporte_sap`; CLI `--detalle`. |
-| P02 | Conciliar el total por fila | P01 | 0 diferencias en 3001 y 21 en 3005; 3005 conserva 22 ceros publicados; suma 1061. | Verificado. `conciliar_totales_reporte`; CLI. |
-| P03 | Consolidar MP del piloto | P02, exclusiones confirmadas | 27 filas y 1388 en 3001; 19 y 1054 en 3005; motivos de exclusión registrados. | Verificado. CLI; cruce con `ZLP_70`. |
-| P04 | Resolver la asignación con `Base` | P03, maestra del corte | 46 filas MP resueltas; conflicto sin corrección no se atribuye; candidatos visibles. | Verificado. `resolver_asignacion_base`; CLI. |
-| P05 | Guardar un cierre | P01–P04 | Cierre con 55 filas, fecha operativa, importación y procedencia; transacción completa. | Verificado. Modelos; SQLite piloto. |
-| P06 | Reimportar el mismo archivo | P05 | Repetir deja un cierre, dos reportes y los mismos totales. | Verificado. `guardar_cierre`; base temporal. |
-| P07 | Registrar un extracto corregido | P06, confirmación de activación | Corrección inactiva; activar cambia solo el centro; la anterior sigue consultable. | Verificado. `activar_reporte`; base temporal. |
-| P08 | Cargar un segundo cierre | P01–P07 | 28 y 22 filas SAP; 1324 y 901 MP; 50 filas guardadas sin alterar el cierre 1. | Verificado. Cierre del 3-dic; `test_carga`. |
-| P09 | Acceso y permisos | P07, migraciones | Sin sesión pide ingreso; sin permiso rechaza; permisos independientes. | Verificado con salvedad: falta continuidad de sesión real tras reinicio (P09.5). |
-| P10 | Cargar desde la web | P05, P08 | 55 filas y 1388/1054; corrección de 3005 inactiva; errores no guardan. | Verificado. `test_carga`; usuario confirmó el 4-dic. |
-| P11 | Consultar por fecha y centro | P03, P05, P07 | Totales, 55 filas, procedencia, Kits y 21 diferencias; sin POST. | Verificado. `test_consulta`; usuario aprobó el 4-dic. |
-| P12 | Revisar y activar versiones | P07, P09.4, P11 | Historial con activa e inactiva; 1054 → 1061 → 1054; 3001 intacto. | Verificado. `test_versiones`. |
-| P13 | Ensayo de productividad | P08–P12 | P13.1 automático y P13.2 manual con 1054 → 1061 → 1054. | Verificado internamente el 7-dic. `test_ensayo`. |
-| P14 | Identidad visual local | P09 | Acceso, encabezado y pie con FormularioMP; recursos con HTTP 200; revisión en Chrome. | Verificado en local. P14.1–P14.3. |
-| P15 | Ensayo de entrega con Alberto | P08–P14 | P15.1: cuatro reportes activos y totales 1388/1054/1324/901. P15.2: recorrido y observaciones registradas. | P15.1 verificada. P15.2 bloqueada. |
+| P01 | Leer un reporte SAP | Extractos | 33 filas en 3001 y 22 en 3005; valores y coordenadas conservados; encabezado o código duplicado se reporta con celda. | [x] Verificado. `productividad.py:leer_reporte_sap`; CLI `--detalle`. |
+| P02 | Conciliar el total por fila | P01 | 0 diferencias en 3001 y 21 en 3005; 3005 conserva 22 ceros publicados; suma 1061. | [x] Verificado. `conciliar_totales_reporte`; CLI. |
+| P03 | Consolidar MP del piloto | P02, exclusiones confirmadas | 27 filas y 1388 en 3001; 19 y 1054 en 3005; motivos de exclusión registrados. | [x] Verificado. CLI; cruce con `ZLP_70`. |
+| P04 | Resolver la asignación con `Base` | P03, maestra del corte | 46 filas MP resueltas; conflicto sin corrección no se atribuye; candidatos visibles. | [x] Verificado. `resolver_asignacion_base`; CLI. |
+| P05 | Guardar un cierre | P01–P04 | Cierre con 55 filas, fecha operativa, importación y procedencia; transacción completa. | [x] Verificado. Modelos; SQLite piloto. |
+| P06 | Reimportar el mismo archivo | P05 | Repetir deja un cierre, dos reportes y los mismos totales. | [x] Verificado. `guardar_cierre`; base temporal. |
+| P07 | Registrar un extracto corregido | P06, confirmación de activación | Corrección inactiva; activar cambia solo el centro; la anterior sigue consultable. | [x] Verificado. `activar_reporte`; base temporal. |
+| P08 | Cargar un segundo cierre | P01–P07 | 28 y 22 filas SAP; 1324 y 901 MP; 50 filas guardadas sin alterar el cierre 1. | [x] Verificado. Cierre del 3-dic; `test_carga`. |
+| P09 | Acceso y permisos | P07, migraciones | Sin sesión pide ingreso; sin permiso rechaza; permisos independientes. | [x] Verificado con salvedad: falta continuidad de sesión real tras reinicio (P09.5). |
+| P10 | Cargar desde la web | P05, P08 | 55 filas y 1388/1054; corrección de 3005 inactiva; errores no guardan. | [x] Verificado. `test_carga`; usuario confirmó el 4-dic. |
+| P11 | Consultar por fecha y centro | P03, P05, P07 | Totales, 55 filas, procedencia, Kits y 21 diferencias; sin POST. | [x] Verificado. `test_consulta`; usuario aprobó el 4-dic. |
+| P12 | Revisar y activar versiones | P07, P09.4, P11 | Historial con activa e inactiva; 1054 → 1061 → 1054; 3001 intacto. | [x] Verificado. `test_versiones`. |
+| P13 | Ensayo de productividad | P08–P12 | P13.1 automático y P13.2 manual con 1054 → 1061 → 1054. | [x] Verificado internamente el 7-dic. `test_ensayo`. |
+| P14 | Identidad visual local | P09 | Acceso, encabezado y pie con FormularioMP; recursos con HTTP 200; revisión en Chrome. | [x] Verificado en local. P14.1–P14.3. |
+| P15 | Ensayo de entrega con Alberto | P08–P14 | P15.1: cuatro reportes activos y totales 1388/1054/1324/901. P15.2: recorrido y observaciones registradas. | [ ] P15.1 verificada; P15.2 bloqueada por D09. |
 
 ## Tareas abiertas
 

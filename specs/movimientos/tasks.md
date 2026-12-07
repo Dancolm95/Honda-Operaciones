@@ -13,12 +13,12 @@ documento.
 
 | ID | Resultado | Depende de | Hecho cuando | Estado / evidencia |
 | --- | --- | --- | --- | --- |
-| M01 | Inventariar los tres archivos | Tres Excel de `data/` | Reproducir 392/1866/1773 filas, 33/69 columnas, centros y hashes; A+B completas y únicas. | Verificado en lectura local. |
-| M02 | Leer y validar celdas | M01, `leer_hoja` | Los tres formatos devuelven sus filas y valores; encabezado o clave alterada falla con celda. | Verificado. `test_movimientos` (3 pruebas). |
-| M02b | Leer los íconos de estado | M02, diagnóstico de dibujos | Recuperar 1568/5598/5319 anclajes; columna K reproduce 389/2/1, 1859/3/4, 1764/3/6. | Verificado en lectura local. |
-| M03a | Archivar origen e historial | M02, M02b, P05–P07, confirmación de Daniel | Dos cargas del mismo archivo dejan un origen y dos eventos; bytes y celda/ícono se recuperan; otro archivo crea otro origen. | Verificado en base temporal y piloto. `test_archivo_movimientos` (2 pruebas). |
-| M03b | Identificar y consultar cortes | M03a, datos de extracción confirmados | Un corte muestra fecha, hora, zona, parámetros y fuente; una fecha de creación no se usa como extracción. | Bloqueada por D01. |
-| M04 | Clasificar y conciliar | `lt22.py`, diagnóstico, reglas de Operaciones | Reproducir un caso de control aprobado por centro y usuario, sin usar la coincidencia 902→301 como prueba única. | Bloqueada por D02–D05. |
+| M01 | Inventariar los tres archivos | Tres Excel de `data/` | Reproducir 392/1866/1773 filas, 33/69 columnas, centros y hashes; A+B completas y únicas. | [x] Verificado en lectura local. |
+| M02 | Leer y validar celdas | M01, `leer_hoja` | Los tres formatos devuelven sus filas y valores; encabezado o clave alterada falla con celda. | [x] Verificado. `test_movimientos` (3 pruebas). |
+| M02b | Leer los íconos de estado | M02, diagnóstico de dibujos | Recuperar 1568/5598/5319 anclajes; columna K reproduce 389/2/1, 1859/3/4, 1764/3/6. | [x] Verificado en lectura local. |
+| M03a | Archivar origen e historial | M02, M02b, P05–P07, confirmación de Daniel | Dos cargas del mismo archivo dejan un origen y dos eventos; bytes y celda/ícono se recuperan; otro archivo crea otro origen. | [x] Verificado en base temporal y piloto. `test_archivo_movimientos` (2 pruebas). |
+| M03b | Identificar y consultar cortes | M03a, datos de extracción confirmados | Un corte muestra fecha, hora, zona, parámetros y fuente; una fecha de creación no se usa como extracción. | [ ] Bloqueada por D01. |
+| M04 | Clasificar y conciliar | `lt22.py`, diagnóstico, reglas de Operaciones | Reproducir un caso de control aprobado por centro y usuario, sin usar la coincidencia 902→301 como prueba única. | [ ] Bloqueada por D02–D05. |
 
 ## Evidencia de M01–M03a
 
