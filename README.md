@@ -156,7 +156,7 @@ Con una sola versión no hay nada que activar. Para probar el cambio y la vuelta
 
 ## Ensayo interno de diez pasos
 
-La [guía de validación interna](specs/evidencia/ensayo_productividad.md) contiene la lista de diez pasos, los archivos exactos y los resultados esperados. El ensayo manual usa el puerto **8001** y una base independiente. Las instrucciones anteriores de carga y consulta corresponden al piloto local del puerto 8000.
+La [guía de validación interna](specs/ensayo_productividad.md) contiene la lista de diez pasos, los archivos exactos y los resultados esperados. El ensayo manual usa el puerto **8001** y una base independiente. Las instrucciones anteriores de carga y consulta corresponden al piloto local del puerto 8000.
 
 ## MOVIMIENTOS · lectura de origen
 

@@ -257,7 +257,7 @@ Pasaron las cinco [pruebas de P12](../../src/honda_operacion/test_versiones.py).
 El [plan del 16 de diciembre](../hoja_de_ruta.md) prevé una prueba con Alberto. Se reutilizan los flujos de P08 a P12 y la corrección de P10. El paquete anterior carece de un flujo web equivalente, como se documentó en P11.
 
 1. **P13.1 · Ensayo automático.** Desde la raíz, ejecutar `.venv/bin/python src/manage.py test honda_operacion.test_ensayo`. En una sola sesión se ingresa con contraseña temporal, se cargan los dos días, se consultan los resultados, se revisa y activa la corrección, se vuelve al original y se cierra sesión. En 3005 del día 2 se esperaban y observaron 1054, 1061 y 1054. Los otros tres totales se mantuvieron. Pasaron las 30 pruebas del módulo.
-2. **P13.2 · Validación interna por Daniel.** El 4 de diciembre el usuario decidió realizar personalmente el ensayo sin esperar a Alberto. Se siguió la [guía de diez pasos](../evidencia/ensayo_productividad.md) en el puerto 8001 con base y sesiones independientes. Daniel confirmó los bloqueos, la corrección inactiva, el total MP de 1061 al activarla, la vuelta a 1054 y la salida. Los diez pasos quedaron aprobados internamente el 7 de diciembre. La aceptación de Operaciones se registra por separado.
+2. **P13.2 · Validación interna por Daniel.** El 4 de diciembre el usuario decidió realizar personalmente el ensayo sin esperar a Alberto. Se siguió la [guía de diez pasos](../ensayo_productividad.md) en el puerto 8001 con base y sesiones independientes. Daniel confirmó los bloqueos, la corrección inactiva, el total MP de 1061 al activarla, la vuelta a 1054 y la salida. Los diez pasos quedaron aprobados internamente el 7 de diciembre. La aceptación de Operaciones se registra por separado.
 
 #### Ajustes de P13.2 solicitados por Daniel el 4 de diciembre
 
@@ -265,7 +265,7 @@ El [plan del 16 de diciembre](../hoja_de_ruta.md) prevé una prueba con Alberto.
 2. **P13.2b · Kits.** P03 y paso 5. En la fila 10 de 3001 del día 2 se resalta toda la celda de categoría y se mantiene el motivo escrito.
 3. **P13.2c · Diferencias SAP.** P02 y paso 6. En 3005 del día 2 se muestran 21 de 22 filas con total publicado distinto de la suma, sin cambiar el total MP de 1054.
 
-Pasaron las 30 pruebas en ambas configuraciones. Daniel confirmó la revisión visual del historial de cargas, la categoría Kits y el aviso de 21 de 22 filas con diferencias en 3005. La [guía del ensayo](../evidencia/ensayo_productividad.md) conserva las observaciones y la forma de repetir la prueba.
+Pasaron las 30 pruebas en ambas configuraciones. Daniel confirmó la revisión visual del historial de cargas, la categoría Kits y el aviso de 21 de 22 filas con diferencias en 3005. La [guía del ensayo](../ensayo_productividad.md) conserva las observaciones y la forma de repetir la prueba.
 
 ### P14 · Identidad visual de la demostración local
 

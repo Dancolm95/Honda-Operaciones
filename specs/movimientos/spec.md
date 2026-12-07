@@ -1,7 +1,7 @@
 # Especificación — MOVIMIENTOS
 
 **ID:** MOVIMIENTOS
-**Versión:** 0.1 (migrada desde `historial.md`)
+**Versión:** 0.3 (migrada desde el historial archivado; plan técnico fusionado en §7)
 **Estado:** borrador; alcance aprobado el 7 de diciembre de 2026
 **Aprobación:** Daniel confirmó el módulo y los tres archivos. Faltan las
 reglas de Operaciones para clasificar y conciliar.
@@ -54,7 +54,7 @@ Otras fuentes:
 - [`docs/fase_1/05_calidad_de_datos.md`](../../docs/fase_1/05_calidad_de_datos.md)
 - `Proyecto_ETL_fuente/src/etl/jobs/lt22.py`
 
-Detalle completo y evidencia: [`historial.md`](historial.md).
+Detalle completo y evidencia: [`movimientos_historial.md`](../archivo/movimientos_historial.md).
 
 ## 5. Reglas y estados
 
@@ -82,7 +82,92 @@ Detalle completo y evidencia: [`historial.md`](historial.md).
   extracción SAP.
 - **Íconos:** se guardan por fila y columna con `descripcion` y `nombre`.
 
-## 7. Criterios de aceptación
+## 7. Enfoque técnico
+
+Leer los tres XLSX recibidos, conservar sus celdas e íconos, archivar los bytes
+por huella y registrar cada intento de carga. No clasifica movimientos, no
+aplica filtros y no produce indicadores. La clasificación se planificará cuando
+Operaciones confirme las reglas.
+
+### 7.1 Módulos y responsabilidades
+
+| Módulo | Responsabilidad | No hace |
+| --- | --- | --- |
+| `src/honda_operacion/movimientos.py` | Leer los dos formatos, validar encabezados, conservar celdas e íconos y devolver la huella. | Clasificar, filtrar ni conciliar. |
+| `src/honda_operacion/movimientos_esquemas.json` | Encabezados originales de los formatos de 33 y 69 columnas. | Interpretar roles SAP. |
+| `models.ArchivoMovimientos` | Guardar bytes, huella, columnas y filas. | Guardar reglas de negocio. |
+| `models.CargaMovimientos` | Registrar cada intento de carga y si es repetición. | Deducir la hora de extracción. |
+| `management/commands/guardar_movimientos.py` | Archivar un archivo real y registrar el intento. | Vincular el archivo a una fecha operativa. |
+| `test_movimientos.py`, `test_archivo_movimientos.py` | Verificar lectura, errores, archivo e idempotencia. | — |
+
+### 7.2 Modelo de datos y migraciones
+
+| Modelo | Campos principales | Restricciones |
+| --- | --- | --- |
+| `ArchivoMovimientos` | `nombre`, `sha256`, `columnas`, `contenido`, `filas`, `registrado_en` | `sha256` único; un origen por contenido. |
+| `CargaMovimientos` | `archivo`, `nombre_recibido`, `registrada_en`, `repetida` | Cada intento aceptado es un evento; no elimina eventos anteriores. |
+
+La migración `0005` agrega ambas tablas. No se enlazan por una fecha inferida a
+los cierres de productividad.
+
+### 7.3 Entradas, salidas y errores
+
+| Entrada | Validación | Salida | Error |
+| --- | --- | --- | --- |
+| `MOVIMIENTOS*.XLSX` | `Sheet1`, encabezados del esquema, dibujo de estados, parejas A+B completas y únicas | Filas con valores de texto, archivo, fila y huella; íconos por celda | Identifica archivo y celda; no archiva |
+| Comando `guardar_movimientos` | Archivo legible y huella calculable | Origen y evento de carga | Falla sin agregar eventos |
+| Repetición | Misma huella | Un origen y un evento nuevo con `repetida=True` | — |
+
+### 7.4 Reutilización del ETL anterior
+
+| Regla | Script anterior | Diferencia | Aprobación |
+| --- | --- | --- | --- |
+| Lectura de movimientos | `src/etl/jobs/lt22.py` recibe un CSV de 33 columnas | La aplicación lee XLSX de 33 y 69 columnas; el paquete anterior no trae lector de Excel ni un manifiesto que pruebe que estos archivos corresponden a ese CSV. | Diferencia documentada; no se puede contrastar con el mismo caso. |
+| Renombrado y descarte de campos | `lt22.py` renombra, descarta columnas y elimina filas sin fecha de confirmación | La aplicación conserva todas las columnas y filas originales. | Diferencia aprobada para preservar el origen; filtros pendientes (D03). |
+| Clasificación de almacenes | `lt22.py` clasifica pares de tipos de almacén en `tipo_movimiento` | La aplicación no clasifica hasta que Operaciones confirme la equivalencia con ZLP70. | Bloqueada (D04). |
+| Persistencia | `lt22.py` escribe `tbl_lt22` | La aplicación archiva bytes y JSON; la tabla de indicadores no existe todavía. | Decisión de secuencia. |
+
+La lectura de XLSX reutiliza `leer_hoja` de
+`src/honda_operacion/productividad.py`. El código anterior está en
+`docs/fase_1/proyecto_anterior/Proyecto_ETL_fuente/src/etl/jobs/lt22.py`.
+
+### 7.5 Seguridad y permisos
+
+- El comando es local y no crea una superficie web.
+- Los bytes originales se guardan en SQLite, que está fuera de Git.
+- No se copian credenciales ni datos del ETL anterior.
+- La hora registrada es la de importación; no se presenta como extracción SAP.
+
+### 7.6 Estrategia de pruebas
+
+| Nivel | Comando | Cobertura |
+| --- | --- | --- |
+| Lectura | `.venv/bin/python src/manage.py test honda_operacion.test_movimientos` | 3 pruebas: tres formatos, encabezado alterado, clave vacía o repetida. |
+| Archivo | `.venv/bin/python src/manage.py test honda_operacion.test_archivo_movimientos` | 2 pruebas: idempotencia por huella y conservación de bytes/celdas. |
+| Lectura manual | `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX` | Conteos, centros e íconos sin escribir en la base. |
+| Archivo real | `.venv/bin/python src/manage.py guardar_movimientos data/MOVIMIENTOS.XLSX` | Agrega un evento al historial; no repetir en el piloto sin decisión. |
+
+### 7.7 Riesgos y decisiones abiertas
+
+| Riesgo o decisión | Impacto | Estado |
+| --- | --- | --- |
+| Fecha y hora de extracción | No se puede identificar el corte | D01 bloquea M03b |
+| Roles de columnas repetidas | Clasificación incorrecta | D02 bloquea M04 |
+| Estados y anulaciones incluidos | Indicador incorrecto | D03 bloquea M04 |
+| Equivalencia de categorías con ZLP70 | Conciliación inválida | D04 bloquea M04 |
+| Clave orden+posición entre archivos | Duplicados o uniones incorrectas | D05 bloquea M04 |
+
+### 7.8 Trazabilidad
+
+| Criterio | Componente | Prueba o evidencia |
+| --- | --- | --- |
+| C01, C02 | `movimientos.py` | `test_movimientos`; conteos 392/1866/1773 |
+| C03 | `leer_iconos` | `test_movimientos`; 1568/5598/5319 |
+| C04 | `guardar_movimientos`, modelos | `test_archivo_movimientos`; dos cargas, un origen y dos eventos |
+| C05 | `ArchivoMovimientos` | Pendiente de D01; no hay prueba de extracción |
+| C06 | Clasificación futura | Pendiente de D02–D05 |
+
+## 8. Criterios de aceptación
 
 | ID | Criterio verificable | Fuente | Tareas |
 | --- | --- | --- | --- |
@@ -93,7 +178,7 @@ Detalle completo y evidencia: [`historial.md`](historial.md).
 | C05 | Un corte identificado muestra fecha, hora, zona, parámetros y fuente; no se usa una fecha de creación como extracción. | M03b | M03b (bloqueada) |
 | C06 | La clasificación y la conciliación reproducen un caso de control aprobado por Operaciones. | M04 | M04 (bloqueada) |
 
-## 8. Dudas abiertas
+## 9. Dudas abiertas
 
 | ID | Pregunta | Falta | Bloquea |
 | --- | --- | --- | --- |
@@ -103,8 +188,9 @@ Detalle completo y evidencia: [`historial.md`](historial.md).
 | D04 | ¿Cómo se traducen `ABASTECIMIENTO`, `PICKING` y `PICKING KITS` del ETL anterior a las actividades de ZLP70? | Regla de Operaciones | M04 |
 | D05 | ¿La pareja orden+posición identifica una operación entre archivos o debe incluir centro, almacén u otro atributo? | Confirmación de Operaciones | M04 |
 
-## 9. Historial de cambios
+## 10. Historial de cambios
 
 | Fecha | Versión | Cambio | Autor |
 | --- | --- | --- | --- |
 | 2026-12-07 | 0.1 | Migración desde `specs/movimientos.md` a la estructura SDD. Se conserva el original en `historial.md`. | Daniel |
+| 2026-12-07 | 0.3 | Fusión del plan técnico en la spec; simplificación del proceso. Sin cambio de reglas. | Daniel |

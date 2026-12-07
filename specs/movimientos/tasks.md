@@ -1,13 +1,14 @@
 # Tareas — MOVIMIENTOS
 
-**Spec:** [`spec.md`](spec.md), versión 0.1, borrador con alcance aprobado el
-7 de diciembre de 2026.
-**Plan:** [`plan.md`](plan.md), versión 0.1, migrado.
+**Spec:** [`spec.md`](spec.md), versión 0.3, borrador con alcance aprobado el
+7 de diciembre de 2026; el enfoque técnico está en
+[`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
 **Estado del corte:** M01, M02, M02b y M03a verificadas. M03b y M04 bloqueadas
 por datos y reglas de Operaciones.
 
-Los IDs se conservan desde `historial.md`. La evidencia detallada está en ese
-documento.
+Los IDs se conservan desde el
+[`movimientos_historial.md`](../archivo/movimientos_historial.md). La evidencia
+detallada está en ese documento.
 
 ## Resumen
 

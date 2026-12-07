@@ -3,28 +3,40 @@
 ## Contexto
 
 Repositorio de la aplicación de Operaciones: extractos SAP, conciliación de
-productividad, archivo de movimientos y documentación de las reglas. El flujo de
-trabajo es SDD: constitución, spec, plan, tareas, implementación y validación.
+productividad, archivo de movimientos y documentación de las reglas. El
+diagnóstico y el código del ETL anterior viven en `docs/fase_1/`; el `.rar`
+original sigue siendo el artefacto canónico y los datos, credenciales y bases
+quedan fuera de Git.
 
-## Lectura obligatoria
+## Reparto de herramientas
 
-Antes de cualquier tarea funcional, lee:
+| Herramienta | Hace | No hace |
+| --- | --- | --- |
+| OpenCode | Planifica, redacta `spec.md` y `tasks.md`, revisa y reporta estado. | Implementar ni editar código. |
+| Codex | Implementa una sola tarea aprobada, con pruebas y commit local. | Planificar, editar specs ni hacer push. |
+| Compartido | `AGENTS.md`, `memory.md` y `specs/`. | — |
 
-1. `specs/constitucion.md` — fuentes de verdad, invariantes y puertas.
-2. `specs/README.md` — capacidades, estados y convenciones.
-3. `memory.md` — estado real y próximo paso.
-4. La carpeta de la capacidad: `spec.md`, `plan.md`, `tasks.md` e `historial.md`.
-5. Las fuentes citadas por la spec que sean relevantes.
+El handoff entre ambos es `tasks.md`: allí constan el alcance, las dependencias,
+el «Hecho cuando» y la evidencia.
 
-`docs/fase_1/` contiene el diagnóstico y el código fuente del ETL anterior en
-`docs/fase_1/proyecto_anterior/Proyecto_ETL_fuente/`. El `.rar` original sigue
-siendo el artefacto canónico; los datos, credenciales y bases están fuera de
-Git.
+## Fuentes de verdad
+
+1. `AGENTS.md` — este documento: reglas, herramientas y verificación.
+2. `specs/<capacidad>/spec.md` — objetivo, reglas, criterios, dudas y enfoque
+   técnico en `## 7. Enfoque técnico`.
+3. `specs/<capacidad>/tasks.md` — tareas, estado, evidencia y bloqueos.
+4. `memory.md` — estado real y próximo paso.
+5. `specs/hoja_de_ruta.md` — calendario y avance de la entrega.
+6. `specs/archivo/` — historial y evidencia ya cerrados; no se editan salvo
+   para corregir enlaces.
+
+Una sola `spec.md` vigente por capacidad. Si una regla cambia, primero se
+actualiza la spec y la spec vuelve a borrador hasta su aprobación explícita.
 
 ## Reglas de datos
 
-- Códigos SAP, órdenes, posiciones y centros se tratan como texto: conservan
-  espacios exteriores y ceros iniciales.
+- Códigos SAP, órdenes, posiciones y centros son texto: conservan espacios
+  exteriores y ceros iniciales.
 - Cada fila conserva archivo, hoja, fila, columna y huella cuando corresponda.
 - El valor publicado por SAP y el valor calculado se guardan por separado.
 - `SP` es personal directo de Honda y `SPT` personal de MP. Ambos se conservan
@@ -36,103 +48,67 @@ Git.
 - Repetir una carga no duplica el origen ni altera los totales. Cada intento
   aceptado queda en el historial.
 - No se completan fechas, asignaciones ni campos faltantes con valores de
-  ejemplo.
+  ejemplo. Si falta una decisión, se detiene y se pregunta.
 
-## Proyecto anterior
+## Reutilización del ETL anterior
 
-`Proyecto_ETL.rar` contiene la lógica que se reutiliza. Antes de implementar una
-función, localiza su equivalente en `Proyecto_ETL_fuente/`, cita el script y la
-función en la spec o el plan, compara el comportamiento con el mismo caso y
-documenta las diferencias y quién las aprobó. No copies su arquitectura ni sus
-credenciales.
+Antes de implementar una función, localiza su equivalente en
+`docs/fase_1/proyecto_anterior/Proyecto_ETL_fuente/`. Cita el script y la
+función en la spec, compara el comportamiento con el mismo caso y documenta las
+diferencias y quién las aprobó. No copies su arquitectura ni sus credenciales.
 
-## Flujo SDD
+## Flujo de trabajo
 
-Las instrucciones canónicas están en `specs/proceso/fases/`. Los comandos de
-OpenCode (`.opencode/commands/`) y los skills de Codex (`.agents/skills/`) solo
-las invocan.
+1. **OpenCode `/sdd-spec <capacidad>`** — redacta o actualiza `spec.md` y
+   `tasks.md`. Si cambia una regla, la spec queda en borrador.
+2. **Aprobación del usuario** — ninguna spec se considera aprobada por la
+   existencia del archivo.
+3. **Codex `sdd-implement`** — implementa una sola tarea pendiente y
+   desbloqueada, añade pruebas, registra evidencia en `tasks.md` y hace commit
+   local.
+4. **OpenCode `/sdd-review <capacidad> [tarea]`** — revisa la spec o valida la
+   tarea con veredicto `APROBADO`, `CAMBIOS NECESARIOS` o `NO VERIFICABLE`.
+5. **Usuario** — hace el merge lineal y el push al confirmar la tarea.
 
-El comando `/sdd-flow <capacidad>` conduce estas fases mediante un coordinador
-que delega en los tres agentes, no implementa ni edita documento de producto y
-se detiene en cada aprobación.
+`/sdd-status <capacidad>` retoma el trabajo: informa fase, bloqueos y próximo
+paso sin editar archivos. Una tarea bloqueada no se implementa, y cada sesión
+implementa una sola tarea.
 
-| Fase | Comando | Agente | Puerta |
-| --- | --- | --- | --- |
-| Flujo | `/sdd-flow <capacidad>` | coordinator | Siguiente fase segura; se detiene en cada aprobación. |
-| Spec | `/sdd-spec <capacidad>` | planner | Borrador hasta aprobación explícita. |
-| Revisión | `/sdd-clarify <capacidad>` | reviewer | Sin bloqueos del corte. |
-| Plan | `/sdd-plan <capacidad>` | planner | Spec aprobada y bloqueos resueltos. |
-| Tareas | `/sdd-tasks <capacidad>` | planner | Plan aprobado técnicamente. |
-| Implementación | `/sdd-implement <capacidad> <tarea>` | implementer | Una tarea, árbol limpio, evidencia. |
-| Validación | `/sdd-validate <capacidad> <tarea>` | reviewer | Veredicto independiente. |
-| Estado | `/sdd-status <capacidad>` | reviewer | Solo lectura. |
-| Cambio | `/sdd-change <capacidad> "cambio"` | planner | Primero la spec. |
+## Git
 
-Reglas:
-
-- No se infiere una aprobación por la existencia de archivos.
-- Una tarea bloqueada no se implementa.
-- No se cambia la spec para que pase el código.
-- Una sesión implementa una sola tarea y no adelanta la siguiente.
-- Si falta una decisión, se detiene y se pregunta; no se convierte en supuesto.
-
-## Implementación
-
+- Los documentos (`AGENTS.md`, `memory.md`, `specs/`) viven en `main`.
+- El código se trabaja en `task/<capacidad>-<id>`, creada desde un árbol limpio.
 - Antes de editar, `git status --porcelain` debe estar vacío. Si hay cambios
   ajenos, detente y repórtalos.
-- Trabaja en `task/<capacidad>-<id>`. Si estás en `main`, créala desde un árbol
-  limpio. No cambies de rama, no mergees y no hagas push.
-- Implementa solo el alcance de la tarea aprobada.
-- Añade o ajusta pruebas para la regla. Verifica conteos, totales, hashes y
-  errores del «Hecho cuando».
-- Usa las herramientas reales del proyecto:
-  `.venv/bin/python src/manage.py test honda_operacion`.
-- Marca la tarea como hecha solo si el criterio se cumple y hay evidencia. En
-  `tasks.md` actualiza solo el estado y la evidencia de esa tarea; no cambies
-  reglas, criterios ni el plan.
+- Commitea con rutas explícitas: `git add -- <rutas>`. Nunca `git add -A`,
+  `git add .` ni `git commit -a`.
+- El agente no hace push, no usa `--force` y no reescribe commits publicados.
+- No se cambia de rama, no se mergea y no se adelanta la tarea siguiente.
 
-## Commits
-
-- Ninguna tarea se cierra sin commit local.
-- Commitea solo los archivos de la tarea con `git add -- <rutas>`; nunca
-  `git add -A` ni `git add .`.
-- Mensaje: `feat(<capacidad>): <ID> <resumen en imperativo>`, con cuerpo de
-  evidencia (comandos, resultados, fecha). Para documentación:
-  `docs(<capacidad>): ...`.
-- **El agente no hace push, no usa `--force` y no reescribe commits
-  publicados.** El push lo hace el usuario al confirmar la tarea.
-- El merge a `main` lo hace el usuario, en lineal, tras la validación.
+Mensaje de código: `feat(<capacidad>): <ID> <resumen en imperativo>`, con un
+cuerpo que registre comandos, resultados y fecha. Para documentación:
+`docs(<capacidad>): ...`.
 
 ## Verificación
 
-- Suite completa: `.venv/bin/python src/manage.py test honda_operacion`.
-- Configuración local: `.venv/bin/python src/manage.py check`.
-- Configuración de ensayo:
-  `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`.
-- Conteos de productividad:
-  `python3 src/honda_operacion/productividad.py --data-dir data --detalle`.
-- Lectura de movimientos:
-  `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`.
+Ejecuta las comprobaciones que correspondan a la tarea y declara qué quedó
+verificado y qué no:
 
-Declara qué quedó verificado y qué no. La evidencia con base temporal no
-demuestra la integración real.
+```bash
+.venv/bin/python src/manage.py test honda_operacion
+.venv/bin/python src/manage.py check
+.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo
+PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX
+```
 
-## Especificaciones y tareas
-
-- Una sola `spec.md` vigente por capacidad.
-- `plan.md` solo con spec aprobada; `tasks.md` solo con plan aprobado.
-- Cada tarea indica fuente, alcance, dependencias, criterio reproducible y
-  «Hecho cuando».
-- Los IDs existentes (`P01…P15`, `M01…M04`) no se renumeran.
-- Las mejoras ajenas al alcance se registran como tareas futuras.
-- Las decisiones pendientes se registran como preguntas concretas con la fuente
-  que falta y el bloqueo que producen.
+La evidencia con base temporal no demuestra la integración real. La base piloto
+solo se lee, salvo que una tarea lo justifique.
 
 ## Estilo de código y comentarios
 
 - Nombres claros y funciones pequeñas antes que comentarios.
-- Comenta solo lo que no se deduce del código: una decisión, su motivo, un
-  invariante, un límite del contrato o una advertencia real.
-- No repitas en prosa lo que la línea ya dice ni añadas cabeceras de bloque por
-  defecto.
+- Comenta solo una decisión, su motivo, un invariante, un límite del contrato o
+  una advertencia real; no repitas en prosa lo que la línea ya dice.
 - Los comentarios no sustituyen pruebas ni documentación.
+- Los IDs existentes (`P01…P15`, `M01…M04`) no se renumeran. Las mejoras ajenas
+  al alcance se registran como tareas futuras.

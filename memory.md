@@ -2,35 +2,36 @@
 
 **Última actualización:** 2026-12-07
 
-Bitácora para retomar el trabajo. No sustituye la constitución, las specs, los
-planes ni las tareas. Se actualiza solo después de un avance verificado o de un
-bloqueo comprobado.
+Bitácora para retomar el trabajo. No sustituye `AGENTS.md`, las specs ni las
+tareas. Se actualiza solo después de un avance verificado o de un bloqueo
+comprobado.
 
 ## Estado actual
 
-- Se adoptó el flujo SDD: constitución, índice, plantillas, fases y adaptadores.
+- El proceso SDD quedó simplificado a dos herramientas. OpenCode planifica,
+  redacta `spec.md` y `tasks.md`, revisa y reporta estado; Codex implementa una
+  sola tarea con pruebas y commit local. El handoff es `tasks.md`.
+- El plan técnico de PRODUCTIVIDAD y MOVIMIENTOS se fusionó en
+  `## 7. Enfoque técnico` de cada `spec.md` (v0.3). Los historiales quedaron en
+  `specs/archivo/` y la guía del ensayo en `specs/ensayo_productividad.md`.
 - La línea base del piloto quedó en Git con dos commits locales:
   `8082015` (identidad visual y P13.2) y `d8a97cb` (MOVIMIENTOS M02–M03a).
 - Proceso versionado: `458b5c1` (AGENTS, diagnóstico y fuente del ETL),
-  `0692963` (constitución, plantillas y memoria) y `cf2db74` (migración de
+  `0692963` (primer proceso SDD y memoria) y `cf2db74` (migración de
   PRODUCTIVIDAD y MOVIMIENTOS).
 - `AGENTS.md`, los ocho documentos de `docs/fase_1/` y el código fuente del ETL
   anterior están versionados. El `.rar`, los datos y las credenciales siguen
   fuera de Git.
-- PRODUCTIVIDAD y MOVIMIENTOS tienen `spec.md`, `plan.md`, `tasks.md` e
-  `historial.md`. La spec de productividad está aprobada (v0.2, 7-dic-2026) y su
-  plan aprobado técnicamente; la de movimientos es borrador con alcance
-  aprobado.
+- PRODUCTIVIDAD tiene `spec.md` v0.3 aprobada (7-dic-2026) con su enfoque
+  técnico y `tasks.md`. MOVIMIENTOS tiene `spec.md` v0.3 en borrador con alcance
+  aprobado y `tasks.md`.
 - P15.3 — Demostración del 18 quedó creada con sus subtareas. La demo usa los
   datos ya cargados y Alberto conduce.
-- Adaptadores listos: OpenCode en `.opencode/agents` y `.opencode/commands`;
-  Codex en `.codex/agents`, `.agents/skills` y `.codex/rules`. Las reglas de
-  Codex se probaron con `codex execpolicy check` (`git push` y `git add .`
-  bloqueados; `git status` permitido).
-- El coordinador SDD quedó en `.opencode/agents/coordinator.md` y en
-  `.codex/agents/coordinator.toml`; se invoca con `/sdd-flow` o con el skill
-  `sdd-flow`. Solo mantiene `memory.md`, delega en planner, implementer y
-  reviewer, y no edita producto ni ejecuta shell.
+- Adaptadores: OpenCode en `.opencode/agents` (`planner`, `reviewer`) y
+  `.opencode/commands` (`sdd-spec`, `sdd-review`, `sdd-status`); Codex en
+  `.codex/agents/implementer.toml`, `.agents/skills/sdd-implement` y
+  `.codex/rules`. Las reglas de Codex se probaron con `codex execpolicy check`
+  (`git push` y `git add .` bloqueados; `git status` permitido).
 - La suite completa pasa: `.venv/bin/python src/manage.py test honda_operacion`
   ejecuta 35 pruebas. `manage.py check` pasa en configuración local y de ensayo.
 - El 7-dic-2026 Daniel confirmó que, tras reiniciar Django en el puerto 8000,

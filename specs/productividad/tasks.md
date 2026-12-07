@@ -1,15 +1,16 @@
 # Tareas — PRODUCTIVIDAD
 
-**Spec:** [`spec.md`](spec.md), versión 0.2, aprobada el 7 de diciembre de 2026.
-**Plan:** [`plan.md`](plan.md), versión 0.2, aprobado técnicamente el 7 de
-diciembre de 2026.
+**Spec:** [`spec.md`](spec.md), versión 0.3, aprobada el 7 de diciembre de 2026;
+el enfoque técnico está en [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
 **Estado del corte:** P01–P14 verificadas en el piloto o en base temporal.
 P15.1 verificada; P15.2 se cierra en una sesión previa con Alberto y P15.3
 prepara la demo del 18. La presentación de incidencias con Operaciones sigue
 pendiente.
 
-Los IDs se conservan desde `historial.md`. La evidencia detallada está en ese
-documento; aquí se registra el estado y el criterio verificable.
+Los IDs se conservan desde el
+[`productividad_historial.md`](../archivo/productividad_historial.md). La
+evidencia detallada está en ese documento; aquí se registra el estado y el
+criterio verificable.
 
 ## Resumen
 
@@ -65,7 +66,7 @@ documento; aquí se registra el estado y el criterio verificable.
 
 - [ ] Pendiente de observaciones
 - **Fuente:** `spec.md` C14 y D09; guía
-  [`../evidencia/ensayo_productividad.md`](../evidencia/ensayo_productividad.md).
+  [`../ensayo_productividad.md`](../ensayo_productividad.md).
 - **Alcance:** Alberto ingresa con `AlbertoMP-H` en el piloto del puerto 8000,
   carga, consulta y revisa una corrección; se registran sus observaciones y el
   resultado de cada paso.
@@ -96,11 +97,11 @@ documento; aquí se registra el estado y el criterio verificable.
 - **Evidencia:** pendiente.
 - **Bloqueo:** ninguno, una vez cerrados P15.2 y P09.5.
 
-#### P15.3a — Registrar la aprobación de spec y plan
+#### P15.3a — Registrar la aprobación de la spec y su enfoque técnico
 
 - [x] Hecha el 7-dic-2026
-- **Fuente:** `spec.md` v0.2 y `plan.md` v0.2.
-- **Hecho cuando:** la spec figura aprobada y el plan aprobado técnicamente.
+- **Fuente:** `spec.md` v0.3 y su [enfoque técnico](spec.md#7-enfoque-técnico).
+- **Hecho cuando:** la spec figura aprobada con el enfoque técnico fusionado.
 - **Evidencia:** este cambio documental.
 
 #### P15.3b — Verificar P09.5
@@ -141,7 +142,7 @@ documento; aquí se registra el estado y el criterio verificable.
 - **Hecho cuando:** la demo se ejecuta con Alberto y se registran observaciones,
   resultados y pendientes acordados.
 - **Evidencia:** sección de la demo en
-  [`../evidencia/ensayo_productividad.md`](../evidencia/ensayo_productividad.md)
+  [`../ensayo_productividad.md`](../ensayo_productividad.md)
   y actualización de `memory.md`.
 
 ### P08.2b — Registrar una maestra revisada
