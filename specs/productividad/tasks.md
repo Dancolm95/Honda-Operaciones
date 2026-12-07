@@ -43,8 +43,9 @@ documento; aquí se registra el estado y el criterio verificable.
 - **Depende de:** P09.2.
 - **Hecho cuando:** se inicia sesión, se reinicia el servidor y la misma sesión
   sigue autenticada sin volver a escribir la contraseña.
-- **Evidencia:** la firma se validó entre dos procesos; falta el recorrido real
-  con navegador y reinicio.
+- **Evidencia:** el 7-dic-2026 Daniel verificó el ingreso con `AlbertoMP-H` en
+  el puerto 8000 sin problemas. La firma se validó entre dos procesos. Falta
+  reiniciar Django y confirmar que la sesión sigue activa.
 - **Bloqueo:** ninguno técnico; es una comprobación manual.
 
 ### P11 — Presentación de incidencias

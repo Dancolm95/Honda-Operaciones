@@ -33,6 +33,9 @@ bloqueo comprobado.
   reviewer, y no edita producto ni ejecuta shell.
 - La suite completa pasa: `.venv/bin/python src/manage.py test honda_operacion`
   ejecuta 35 pruebas. `manage.py check` pasa en configuración local y de ensayo.
+- El 7-dic-2026 Daniel verificó el ingreso con `AlbertoMP-H` en el puerto 8000.
+  P09.5 sigue pendiente del reinicio de Django y de comprobar que la sesión
+  continúa activa.
 
 ## Próximo paso
 
