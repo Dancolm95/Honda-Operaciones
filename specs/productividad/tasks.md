@@ -3,8 +3,9 @@
 **Spec:** [`spec.md`](spec.md), versión 0.3, aprobada el 7 de diciembre de 2026;
 el enfoque técnico está en [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
 **Estado del corte:** P01–P14 verificadas en el piloto o en base temporal.
-P15.1 verificada; P15.2 se cierra en una sesión previa con Alberto y P15.3
-prepara la demo del 18. La presentación de incidencias con Operaciones sigue
+P15.1 verificada; Daniel confirmó que la validación con Alberto de P15.2 ya
+se realizó. Falta el detalle documental del recorrido para su cierre formal.
+P15.3 prepara la demo del 18. La presentación de incidencias con Operaciones sigue
 pendiente.
 
 Los IDs se conservan desde el
@@ -64,7 +65,7 @@ criterio verificable.
 
 ### P15.2 — Ensayo con Alberto
 
-- [ ] Pendiente de observaciones
+- [ ] Validación realizada, pendiente de registro detallado
 - **Fuente:** `spec.md` C14 y D09; guía
   [`../ensayo_productividad.md`](../ensayo_productividad.md).
 - **Alcance:** Alberto ingresa con `AlbertoMP-H` en el piloto del puerto 8000,
@@ -79,7 +80,11 @@ criterio verificable.
 - **Evidencia:** Daniel comunicó el 7-dic que Alberto validó el flujo. En la
   base piloto constan dos cargas del 2-dic; la corrección es la versión 5 y
   quedó inactiva. La base no registra qué consultó ni si activó y revirtió.
-- **Bloqueo:** D09.
+  En esta conversación Daniel reiteró que la validación con Alberto ya se
+  hizo. No se comunicaron observaciones específicas. Esto no acredita por
+  separado los pasos de consulta, activación o cancelación.
+- **Bloqueo:** D09, pendiente del registro detallado exigido para el cierre.
+  La disponibilidad de Alberto para realizar la validación ya está resuelta.
 
 ### P15.3 — Demostración del 18 de diciembre
 
@@ -115,11 +120,13 @@ criterio verificable.
 
 #### P15.3c — Cerrar P15.2 con Alberto
 
-- [ ] Pendiente
+- [ ] Validación realizada, pendiente de registro detallado en P15.2
 - **Depende de:** disponibilidad de Alberto.
 - **Hecho cuando:** Alberto hace una carga de repetición del día 2, consulta
   1388/1054, revisa la versión 5 inactiva y cancela sin activar.
-- **Evidencia:** se registra en P15.2 y en la guía del ensayo.
+- **Evidencia:** Daniel confirmó que la validación ya se hizo. Confirmación
+  registrada en P15.2 y en la guía del ensayo. El resultado de cada paso de
+  este criterio sigue sin detalle registrado.
 
 #### P15.3d — Verificar el piloto y preparar el backup
 

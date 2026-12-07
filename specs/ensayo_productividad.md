@@ -96,3 +96,18 @@ En la base de ensayo se observaron dos cargas aceptadas del día 2, ambas como r
 Daniel confirmó después el rechazo de la copia de bloqueo, la creación de la corrección inactiva y la vuelta al original. Informó que los pasos 9 y 10 salieron bien. En SQLite se verificaron las versiones 4 activa y 5 inactiva para 3005 del día 2, el total MP vigente de 1054 y los otros tres totales de referencia. El paso 8 queda pendiente de confirmar visualmente si mostró 1061 al activar la versión 5. El aviso «21 de 22» corresponde a la conciliación del total SAP con las actividades de las 22 filas. En ambas versiones de 3005 del día 2, SAP publicó cero en la columna G de todas las filas. La suma de actividades es positiva en 21 filas. La fila 7, `SPT09591`, tiene cero en ambos valores. La corrección cambia el valor de recepción de la fila 5 y mantiene ese conteo de diferencias. La suma de actividades de todas las filas pasa de 1061 a 1068, mientras el total de las filas MP pasa de 1054 a 1061.
 
 Daniel confirmó finalmente que al activar la versión 5 visualizó 1061 como total MP de 3005. El paso 8 quedó aprobado. Después volvió a activar la versión original 4, por lo que el cierre de ensayo conserva 1054 como total vigente de 3005 del día 2.
+
+## P15.2 · Validación con Alberto
+
+El 7 de diciembre de 2026 Daniel reiteró en esta conversación que la validación
+con Alberto ya se realizó. Se registra su confirmación del flujo validado.
+No se comunicaron observaciones específicas de Alberto.
+
+El registro previo de la base piloto consigna dos cargas del día 2 y la
+corrección como versión 5 inactiva. Estos datos no identifican qué consultó
+Alberto ni acreditan una activación, reversión o cancelación realizada por él.
+Los diez pasos de P13.2 documentados arriba corresponden al ensayo de Daniel.
+
+P15.2 conserva pendiente su cierre documental porque el criterio vigente pide
+el resultado detallado del recorrido. La sesión con Alberto consta como
+realizada. Los comentarios específicos solo se incorporarán si se comunican.
