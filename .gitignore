@@ -1,7 +1,16 @@
 data/
 database/
-docs/
 /.venv/
 /productividad_piloto.sqlite3*
 __pycache__/
-AGENTS.md
+
+# Diagnóstico y fuente anterior: se versionan los textos y el código
+# extraído sin secretos. Los datos, el .rar original y las fuentes
+# binarias quedan fuera de Git.
+docs/*
+!docs/fase_1/
+docs/fase_1/*
+!docs/fase_1/*.md
+!docs/fase_1/proyecto_anterior/
+docs/fase_1/proyecto_anterior/*
+!docs/fase_1/proyecto_anterior/Proyecto_ETL_fuente/
