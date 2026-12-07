@@ -30,11 +30,70 @@ criterio verificable.
 | P11 | Consultar por fecha y centro | P03, P05, P07 | Totales, 55 filas, procedencia, Kits y 21 diferencias; sin POST. | [x] Verificado. `test_consulta`; usuario aprobó el 4-dic. |
 | P12 | Revisar y activar versiones | P07, P09.4, P11 | Historial con activa e inactiva; 1054 → 1061 → 1054; 3001 intacto. | [x] Verificado. `test_versiones`. |
 | P13 | Ensayo de productividad | P08–P12 | P13.1 automático y P13.2 manual con 1054 → 1061 → 1054. | [x] Verificado internamente el 7-dic. `test_ensayo`. |
-| P14 | Identidad visual local | P09 | Acceso, encabezado y pie con FormularioMP; recursos con HTTP 200; revisión en Chrome. | [x] Verificado en local. P14.1–P14.3. |
+| P14 | Identidad visual local | P09 | Acceso, encabezado y pie con FormularioMP; recursos con HTTP 200; revisión en Chrome. | [x] Verificado en local. P14.1–P14.4. |
 | P15 | Ensayo de entrega con Alberto | P08–P14 | P15.1: cuatro reportes activos y totales 1388/1054/1324/901. P15.2: recorrido y observaciones registradas. | [ ] P15.1 verificada; P15.2 y P15.3 en curso. |
 | P15.3 | Demostración del 18 | P15.1, P15.2, P09.5 | Demo ejecutada con evidencia y pendientes acordados. | [ ] Pendiente. |
 
 ## Tareas abiertas
+
+### P14.4 — Jerarquía visual de Productividad
+
+- [x] Implementada el 7-dic-2026. Revisada por OpenCode el 7-dic-2026: los
+  criterios verificables del «Hecho cuando» se cumplen y el bloqueo por falta
+  de commit quedó resuelto en el commit de código `bb84695` y el de
+  documentación. La revisión visual en navegador consta en la evidencia y no
+  se reprodujo en la revisión. Pendiente: confirmación del usuario para el
+  cierre.
+- **Fuente y aprobación:** R16 de la spec y solicitud explícita de implementar
+  el plan «Ajuste de identidad visual de Productividad» en esta conversación.
+  El usuario confirmó que el alcance es exclusivamente visual.
+- **Depende de:** P14, verificada.
+- **Alcance ejecutado:** hoja `productividad.css` específica, tarjetas de
+  acceso y centros, jerarquía tipográfica, acciones, tablas, estados,
+  metadatos y avisos. Consolidación de estilos locales de las plantillas.
+- **Hecho cuando:** las pantallas del plan siguen la paleta de MP y conservan
+  textos, datos, formatos, controles, permisos, enlaces y comportamiento.
+- **Evidencia del 7-dic-2026:**
+  - `.venv/bin/python src/manage.py test honda_operacion`: 35 pruebas, OK.
+  - `.venv/bin/python src/manage.py check` y el mismo comando con
+    `--settings=honda_operacion.settings_ensayo`: sin incidencias.
+  - `git diff --check`: sin errores.
+  - `GET /static/productividad.css` mediante el cliente Django: HTTP 200,
+    `Content-Type: text/css`.
+  - Comparación de 15 vistas renderizadas antes y después: mismos textos,
+    enlaces y atributos funcionales de formularios, incluidos parámetros,
+    métodos y campos. Se excluyeron del contraste los estilos y el valor
+    aleatorio del token CSRF.
+  - Lectura del piloto con SQLite `PRAGMA query_only = ON`: dos cierres con
+    totales 1388/1054 y 1324/901. Las vistas de historial se renderizaron
+    usando transacciones de lectura diferidas en el proceso de verificación.
+  - Revisión en navegador de acceso, carga, resultado, consulta, detalle,
+    historial activo e inactivo, confirmación, errores y acceso restringido.
+    Foco visible, imágenes cargadas y tabla desplazable con cabecera fija.
+    Las activaciones y reversiones se cubrieron con la suite en base temporal.
+  - Capturas locales antes y después en `database/evidencia_p14_4/`, fuera
+    de Git. [Consulta actualizada](../../database/evidencia_p14_4/after-consulta-2.png),
+    [acceso actualizado](../../database/evidencia_p14_4/after-acceso.png) y
+    [historial actualizado](../../database/evidencia_p14_4/after-version-5.png).
+    `render.py` y `compare.py` en esa carpeta conservan los comandos de
+    renderizado y comparación usados con `/private/tmp/honda-visual/`.
+- **Límite de evidencia:** resultado de carga y errores revisados mediante
+  renderizado local. El recibo de muestra se construyó para la vista previa.
+  Las cargas reales se verificaron con las pruebas existentes en base temporal.
+- **Bloqueo:** ninguno técnico.
+
+#### Revisión solicitada de Mi acceso
+
+- El usuario pidió mostrar «Administrador» debajo del ID, añadir «Cargar
+  archivos Excel de SAP» a los permisos, hacer clickeable toda la tarjeta
+  «Consultar cierres» y aplicar rojo tenue al cierre de sesión.
+- Se conservaron «Importar cierres» y «Activar versiones de reportes». La
+  carga de Excel comparte el permiso existente `importar_cierre`.
+- Verificación: `manage.py test honda_operacion.test_acceso`, 5 pruebas OK;
+  `git diff --check` sin errores. Se comprobó la pantalla renderizada en el
+  navegador y el enlace completo de la tarjeta de consulta.
+- [Captura de la revisión](../../database/evidencia_p14_4/after-acceso-revision.png).
+  Esta solicitud autoriza los cambios de texto respecto de la evidencia inicial.
 
 ### P09.5 — Conservar la sesión local
 
