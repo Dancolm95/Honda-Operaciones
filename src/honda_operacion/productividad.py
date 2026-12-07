@@ -24,7 +24,7 @@ REPORTES_PILOTO = {"3001": "3001-2.xlsx", "3005": "3005-2.XLSX"}
 FECHA_PILOTO = date(2026, 12, 2)
 SEGUIMIENTO_PILOTO = "Seguimiento 02-12-2026.xlsx"
 
-# Cada fecha y libro requiere su propia confirmación. Véase specs/productividad.md.
+# Cada fecha y libro requiere su propia confirmación. Véase specs/productividad/spec.md.
 REGLAS_POR_CORTE = {
     (FECHA_PILOTO, SEGUIMIENTO_PILOTO): {
         "archivo_sha256": "892b042d4051592391593705b48b3791f8b5224879152c7b2ec79ebfccd73bfd",

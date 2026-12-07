@@ -1,0 +1,96 @@
+# Tareas — PRODUCTIVIDAD
+
+**Spec:** [`spec.md`](spec.md), versión 0.1, vigente para el piloto con
+aprobación formal pendiente.
+**Plan:** [`plan.md`](plan.md), versión 0.1, migrado; no habilita tareas nuevas.
+**Estado del corte:** P01–P14 verificadas en el piloto o en base temporal.
+P15.1 verificada; P15.2 bloqueada por las observaciones de Alberto. La
+presentación de incidencias con Operaciones sigue pendiente.
+
+Los IDs se conservan desde `historial.md`. La evidencia detallada está en ese
+documento; aquí se registra el estado y el criterio verificable.
+
+## Resumen
+
+| ID | Resultado | Depende de | Hecho cuando | Estado / evidencia |
+| --- | --- | --- | --- | --- |
+| P01 | Leer un reporte SAP | Extractos | 33 filas en 3001 y 22 en 3005; valores y coordenadas conservados; encabezado o código duplicado se reporta con celda. | Verificado. `productividad.py:leer_reporte_sap`; CLI `--detalle`. |
+| P02 | Conciliar el total por fila | P01 | 0 diferencias en 3001 y 21 en 3005; 3005 conserva 22 ceros publicados; suma 1061. | Verificado. `conciliar_totales_reporte`; CLI. |
+| P03 | Consolidar MP del piloto | P02, exclusiones confirmadas | 27 filas y 1388 en 3001; 19 y 1054 en 3005; motivos de exclusión registrados. | Verificado. CLI; cruce con `ZLP_70`. |
+| P04 | Resolver la asignación con `Base` | P03, maestra del corte | 46 filas MP resueltas; conflicto sin corrección no se atribuye; candidatos visibles. | Verificado. `resolver_asignacion_base`; CLI. |
+| P05 | Guardar un cierre | P01–P04 | Cierre con 55 filas, fecha operativa, importación y procedencia; transacción completa. | Verificado. Modelos; SQLite piloto. |
+| P06 | Reimportar el mismo archivo | P05 | Repetir deja un cierre, dos reportes y los mismos totales. | Verificado. `guardar_cierre`; base temporal. |
+| P07 | Registrar un extracto corregido | P06, confirmación de activación | Corrección inactiva; activar cambia solo el centro; la anterior sigue consultable. | Verificado. `activar_reporte`; base temporal. |
+| P08 | Cargar un segundo cierre | P01–P07 | 28 y 22 filas SAP; 1324 y 901 MP; 50 filas guardadas sin alterar el cierre 1. | Verificado. Cierre del 3-dic; `test_carga`. |
+| P09 | Acceso y permisos | P07, migraciones | Sin sesión pide ingreso; sin permiso rechaza; permisos independientes. | Verificado con salvedad: falta continuidad de sesión real tras reinicio (P09.5). |
+| P10 | Cargar desde la web | P05, P08 | 55 filas y 1388/1054; corrección de 3005 inactiva; errores no guardan. | Verificado. `test_carga`; usuario confirmó el 4-dic. |
+| P11 | Consultar por fecha y centro | P03, P05, P07 | Totales, 55 filas, procedencia, Kits y 21 diferencias; sin POST. | Verificado. `test_consulta`; usuario aprobó el 4-dic. |
+| P12 | Revisar y activar versiones | P07, P09.4, P11 | Historial con activa e inactiva; 1054 → 1061 → 1054; 3001 intacto. | Verificado. `test_versiones`. |
+| P13 | Ensayo de productividad | P08–P12 | P13.1 automático y P13.2 manual con 1054 → 1061 → 1054. | Verificado internamente el 7-dic. `test_ensayo`. |
+| P14 | Identidad visual local | P09 | Acceso, encabezado y pie con FormularioMP; recursos con HTTP 200; revisión en Chrome. | Verificado en local. P14.1–P14.3. |
+| P15 | Ensayo de entrega con Alberto | P08–P14 | P15.1: cuatro reportes activos y totales 1388/1054/1324/901. P15.2: recorrido y observaciones registradas. | P15.1 verificada. P15.2 bloqueada. |
+
+## Tareas abiertas
+
+### P09.5 — Conservar la sesión local
+
+- [ ] Pendiente de comprobación real
+- **Fuente:** incidencia de Daniel del 7-dic-2026 y `spec.md` R10.
+- **Alcance:** la clave de firma persiste en `database/.django_secret_key` con
+  permisos `600`; una sesión válida debe seguir si se reinicia Django.
+- **Depende de:** P09.2.
+- **Hecho cuando:** se inicia sesión, se reinicia el servidor y la misma sesión
+  sigue autenticada sin volver a escribir la contraseña.
+- **Evidencia:** la firma se validó entre dos procesos; falta el recorrido real
+  con navegador y reinicio.
+- **Bloqueo:** ninguno técnico; es una comprobación manual.
+
+### P11 — Presentación de incidencias
+
+- [ ] Pendiente con Operaciones
+- **Fuente:** `spec.md` C10 y D04.
+- **Alcance:** validar con Operaciones cómo se muestran los códigos sin
+  asignación y en conflicto.
+- **Depende de:** P11 y D04.
+- **Hecho cuando:** Operaciones revisa la pantalla y confirma que la
+  presentación permite decidir sin atribuir actividad por suposición.
+- **Evidencia:** la consulta web fue aprobada por Daniel el 4-dic; la
+  presentación de incidencias no tiene confirmación de Operaciones.
+- **Bloqueo:** D04.
+
+### P15.2 — Ensayo con Alberto
+
+- [ ] Pendiente de observaciones
+- **Fuente:** `spec.md` C14 y D09; guía
+  [`../evidencia/ensayo_productividad.md`](../evidencia/ensayo_productividad.md).
+- **Alcance:** Alberto ingresa con `AlbertoMP-H` en el piloto del puerto 8000,
+  carga, consulta y revisa una corrección; se registran sus observaciones y el
+  resultado de cada paso.
+- **Depende de:** P15.1 y la disponibilidad de Alberto.
+- **Hecho cuando:** constan sus observaciones y el resultado detallado de
+  consulta y activación, no solo el aviso de que el flujo fue validado.
+- **Evidencia:** Daniel comunicó el 7-dic que Alberto validó el flujo. En la
+  base piloto constan dos cargas del 2-dic; la corrección es la versión 5 y
+  quedó inactiva. La base no registra qué consultó ni si activó y revirtió.
+- **Bloqueo:** D09.
+
+### P08.2b — Registrar una maestra revisada
+
+- [ ] Pendiente de decisión
+- **Fuente:** `spec.md` R09 y D07.
+- **Alcance:** definir cómo se registra una nueva versión de `Base` para un
+  cierre existente sin perder la anterior.
+- **Depende de:** P08.2b y decisión funcional.
+- **Hecho cuando:** una maestra revisada se puede asociar al cierre con su
+  huella y la anterior sigue consultable.
+- **Evidencia:** la detección de cambios y el rechazo ya están verificados; el
+  versionado de la maestra no.
+- **Bloqueo:** D07.
+
+## Reglas de cierre
+
+- Una tarea solo pasa a cerrada con su «Hecho cuando» cumplido y evidencia
+  reproducible.
+- Una tarea bloqueada no se implementa ni se marca como hecha.
+- La aprobación de Operaciones se registra por separado de la aprobación
+  técnica.

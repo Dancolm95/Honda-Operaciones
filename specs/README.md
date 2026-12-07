@@ -33,8 +33,8 @@ que ya funcione.
 
 | Capacidad | Spec | Plan | Tareas | Estado | Próximo paso |
 | --- | --- | --- | --- | --- | --- |
-| PRODUCTIVIDAD | `productividad/spec.md` | `productividad/plan.md` | `productividad/tasks.md` | Migración SDD en curso | Completar la migración y confirmar la aprobación de la spec. |
-| MOVIMIENTOS | `movimientos/spec.md` | `movimientos/plan.md` | `movimientos/tasks.md` | Migración SDD en curso | Completar la migración; M03b y M04 siguen bloqueadas. |
+| PRODUCTIVIDAD | `productividad/spec.md` | `productividad/plan.md` | `productividad/tasks.md` | Spec vigente para el piloto, aprobación formal pendiente. P01–P14 verificadas; P15.2 bloqueada. | Confirmar la aprobación de la spec y obtener las observaciones de Alberto. |
+| MOVIMIENTOS | `movimientos/spec.md` | `movimientos/plan.md` | `movimientos/tasks.md` | Borrador con alcance aprobado. M01–M03a verificadas; M03b y M04 bloqueadas. | Obtener los datos de extracción SAP (M03b) y las reglas de Operaciones (M04). |
 
 ## Nomenclatura
 

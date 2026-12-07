@@ -1,8 +1,8 @@
 # Honda Operación
 
-El proyecto parte de los reportes SAP, el libro diario de seguimiento y el diagnóstico de `docs/fase_1/`. Las reglas del primer módulo se documentan en `specs/productividad.md`.
+El proyecto parte de los reportes SAP, el libro diario de seguimiento y el diagnóstico de `docs/fase_1/`. Las reglas del primer módulo se documentan en `specs/productividad/spec.md`.
 
-El [plan de avance](specs/plan_avance.md) indica el estado del piloto, el próximo cierre que se debe validar y los pasos para la primera entrega.
+El [plan de avance](specs/hoja_de_ruta.md) indica el estado del piloto, el próximo cierre que se debe validar y los pasos para la primera entrega.
 
 ## Primera conciliación
 
@@ -156,11 +156,11 @@ Con una sola versión no hay nada que activar. Para probar el cambio y la vuelta
 
 ## Ensayo interno de diez pasos
 
-La [guía de validación interna](specs/ensayo_productividad.md) contiene la lista de diez pasos, los archivos exactos y los resultados esperados. El ensayo manual usa el puerto **8001** y una base independiente. Las instrucciones anteriores de carga y consulta corresponden al piloto local del puerto 8000.
+La [guía de validación interna](specs/evidencia/ensayo_productividad.md) contiene la lista de diez pasos, los archivos exactos y los resultados esperados. El ensayo manual usa el puerto **8001** y una base independiente. Las instrucciones anteriores de carga y consulta corresponden al piloto local del puerto 8000.
 
 ## MOVIMIENTOS · lectura de origen
 
-La [especificación de MOVIMIENTOS](specs/movimientos.md) separa los dos formatos observados y las reglas operativas pendientes. Para validar los tres archivos recibidos y ver el número de filas y centros sin guardarlos en la base, ejecutar desde la raíz:
+La [especificación de MOVIMIENTOS](specs/movimientos/spec.md) separa los dos formatos observados y las reglas operativas pendientes. Para validar los tres archivos recibidos y ver el número de filas y centros sin guardarlos en la base, ejecutar desde la raíz:
 
 ```sh
 PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX

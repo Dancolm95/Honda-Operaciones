@@ -1,0 +1,136 @@
+# Especificación — PRODUCTIVIDAD
+
+**ID:** PRODUCTIVIDAD
+**Versión:** 0.1 (migrada desde `historial.md`)
+**Estado:** vigente para el piloto; aprobación formal pendiente
+**Aprobación:** confirmaciones de Operaciones para los cortes del 2 y 3 de diciembre de 2026 registradas; falta la confirmación explícita del usuario para el alcance de entrega.
+**Última actualización:** 2026-12-07
+
+## 1. Objetivo
+
+Registrar los valores de los extractos SAP 3001 y 3005 por código y centro,
+conciliar el total publicado contra la suma de las cuatro actividades y
+consolidar el indicador MP con exclusiones y atribución de personal
+verificables. El resultado debe poder rastrearse hasta el archivo, la fila y la
+regla que lo sustenta.
+
+## 2. Alcance y exclusiones
+
+**Incluye:**
+
+- Lectura de los reportes 3001 y 3005 y de la hoja `Base` del libro de
+  seguimiento.
+- Conciliación por fila y consolidación MP por centro.
+- Almacenamiento del cierre, sus reportes y sus versiones.
+- Carga web, consulta, historial y activación de versiones.
+- Acceso con permisos de importación y activación.
+- Ensayo interno y preparación de la demostración local.
+
+**Excluye:**
+
+- Despacho, pendientes, movimientos y dashboard completo. Cada uno requiere su
+  propia spec.
+- Un indicador operativo definitivo mientras no se confirmen las exclusiones y
+  la vigencia de `Base` para otros períodos.
+- La aprobación de Operaciones sobre la presentación de incidencias.
+- La cuenta definitiva y el entorno de entrega, aún por confirmar.
+
+## 3. Actores y permisos
+
+| Actor | Puede | No puede |
+| --- | --- | --- |
+| Operador de productividad (`AlbertoMP-H`, provisional) | Ingresar, importar cierres, consultar, revisar historial y activar versiones | Administrar usuarios o cambiar reglas |
+| Usuario sin `importar_cierre` | Consultar lo que su rol permita | Importar un cierre |
+| Usuario sin `activar_reporte` | Consultar | Activar una versión |
+| Administrador local | Ejecutar comandos de carga y activación | Sustituir la autorización de la web |
+
+La cuenta `AlbertoMP-H` es provisional. La cuenta definitiva queda pendiente.
+
+## 4. Fuentes y trazabilidad
+
+| Fuente | Qué aporta | Ubicación |
+| --- | --- | --- |
+| `3001-2.xlsx`, `3005-2.XLSX` | Corte del 2 de diciembre: 33 y 22 filas | `data/` |
+| `3001-3.xlsx`, `3005-3.XLSX` | Corte del 3 de diciembre: 28 y 22 filas | `data/` |
+| `Seguimiento 02-12-2026.xlsx`, `Seguimiento 03-12-2026.xlsx` | Hoja `Base` y control `ZLP_70` | `data/` |
+| Confirmaciones de Operaciones | Kits, corrección `SPT09668`, totales de control | Registradas en este documento y en `historial.md` |
+| `Proyecto_ETL_fuente/src/etl/jobs/produccion.py` | Antecedente de suma de actividades y descarte de filas sin actividad | `docs/fase_1/proyecto_anterior/` |
+| `Proyecto_ETL_fuente/src/etl/jobs/usuarios.py` | Antecedente de carga de la maestra | `docs/fase_1/proyecto_anterior/` |
+| Diagnóstico | Inventario, calidad y relaciones entre reportes | `docs/fase_1/` |
+
+Detalle completo y evidencia: [`historial.md`](historial.md).
+
+## 5. Reglas y estados
+
+| ID | Regla | Fuente |
+| --- | --- | --- |
+| R01 | Leer cada fila y conservar archivo, fila, centro, código original y los siete valores de origen. El código se conserva como texto; la comparación usa una copia sin espacios exteriores. | Extractos; P01 |
+| R02 | Calcular `suma_componentes = Recepción + Picking + Packing + Mantenimiento` y marcar `total_difiere` cuando el `Total` publicado sea distinto. No sustituir el total publicado. | Extractos; P02 |
+| R03 | Conservar las filas `SP` y las de Kits en el origen. Excluirlas solo del indicador MP y registrar el motivo. `SPT09567` es Kits para este corte. | Confirmación de Operaciones del 3-dic-2026 |
+| R04 | Aplicar la corrección confirmada de `SPT09668` a `BARRIENTOS ORTIZ, MIGUEL ANGEL` para el corte del 2 de diciembre. No trasladarla al 3 de diciembre sin confirmación. | Confirmación de Alberto del 3-dic-2026 |
+| R05 | Atribuir cada código MP con la maestra vigente del corte. Si hay ausencia, nombre vacío o varias personas sin corrección, dejar la fila sin atribución y mostrar los candidatos. | `Base`; P04 |
+| R06 | Guardar cierre, reportes y filas en una transacción. Conservar fecha operativa, fuente de la fecha, hora de importación, hora de extracción cuando exista y procedencia por fila. | P05 |
+| R07 | Reconocer una repetición por nombre de archivo, número de fila y los siete valores. Repetir no duplica el cierre ni altera los totales. | P06 |
+| R08 | Conservar un reporte corregido como versión inactiva. Mantener una sola versión activa por cierre y centro. Permitir volver a la anterior con confirmación explícita. | P07; confirmación del usuario |
+| R09 | Exigir revisión antes de guardar si cambió el libro de seguimiento, aunque las asignaciones sean iguales. La huella cubre el archivo y `Base!A:C`. | Confirmación del usuario del 4-dic-2026; P08.2a/b |
+| R10 | Autorizar la importación y la activación en el servidor con los permisos `importar_cierre` y `activar_reporte`. Sin sesión, redirigir al ingreso; sin permiso, rechazar sin modificar datos. | P09 |
+| R11 | La carga web acepta fecha, seguimiento y un reporte por centro; rechaza adjuntos faltantes, ilegibles, repetidos byte por byte, fechas sin reglas o seguimiento modificado sin guardar. Limita cada XLSX a 20 MiB y 100 MiB descomprimido. | P10 |
+| R12 | La consulta muestra totales, procedencia, diferencias y incidencias de asignación de la versión activa. No recalcula indicadores ni consulta la maestra actual. | P11 |
+| R13 | La activación exige POST con CSRF, permiso y confirmación del ID visto. Verifica en la misma transacción que la versión siga siendo la vigente; si cambió, pide revisar de nuevo. | P12 |
+| R14 | Una carga rechazada no agrega historial. Cada guardado aceptado registra fecha, archivos, ID y resultado por centro en la misma transacción. | P13.2a |
+| R15 | La fecha operativa proviene del libro de seguimiento o de una confirmación registrada, no de una fecha inferida del nombre del reporte SAP. | P08.3; diagnóstico |
+| R16 | La identidad visual de la demostración sigue FormularioMP. Es una decisión de presentación, no una regla de negocio. | P14 |
+
+## 6. Datos y validaciones
+
+- **Códigos:** texto; conservar espacios y ceros iniciales.
+- **Centros:** `3001` y `3005` como texto.
+- **Actividades:** `Recepción`, `Picking`, `Packing`, `Mantenimiento`; el total
+  publicado se conserva aparte.
+- **Fecha operativa:** fecha del corte, con la fuente registrada.
+- **Hora de extracción:** opcional; no se deduce de la fecha del archivo ni de
+  los metadatos del XLSX.
+- **Huellas:** SHA-256 del archivo y de las filas de `Base!A:C`.
+- **Versiones:** una activa por cierre y centro; las anteriores consultables.
+- **Errores:** encabezado incorrecto, código duplicado, archivo ilegible,
+  adjunto faltante, fecha sin reglas, seguimiento modificado, permiso ausente.
+  Cada error identifica archivo y celda cuando corresponda, y no guarda cambios.
+
+## 7. Criterios de aceptación
+
+| ID | Criterio verificable | Fuente | Tareas |
+| --- | --- | --- | --- |
+| C01 | El corte del 2-dic devuelve 33 filas de 3001 y 22 de 3005; 3005 conserva sus 22 totales publicados en cero. | P01 | P01 |
+| C02 | El corte del 2-dic muestra 0 diferencias de total en 3001 y 21 en 3005; la suma de actividades de 3005 es 1061. | P02 | P02 |
+| C03 | La consolidación MP del 2-dic da 27 filas y 1388 en 3001, y 19 filas y 1054 en 3005, con motivos de exclusión. | P03 | P03 |
+| C04 | Las 46 filas MP del 2-dic se resuelven con `Base` o la corrección confirmada; un conflicto sin corrección no se atribuye. | P04 | P04 |
+| C05 | El cierre guardado conserva 55 filas y permite rastrear cada una hasta archivo y fila. | P05 | P05 |
+| C06 | Repetir la misma carga deja un cierre, dos reportes y los mismos totales. | P06 | P06 |
+| C07 | Una corrección de 3005 queda inactiva; al activarla el total pasa de 1054 a 1061 y al volver al original regresa a 1054. | P07 | P07, P12 |
+| C08 | Sin sesión se pide ingreso; sin `importar_cierre` o `activar_reporte` se rechaza la operación sin modificar datos. | P09 | P09 |
+| C09 | La carga web del 2-dic guarda 55 filas y muestra 1388 y 1054; un adjunto inválido no guarda. | P10 | P10 |
+| C10 | La consulta del 2-dic muestra 1388 y 1054, la procedencia de las 55 filas, la fila Kits y 21 diferencias en 3005. | P11 | P11 |
+| C11 | El historial muestra la versión activa y la inactiva; activar exige confirmación y no altera el otro centro. | P12 | P12 |
+| C12 | El corte del 3-dic da 1324 en 3001 y 901 en 3005; sus 50 filas se guardan sin alterar el cierre del 2-dic. | P08.3/P08.4 | P08 |
+| C13 | El ensayo automático reproduce 1054 → 1061 → 1054 en 3005 y conserva los otros tres totales. | P13.1 | P13 |
+| C14 | La demostración local conserva los cuatro reportes activos, los totales 1388, 1054, 1324 y 901, y el acceso con la cuenta provisional. | P15.1 | P15 |
+
+## 8. Dudas abiertas
+
+| ID | Pregunta | Falta | Bloquea |
+| --- | --- | --- | --- |
+| D01 | ¿Qué asignaciones de `Base` rigen para períodos distintos del 2 y 3 de diciembre? | Maestra con vigencia o confirmación por corte | P04 en otros cortes |
+| D02 | ¿Existen otros códigos de Kits además de `SPT09567`? ¿Cuál es el total de control aprobado? | Confirmación de Operaciones | Cierre operativo |
+| D03 | ¿Qué transacción, variante, parámetros, fecha, hora y período corresponden a cada libro SAP? | Pantalla o registro de exportación | P08, P11 |
+| D04 | ¿Cómo se reporta un código sin asignación o con varias asignaciones vigentes? | Regla de Operaciones | P04, P11 |
+| D05 | ¿Se excluye del conteo MP un código cuya suma de actividades sea cero, conservando la fila? | Confirmación de Operaciones | P03, P08 |
+| D06 | ¿`REPOSICION` del seguimiento equivale siempre a `Recepción` del extracto? | Confirmación de Operaciones | P08.4 |
+| D07 | ¿Cómo se registra una maestra revisada para un cierre existente sin perder la anterior? | Decisión funcional | P08.2b |
+| D08 | ¿Cuál es la cuenta definitiva y el entorno de entrega del 18 de diciembre? | Confirmación de Daniel | P15 |
+| D09 | ¿Qué observaciones y resultados de consulta y activación registró Alberto? | Registro del ensayo | P15.2 |
+
+## 9. Historial de cambios
+
+| Fecha | Versión | Cambio | Autor |
+| --- | --- | --- | --- |
+| 2026-12-07 | 0.1 | Migración desde `specs/productividad.md` a la estructura SDD. Se conserva el original en `historial.md`. | Daniel |
