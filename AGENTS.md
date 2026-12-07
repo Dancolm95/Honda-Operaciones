@@ -82,7 +82,9 @@ Reglas:
   errores del «Hecho cuando».
 - Usa las herramientas reales del proyecto:
   `.venv/bin/python src/manage.py test honda_operacion`.
-- Marca la tarea como hecha solo si el criterio se cumple y hay evidencia.
+- Marca la tarea como hecha solo si el criterio se cumple y hay evidencia. En
+  `tasks.md` actualiza solo el estado y la evidencia de esa tarea; no cambies
+  reglas, criterios ni el plan.
 
 ## Commits
 

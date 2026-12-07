@@ -20,6 +20,8 @@ Lee `00-reglas-comunes.md`.
 4. Si una regla parece incorrecta, detente y repórtalo. No cambies la spec para
    que pase el código.
 5. Marca la tarea como hecha solo si el criterio se cumple y hay evidencia.
+   En `specs/<capacidad>/tasks.md` actualiza únicamente el estado y la evidencia
+   de esa tarea; no cambies reglas, criterios ni el plan.
 6. Commitea solo los archivos de la tarea con rutas explícitas:
    `git add -- <rutas>` y `feat(<capacidad>): <ID> <resumen en imperativo>`.
 7. Reporta rama, hash, `git status --porcelain` vacío y evidencia.

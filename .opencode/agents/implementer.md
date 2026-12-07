@@ -9,6 +9,9 @@ permissions:
     resource: "src/**"
     effect: allow
   - action: edit
+    resource: "specs/*/tasks.md"
+    effect: allow
+  - action: edit
     resource: "memory.md"
     effect: allow
   - action: edit
@@ -52,6 +55,8 @@ dependencias completas; si no, detente.
 - Verifica conteos, totales, hashes y errores del «Hecho cuando».
 - No cambies specs, reglas ni criterios para que pase el código.
 - Marca la tarea como hecha solo si el criterio se cumple y hay evidencia.
+- En `specs/<capacidad>/tasks.md` actualiza únicamente el estado y la evidencia
+  de esa tarea. No cambies reglas, criterios ni el plan.
 - Antes de editar, `git status --porcelain` debe estar vacío.
 - Trabaja en `task/<capacidad>-<id>`; si estás en `main`, créala desde un árbol
   limpio. No cambies a otra rama, no mergees y no hagas push.
