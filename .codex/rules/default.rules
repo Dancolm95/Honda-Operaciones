@@ -1,0 +1,35 @@
+# Reglas locales de Codex para Honda Operación.
+# Se cargan cuando el proyecto confía en la capa .codex/.
+# El agente no publica commits: el push lo hace el usuario al confirmar la tarea.
+
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "forbidden",
+    justification = "El push lo hace el usuario al confirmar la tarea; el agente solo commitea localmente.",
+    match = ["git push", "git push origin main"],
+    not_match = ["git status"],
+)
+
+prefix_rule(
+    pattern = ["git", "add", "."],
+    decision = "forbidden",
+    justification = "Usa rutas explícitas: git add -- <rutas>.",
+)
+
+prefix_rule(
+    pattern = ["git", "add", "-A"],
+    decision = "forbidden",
+    justification = "Usa rutas explícitas: git add -- <rutas>.",
+)
+
+prefix_rule(
+    pattern = ["git", "reset", "--hard"],
+    decision = "forbidden",
+    justification = "No descartes cambios sin revisarlos. Detente y reporta el estado.",
+)
+
+prefix_rule(
+    pattern = ["git", "clean", "-fd"],
+    decision = "forbidden",
+    justification = "No borres archivos no rastreados. Detente y reporta el estado.",
+)

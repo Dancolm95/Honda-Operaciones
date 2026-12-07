@@ -2,33 +2,130 @@
 
 ## Contexto
 
-Este repositorio contiene extractos SAP, un esquema SQL y un diagnóstico inicial en `docs/fase_1/`. Los documentos de esa carpeta distinguen hechos observados, hipótesis y preguntas pendientes. `data/`, `database/` y `docs/` están excluidos de Git por la configuración actual.
+Repositorio de la aplicación de Operaciones: extractos SAP, conciliación de
+productividad, archivo de movimientos y documentación de las reglas. El flujo de
+trabajo es SDD: constitución, spec, plan, tareas, implementación y validación.
 
-## Al trabajar en el proyecto
+## Lectura obligatoria
 
-- Usar el proyecto anterior como base funcional. Antes de implementar una función, localizar su equivalente en el paquete anterior y reutilizar su lógica. Citar el script en la especificación, comparar resultados con el mismo caso y documentar las diferencias aprobadas. Consultar cualquier discrepancia pendiente antes de cambiar el comportamiento.
+Antes de cualquier tarea funcional, lee:
 
-- Consultar la especificación del módulo en `specs/` y el diagnóstico de origen antes de modificar una regla operativa.
-- Conservar la procedencia del dato, el archivo de origen y sus valores originales. Tratar códigos SAP, órdenes y otros identificadores como texto para conservar espacios y ceros iniciales cuando correspondan.
-- Distinguir una conciliación numérica observada de una regla de negocio aprobada. Registrar las decisiones pendientes en la especificación correspondiente y avanzar con la lectura, validación y trazabilidad que sí estén definidas.
-- Considerar que un código SAP puede corresponder a distintas personas en períodos diferentes y que una persona puede usar varios códigos. Atribuir actividad a una persona según la maestra vigente o una corrección confirmada para el corte correspondiente.
-- Distinguir los códigos `SP` del personal directo de Honda y los `SPT` del personal de MP, según el informe de Operaciones. Conservar ambas categorías en los datos de origen y aplicar las exclusiones de productividad en el cálculo correspondiente.
-- Al cambiar una transformación, actualizar la especificación y verificarla con un caso del corte analizado o con un ejemplo acordado con Operaciones. Informar qué quedó verificado y qué decisión sigue pendiente.
+1. `specs/constitucion.md` — fuentes de verdad, invariantes y puertas.
+2. `specs/README.md` — capacidades, estados y convenciones.
+3. `memory.md` — estado real y próximo paso.
+4. La carpeta de la capacidad: `spec.md`, `plan.md`, `tasks.md` e `historial.md`.
+5. Las fuentes citadas por la spec que sean relevantes.
 
-## Tareas revisables
+`docs/fase_1/` contiene el diagnóstico y el código fuente del ETL anterior en
+`docs/fase_1/proyecto_anterior/Proyecto_ETL_fuente/`. El `.rar` original sigue
+siendo el artefacto canónico; los datos, credenciales y bases están fuera de
+Git.
 
-- Dividir cada especificación en tareas numeradas con un resultado observable. Para cada tarea, indicar la fuente que sustenta el comportamiento, el alcance, las dependencias y un criterio de aceptación reproducible. Si dos resultados pueden revisarse por separado, definir dos tareas.
-- Trabajar sobre la tarea acordada. Revisar el código existente y reutilizarlo cuando ya resuelva el requisito. Cada cambio debe corresponder a su criterio de aceptación. Registrar las mejoras ajenas al alcance como tareas futuras.
-- Citar el archivo, la hoja o la confirmación de Operaciones que sustenta cada regla. Un conteo del piloto o una regla del ETL anterior dan evidencia de ese caso. Las reglas cuya vigencia siga abierta deben figurar como preguntas concretas en la especificación.
-- Al presentar una tarea para revisión, indicar qué cambió, el resultado esperado y el observado, y cómo repetir la comprobación. Si falta evidencia para un criterio, dejarlo pendiente y avanzar con las partes verificables de la tarea.
+## Reglas de datos
 
-## Decisiones e implementación
+- Códigos SAP, órdenes, posiciones y centros se tratan como texto: conservan
+  espacios exteriores y ceros iniciales.
+- Cada fila conserva archivo, hoja, fila, columna y huella cuando corresponda.
+- El valor publicado por SAP y el valor calculado se guardan por separado.
+- `SP` es personal directo de Honda y `SPT` personal de MP. Ambos se conservan
+  en el origen; las exclusiones se aplican solo al indicador correspondiente.
+- Un código SAP puede corresponder a personas distintas en períodos distintos.
+  La atribución usa la maestra vigente del corte o una corrección confirmada.
+  Una asignación ambigua no se atribuye por suposición.
+- Una conciliación observada no es una regla aprobada para otro corte.
+- Repetir una carga no duplica el origen ni altera los totales. Cada intento
+  aceptado queda en el historial.
+- No se completan fechas, asignaciones ni campos faltantes con valores de
+  ejemplo.
 
-- No adivinar requisitos, reglas de negocio, significados de campos ni resultados esperados. Consultar primero la especificación y las fuentes disponibles. Si queda una decisión que afecte el alcance, el comportamiento observable, los datos o el criterio de aceptación, plantearla al usuario y esperar su respuesta antes de continuar con el trabajo que dependa de ella. Mientras tanto, se pueden completar las partes independientes ya acordadas.
-- **KISS (mantenerlo simple).** Elegir la solución más directa que cumpla los criterios de aceptación y resulte fácil de leer, revisar y probar.
-- **DRY (evitar duplicación).** Reutilizar la lógica existente cuando represente la misma regla. Mantener una sola implementación de esa regla y evitar abstracciones que mezclen comportamientos distintos.
-- **YAGNI (implementar lo necesario hoy).** Añadir solo el código, las dependencias y la configuración que exige la tarea actual. Registrar las posibles mejoras como tareas futuras.
+## Proyecto anterior
 
-## Primer módulo
+`Proyecto_ETL.rar` contiene la lógica que se reutiliza. Antes de implementar una
+función, localiza su equivalente en `Proyecto_ETL_fuente/`, cita el script y la
+función en la spec o el plan, compara el comportamiento con el mismo caso y
+documenta las diferencias y quién las aprobó. No copies su arquitectura ni sus
+credenciales.
 
-La especificación inicial está en `specs/productividad.md`. Los archivos `3001.xlsx` y `3005.XLSX` permiten trabajar en la captura y conciliación de actividad por código SAP. El libro de seguimiento recibido contiene una hoja `Base` con asignaciones de personal que requiere validar su vigencia y posibles conflictos antes de atribuir productividad a una persona.
+## Flujo SDD
+
+Las instrucciones canónicas están en `specs/proceso/fases/`. Los comandos de
+OpenCode (`.opencode/commands/`) y los skills de Codex (`.agents/skills/`) solo
+las invocan.
+
+| Fase | Comando | Agente | Puerta |
+| --- | --- | --- | --- |
+| Spec | `/sdd-spec <capacidad>` | planner | Borrador hasta aprobación explícita. |
+| Revisión | `/sdd-clarify <capacidad>` | reviewer | Sin bloqueos del corte. |
+| Plan | `/sdd-plan <capacidad>` | planner | Spec aprobada y bloqueos resueltos. |
+| Tareas | `/sdd-tasks <capacidad>` | planner | Plan aprobado técnicamente. |
+| Implementación | `/sdd-implement <capacidad> <tarea>` | implementer | Una tarea, árbol limpio, evidencia. |
+| Validación | `/sdd-validate <capacidad> <tarea>` | reviewer | Veredicto independiente. |
+| Estado | `/sdd-status <capacidad>` | reviewer | Solo lectura. |
+| Cambio | `/sdd-change <capacidad> "cambio"` | planner | Primero la spec. |
+
+Reglas:
+
+- No se infiere una aprobación por la existencia de archivos.
+- Una tarea bloqueada no se implementa.
+- No se cambia la spec para que pase el código.
+- Una sesión implementa una sola tarea y no adelanta la siguiente.
+- Si falta una decisión, se detiene y se pregunta; no se convierte en supuesto.
+
+## Implementación
+
+- Antes de editar, `git status --porcelain` debe estar vacío. Si hay cambios
+  ajenos, detente y repórtalos.
+- Trabaja en `task/<capacidad>-<id>`. Si estás en `main`, créala desde un árbol
+  limpio. No cambies de rama, no mergees y no hagas push.
+- Implementa solo el alcance de la tarea aprobada.
+- Añade o ajusta pruebas para la regla. Verifica conteos, totales, hashes y
+  errores del «Hecho cuando».
+- Usa las herramientas reales del proyecto:
+  `.venv/bin/python src/manage.py test honda_operacion`.
+- Marca la tarea como hecha solo si el criterio se cumple y hay evidencia.
+
+## Commits
+
+- Ninguna tarea se cierra sin commit local.
+- Commitea solo los archivos de la tarea con `git add -- <rutas>`; nunca
+  `git add -A` ni `git add .`.
+- Mensaje: `feat(<capacidad>): <ID> <resumen en imperativo>`, con cuerpo de
+  evidencia (comandos, resultados, fecha). Para documentación:
+  `docs(<capacidad>): ...`.
+- **El agente no hace push, no usa `--force` y no reescribe commits
+  publicados.** El push lo hace el usuario al confirmar la tarea.
+- El merge a `main` lo hace el usuario, en lineal, tras la validación.
+
+## Verificación
+
+- Suite completa: `.venv/bin/python src/manage.py test honda_operacion`.
+- Configuración local: `.venv/bin/python src/manage.py check`.
+- Configuración de ensayo:
+  `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`.
+- Conteos de productividad:
+  `python3 src/honda_operacion/productividad.py --data-dir data --detalle`.
+- Lectura de movimientos:
+  `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`.
+
+Declara qué quedó verificado y qué no. La evidencia con base temporal no
+demuestra la integración real.
+
+## Especificaciones y tareas
+
+- Una sola `spec.md` vigente por capacidad.
+- `plan.md` solo con spec aprobada; `tasks.md` solo con plan aprobado.
+- Cada tarea indica fuente, alcance, dependencias, criterio reproducible y
+  «Hecho cuando».
+- Los IDs existentes (`P01…P15`, `M01…M04`) no se renumeran.
+- Las mejoras ajenas al alcance se registran como tareas futuras.
+- Las decisiones pendientes se registran como preguntas concretas con la fuente
+  que falta y el bloqueo que producen.
+
+## Estilo de código y comentarios
+
+- Nombres claros y funciones pequeñas antes que comentarios.
+- Comenta solo lo que no se deduce del código: una decisión, su motivo, un
+  invariante, un límite del contrato o una advertencia real.
+- No repitas en prosa lo que la línea ya dice ni añadas cabeceras de bloque por
+  defecto.
+- Los comentarios no sustituyen pruebas ni documentación.

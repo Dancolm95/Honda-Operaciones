@@ -72,3 +72,16 @@ el comando y el resultado observado.
 
 Las instrucciones canónicas de cada fase están en `specs/proceso/fases/`. Los
 comandos de OpenCode y los skills de Codex solo las invocan.
+
+## Adaptadores
+
+| Herramienta | Agentes | Invocación | Límite |
+| --- | --- | --- | --- |
+| OpenCode | `.opencode/agents/` | `/sdd-spec`, `/sdd-plan`, … | Permisos de edición y shell por agente. |
+| Codex | `.codex/agents/` | Skills `.agents/skills/sdd-*/` | No hay permisos por archivo; el `.rules` bloquea `push`, `add -A`, `reset --hard` y `clean -fd`. |
+
+En Codex, el proyecto debe confiar en la capa `.codex/` para que se apliquen las
+reglas de shell. En OpenCode, los comandos se ejecutan en la sesión del agente
+especializado, no en un subagente invisible.
+
+El agente nunca hace push: el usuario confirma la tarea y publica.
