@@ -12,6 +12,12 @@ Antes de actuar, lee:
    si existen.
 6. Las fuentes citadas por la spec que sean relevantes para la fase.
 
+## Coordinación
+
+`/sdd-flow` conduce las fases mediante un coordinador que solo mantiene
+`memory.md` y delega en planner, implementer y reviewer. El coordinador no
+edita producto, no ejecuta shell y no encadena implementación de varias tareas.
+
 ## Puertas
 
 - Una spec en `borrador` no habilita el plan.

@@ -60,6 +60,7 @@ el comando y el resultado observado.
 ## Flujo de trabajo
 
 ```text
+/sdd-flow <capacidad> "contexto"
 /sdd-status <capacidad>
 /sdd-spec <capacidad> "contexto"
 /sdd-clarify <capacidad>
@@ -77,8 +78,14 @@ comandos de OpenCode y los skills de Codex solo las invocan.
 
 | Herramienta | Agentes | Invocación | Límite |
 | --- | --- | --- | --- |
-| OpenCode | `.opencode/agents/` | `/sdd-spec`, `/sdd-plan`, … | Permisos de edición y shell por agente. |
+| OpenCode | `.opencode/agents/` | `/sdd-flow`, `/sdd-spec`, `/sdd-plan`, … | Permisos de edición y shell por agente. |
 | Codex | `.codex/agents/` | Skills `.agents/skills/sdd-*/` | No hay permisos por archivo; el `.rules` bloquea `push`, `add -A`, `reset --hard` y `clean -fd`. |
+
+El coordinador de OpenCode es `.opencode/agents/coordinator.md`: puede mantener
+`memory.md` y delegar en planner, implementer y reviewer, pero no editar
+producto ni ejecutar shell. En Codex, el hilo principal hace de coordinador con
+el skill `sdd-flow`; `.codex/agents/coordinator.toml` queda disponible para una
+delegación explícita.
 
 En Codex, el proyecto debe confiar en la capa `.codex/` para que se apliquen las
 reglas de shell. En OpenCode, los comandos se ejecutan en la sesión del agente

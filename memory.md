@@ -25,6 +25,10 @@ bloqueo comprobado.
   Codex en `.codex/agents`, `.agents/skills` y `.codex/rules`. Las reglas de
   Codex se probaron con `codex execpolicy check` (`git push` y `git add .`
   bloqueados; `git status` permitido).
+- El coordinador SDD quedó en `.opencode/agents/coordinator.md` y en
+  `.codex/agents/coordinator.toml`; se invoca con `/sdd-flow` o con el skill
+  `sdd-flow`. Solo mantiene `memory.md`, delega en planner, implementer y
+  reviewer, y no edita producto ni ejecuta shell.
 - La suite completa pasa: `.venv/bin/python src/manage.py test honda_operacion`
   ejecuta 35 pruebas. `manage.py check` pasa en configuración local y de ensayo.
 

@@ -52,8 +52,13 @@ Las instrucciones canónicas están en `specs/proceso/fases/`. Los comandos de
 OpenCode (`.opencode/commands/`) y los skills de Codex (`.agents/skills/`) solo
 las invocan.
 
+El comando `/sdd-flow <capacidad>` conduce estas fases mediante un coordinador
+que delega en los tres agentes, no implementa ni edita documento de producto y
+se detiene en cada aprobación.
+
 | Fase | Comando | Agente | Puerta |
 | --- | --- | --- | --- |
+| Flujo | `/sdd-flow <capacidad>` | coordinator | Siguiente fase segura; se detiene en cada aprobación. |
 | Spec | `/sdd-spec <capacidad>` | planner | Borrador hasta aprobación explícita. |
 | Revisión | `/sdd-clarify <capacidad>` | reviewer | Sin bloqueos del corte. |
 | Plan | `/sdd-plan <capacidad>` | planner | Spec aprobada y bloqueos resueltos. |
