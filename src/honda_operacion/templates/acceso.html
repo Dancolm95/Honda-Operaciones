@@ -3,24 +3,31 @@
 
     {% if permisos %}
       <h1>Mi acceso</h1>
-      <p><strong>{{ usuario }}</strong><br>{{ rol }}</p>
+      <div class="identidad"><strong>{{ usuario }}</strong><span class="etiqueta rol">Administrador</span></div>
       <h2>Permisos</h2>
-      <ul>
-        {% if 'importar_cierre' in permisos %}<li>Importar cierres</li>{% endif %}
+      <ul class="permisos">
+        {% if 'importar_cierre' in permisos %}
+          <li>Cargar archivos Excel de SAP</li>
+          <li>Importar cierres</li>
+        {% endif %}
         {% if 'activar_reporte' in permisos %}<li>Activar versiones de reportes</li>{% endif %}
       </ul>
-      {% if 'importar_cierre' in permisos %}
-        <a class="accion" href="{% url 'cargar' %}">Cargar un cierre</a>
-      {% endif %}
-      <p><a href="{% url 'consultar' %}">Consultar cierres</a></p>
-      {% if 'activar_reporte' in permisos %}
-        <p><small>En el historial de cada centro puedes revisar y activar versiones.</small></p>
-      {% endif %}
+      <div class="accesos">
+        {% if 'importar_cierre' in permisos %}
+          <a class="tarjeta-acceso tarjeta-acceso-principal" href="{% url 'cargar' %}">Cargar un cierre</a>
+        {% endif %}
+        <a class="tarjeta-acceso tarjeta-acceso-principal" href="{% url 'consultar' %}">
+          Consultar cierres
+          {% if 'activar_reporte' in permisos %}
+            <p><small>En el historial de cada centro puedes revisar y activar versiones.</small></p>
+          {% endif %}
+        </a>
+      </div>
     {% else %}
       <h1>Acceso restringido</h1>
       <p>Tu cuenta no tiene acceso a productividad.</p>
     {% endif %}
-    <form method="post" action="{% url 'salir' %}">
+    <form class="salida" method="post" action="{% url 'salir' %}">
       {% csrf_token %}
       <button class="secundario" type="submit">Cerrar sesión</button>
     </form>

@@ -42,6 +42,8 @@ class AccesoTests(TestCase):
         self.assertContains(error, "No se pudo iniciar sesión")
         self.assertRedirects(cliente.post(ingresar, datos), inicio)
         inicio_autorizado = cliente.get(inicio)
+        self.assertContains(inicio_autorizado, '>Administrador</span>')
+        self.assertContains(inicio_autorizado, "Cargar archivos Excel de SAP")
         self.assertContains(inicio_autorizado, "Importar cierres")
         self.assertContains(inicio_autorizado, "Activar versiones")
         self.assertEqual(cliente.get(salir).status_code, 405)

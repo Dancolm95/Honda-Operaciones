@@ -32,9 +32,9 @@
             </details>
           </td>
           <td class="texto{% if fila.categoria == 'Kits' %} kits{% endif %}">
-            {% if fila.motivo_exclusion %}Excluido · {{ fila.motivo_exclusion }}
+            {% if fila.motivo_exclusion %}<span class="etiqueta excluida">Excluido · {{ fila.motivo_exclusion }}</span>
             {% else %}
-              {{ fila.categoria }}
+              <span class="etiqueta categoria">{{ fila.categoria }}</span>
               {% if fila.estado_asignacion_base == 'conflicto' %}<span class="aviso">En conflicto</span>
               {% elif fila.estado_asignacion_base == 'sin_asignacion' %}<span class="aviso">Sin asignación</span>
               {% elif fila.estado_asignacion_base == 'correccion_confirmada' %}· Corrección confirmada{% endif %}

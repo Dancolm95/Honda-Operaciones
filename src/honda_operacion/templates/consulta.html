@@ -20,20 +20,20 @@
       </select>
       <button type="submit">Consultar</button>
     </form>
-    <p>Seguimiento · <strong>{{ cierre.origen_fecha_operativa }}</strong></p>
+    <p class="archivo-cierre">Seguimiento · <strong>{{ cierre.origen_fecha_operativa }}</strong></p>
     <small>Cierre registrado el {{ cierre.importado_en|date:"d/m/Y H:i:s" }} (Lima). Se muestran las versiones activas.</small>
     {% include "cargas.html" %}
     <section class="centros" aria-label="Resumen por centro">
       {% for centro, datos in cierre.resumen.items %}
         <article {% if centro == reporte.centro %}class="actual"{% endif %}>
           <h2>{{ centro }}{% if centro == '3001' %} · Local{% elif centro == '3005' %} · Exportación{% endif %}</h2>
-          <p><strong class="total">{{ datos.suma_componentes_mp }}</strong> Total MP</p>
-          <p>{{ datos.filas_origen }} filas SAP · {{ datos.filas_mp }} MP · {{ datos.filas_honda }} Honda · {{ datos.filas_kits }} Kits</p>
-          <p>Filas donde el total SAP difiere de la suma de actividades · <strong>{{ datos.filas_con_diferencia_total }} de {{ datos.filas_origen }}</strong></p>
+          <p class="indicador"><strong class="total">{{ datos.suma_componentes_mp }}</strong> <span>Total MP</span></p>
+          <p class="estadisticas"><span>{{ datos.filas_origen }} filas SAP</span> · <span>{{ datos.filas_mp }} MP</span> · <span>{{ datos.filas_honda }} Honda</span> · <span>{{ datos.filas_kits }} Kits</span></p>
+          <p class="conciliacion">Filas donde el total SAP difiere de la suma de actividades · <strong>{{ datos.filas_con_diferencia_total }} de {{ datos.filas_origen }}</strong></p>
           <small>El total MP suma las cuatro actividades de las filas MP.</small>
-          <p>MP · {{ datos.codigos_mp_sin_asignacion|length }} sin asignación · {{ datos.codigos_mp_en_conflicto|length }} en conflicto</p>
+          <p class="asignaciones">MP · {{ datos.codigos_mp_sin_asignacion|length }} sin asignación · {{ datos.codigos_mp_en_conflicto|length }} en conflicto</p>
           <nav aria-label="Centro {{ centro }}">
-            <a href="?cierre={{ cierre.pk }}&amp;centro={{ centro }}#detalle">Ver filas de {{ centro }}</a>
+            <a class="accion secundario" href="?cierre={{ cierre.pk }}&amp;centro={{ centro }}#detalle">Ver filas de {{ centro }}</a>
             <a href="{% url 'versiones' cierre.pk centro %}">Historial de {{ centro }}</a>
           </nav>
         </article>

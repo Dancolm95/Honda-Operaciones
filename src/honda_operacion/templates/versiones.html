@@ -1,17 +1,5 @@
 {% extends "base_consulta.html" %}
 {% block titulo %}Historial de {{ reporte.centro }}{% endblock %}
-{% block estilos %}
-  {{ block.super }}
-  .historial { text-align: left; }
-  .historial .elegida { background: #e9f2fa; }
-  .estado { color: #135e55; font-weight: 650; }
-  .detalle { margin-top: 1.6rem; }
-  .comparacion { display: flex; flex-wrap: wrap; gap: 1rem 3rem; margin: 1rem 0; }
-  .comparacion strong { display: block; font-size: 1.5rem; }
-  .confirmacion { max-width: 38rem; margin-top: 1.3rem; padding: 1.2rem;
-                  background: #f1f7fc; border: 1px solid #c5d1dd; border-radius: .65rem; }
-  .confirmacion button { width: auto; margin: .5rem 1rem .5rem 0; }
-{% endblock %}
 {% block contenido %}
   <nav><a href="{% url 'consultar' %}?cierre={{ cierre.pk }}">Volver al cierre {{ cierre.pk }}</a></nav>
   <h1>Historial de {{ reporte.centro }}</h1>
@@ -26,8 +14,8 @@
           <tr {% if v.pk == reporte.pk %}class="elegida"{% endif %}>
             <th scope="row">{{ v.pk }}</th>
             <td class="original">{{ v.archivo }}</td>
-            <td>{% if v.activo %}<span class="estado">Activa</span>{% else %}Inactiva{% endif %}</td>
-            <td>{% if v.pk == reporte.pk %}En pantalla{% else %}
+            <td>{% if v.activo %}<span class="estado etiqueta activa">Activa</span>{% else %}<span class="etiqueta inactiva">Inactiva</span>{% endif %}</td>
+            <td>{% if v.pk == reporte.pk %}<span class="etiqueta seleccionada">En pantalla</span>{% else %}
               <a href="?version={{ v.pk }}#detalle" aria-label="Revisar versión {{ v.pk }}">Revisar</a>
             {% endif %}</td>
           </tr>
