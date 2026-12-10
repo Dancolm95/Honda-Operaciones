@@ -1,0 +1,119 @@
+{% extends "base_consulta.html" %}
+{% block titulo %}Consulta del libro de seguimiento{% endblock %}
+{% block clase_contenido %}{{ block.super }} contenido-ingesta{% endblock %}
+{% block contenido %}
+  <nav><a href="{% url 'inicio' %}">Volver a Mi acceso</a></nav>
+  <h1>Consulta del libro de seguimiento</h1>
+
+  {% if cortes %}
+    <form class="filtro" method="get" aria-label="Filtros del libro">
+      <label for="corte">Corte</label>
+      <select id="corte" name="corte">
+        {% for fecha in cortes %}
+          <option value="{{ fecha|date:'Y-m-d' }}"{% if fecha == corte %} selected{% endif %}>{{ fecha|date:"d/m/Y" }}</option>
+        {% endfor %}
+      </select>
+      {% if hojas %}
+        <label for="hoja">Hoja</label>
+        <select id="hoja" name="hoja">
+          <option value="">Todas las hojas</option>
+          {% for vigente in hojas %}
+            <option value="{{ vigente.nombre }}"{% if vigente.hoja_id == hoja.pk %} selected{% endif %}>{{ vigente.nombre }}</option>
+          {% endfor %}
+        </select>
+      {% endif %}
+      <button type="submit">Aplicar filtros</button>
+    </form>
+    {% if not corte %}<p class="aviso">El corte seleccionado no está archivado.</p>{% endif %}
+  {% else %}
+    <p>Aún no hay cortes archivados.</p>
+  {% endif %}
+
+  {% if hoja %}
+    <h2>{{ hoja.nombre }} <span class="etiqueta {% if hoja.estado == 'por_confirmar' %}inactiva{% else %}categoria{% endif %}">{{ hoja.get_estado_display }}</span></h2>
+    <p>Archivo <strong>{{ hoja.archivo.nombre }}</strong> · SHA-256 <code class="original">{{ hoja.archivo.sha256 }}</code></p>
+    <p>Hoja SHA-256 <code class="original">{{ hoja.sha256 }}</code></p>
+    <p>{{ hoja.filas }} filas · {{ hoja.columnas }} columnas
+      {% if hoja.rango %} · Rango {{ hoja.rango }}{% endif %}
+      {% if hoja.fila_encabezado %} · Encabezado en fila {{ hoja.fila_encabezado }}{% else %} · Sin fila de encabezado registrada{% endif %}
+    </p>
+    {% if hoja.periodo %}<p>Período {{ hoja.periodo }}</p>{% endif %}
+
+    {% if error_lectura %}
+      <p class="aviso">No se pudieron leer las filas de esta hoja en el archivo.</p>
+    {% else %}
+      <form class="filtro buscar-filas" method="get" aria-label="Búsqueda en la hoja">
+        <input type="hidden" name="corte" value="{{ corte|date:'Y-m-d' }}">
+        <input type="hidden" name="hoja" value="{{ hoja.nombre }}">
+        <label for="q">Buscar en las celdas</label>
+        <input type="search" id="q" name="q" value="{{ consulta }}">
+        <button type="submit">Buscar</button>
+        {% if consulta %}<a href="{% querystring filtros q=None %}">Limpiar búsqueda</a>{% endif %}
+      </form>
+
+      <div class="tabla" role="region" aria-label="Filas en crudo" tabindex="0">
+        <table class="filas-crudas">
+          <caption>Filas en crudo</caption>
+          <thead><tr>
+            <th scope="col">Fila</th>
+            {% for columna, encabezado in columnas %}
+              <th scope="col">{{ columna }}{% if encabezado %}<br><span class="original">{{ encabezado }}</span>{% endif %}</th>
+            {% endfor %}
+          </tr></thead>
+          <tbody>
+            {% for numero, valores in filas %}
+              <tr>
+                <th scope="row">{{ numero }}</th>
+                {% for valor in valores %}<td class="original">{{ valor }}</td>{% endfor %}
+              </tr>
+            {% empty %}
+              <tr><td colspan="{{ columnas|length|add:1 }}">{% if consulta %}No se encontraron filas con esa búsqueda.{% else %}La hoja está vacía.{% endif %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if pagina.has_other_pages %}
+        <nav aria-label="Páginas de filas">
+          {% if pagina.has_previous %}
+            <a href="{% querystring filtros pagina=pagina.previous_page_number %}">Anterior</a>
+          {% endif %}
+          <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+          {% if pagina.has_next %}
+            <a href="{% querystring filtros pagina=pagina.next_page_number %}">Siguiente</a>
+          {% endif %}
+        </nav>
+      {% endif %}
+    {% endif %}
+  {% elif corte %}
+    {% if hoja_no_disponible %}<p class="aviso">La hoja seleccionada no está disponible para este corte.</p>{% endif %}
+    <h2>Archivos del corte</h2>
+    <ul>
+      {% for archivo in archivos %}
+        <li>{{ archivo.nombre }} · SHA-256 <code class="original">{{ archivo.sha256 }}</code></li>
+      {% endfor %}
+    </ul>
+    <h2 id="catalogo">Hojas vigentes</h2>
+    <div class="tabla tabla-resultado" role="region" aria-labelledby="catalogo" tabindex="0">
+      <table aria-labelledby="catalogo">
+        <thead><tr>
+          <th scope="col">Hoja</th><th scope="col">Estado</th><th scope="col">Filas</th>
+          <th scope="col">Columnas</th><th scope="col">Fila de encabezado</th><th scope="col">SHA-256 de la hoja</th>
+        </tr></thead>
+        <tbody>
+          {% for vigente in hojas %}
+            <tr>
+              <th scope="row"><a href="{% querystring filtros hoja=vigente.nombre %}">{{ vigente.nombre }}</a></th>
+              <td><span class="etiqueta {% if vigente.hoja.estado == 'por_confirmar' %}inactiva{% else %}categoria{% endif %}">{{ vigente.hoja.get_estado_display }}</span></td>
+              <td>{{ vigente.hoja.filas }}</td>
+              <td>{{ vigente.hoja.columnas }}</td>
+              <td>{{ vigente.hoja.fila_encabezado|default_if_none:"—" }}</td>
+              <td><code class="original">{{ vigente.hoja.sha256 }}</code></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6">Este corte no tiene hojas vigentes.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}

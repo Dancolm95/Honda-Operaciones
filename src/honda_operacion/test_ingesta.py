@@ -17,6 +17,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection, IntegrityError, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.test import Client, TestCase, TransactionTestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -485,7 +486,8 @@ class CargaWebLibroTests(TestCase):
         for usuario in (self.otro, self.lector):
             with self.subTest(usuario=usuario.username):
                 self.client.force_login(usuario)
-                self.assertNotContains(self.client.get(reverse("inicio")), self.url, status_code=403)
+                estado_inicio = 200 if usuario == self.lector else 403
+                self.assertNotContains(self.client.get(reverse("inicio")), self.url, status_code=estado_inicio)
                 self.assertEqual(self.client.get(self.url).status_code, 403)
                 self.assertEqual(self.subir(LIBRO_03.read_bytes()).status_code, 403)
         self.client.logout()
@@ -578,6 +580,158 @@ class CargaWebLibroTests(TestCase):
         self.assertContains(respuesta, "Nueva: hoja desconocida")
         self.assertContains(respuesta, '<th scope="row">Nueva</th>')
         self.verificar_registros(archivos=1, cargas=1, hojas=10, vigencias=10)
+
+
+class ConsultaWebLibroTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        usuarios = get_user_model().objects
+        cls.lector = usuarios.create_user("lector-del-libro")
+        cls.archivador = usuarios.create_user("archivador-del-libro")
+        cls.otro = usuarios.create_user("sin-acceso-al-libro")
+        permisos = Permission.objects.filter(content_type__app_label="honda_operacion")
+        cls.lector.user_permissions.add(permisos.get(codename="ver_ingesta"))
+        cls.archivador.user_permissions.add(permisos.get(codename="archivar_libro"))
+
+    def setUp(self):
+        self.url = reverse("consultar_ingesta")
+        self.client.force_login(self.lector)
+
+    def guardar(self, libro=LIBRO_03, corte=date(2026, 12, 3), contenido=None):
+        carga = archivar_libro(libro, corte, contenido=contenido)
+        registrar_hojas(carga)
+        return carga
+
+    def test_permiso_independiente_en_inicio_catalogo_y_filas(self):
+        inicio = reverse("inicio")
+        acceso = self.client.get(inicio)
+        self.assertContains(acceso, f'href="{self.url}"')
+        self.assertNotContains(acceso, f'href="{reverse("cargar_ingesta")}"')
+        self.assertNotContains(acceso, f'href="{reverse("consultar")}"')
+        self.guardar()
+        detalle = {"corte": "2026-12-03", "hoja": "Base"}
+        self.assertContains(self.client.get(self.url), "Hojas vigentes")
+        self.assertContains(self.client.get(self.url, detalle), "Filas en crudo")
+        self.assertEqual(self.client.head(self.url, detalle).status_code, 200)
+        self.assertEqual(self.client.post(self.url, detalle).status_code, 405)
+
+        for usuario in (self.otro, self.archivador):
+            with self.subTest(usuario=usuario.username):
+                self.client.force_login(usuario)
+                self.assertNotContains(self.client.get(inicio), f'href="{self.url}"',
+                                       status_code=200 if usuario == self.archivador else 403)
+                self.assertEqual(self.client.get(self.url).status_code, 403)
+                self.assertEqual(self.client.get(self.url, detalle).status_code, 403)
+        self.client.logout()
+        self.assertRedirects(self.client.get(self.url), f'{reverse("ingresar")}?next={self.url}')
+
+    def test_catalogo_de_los_dos_cortes_reales_con_archivos_y_estados(self):
+        carga_02 = self.guardar(LIBRO_02, CORTE)
+        carga_03 = self.guardar()
+        self.guardar()
+        por_confirmar = {"LRF1", "ZLP_99", "ZLP_75", "ZLP_55", "Local", "Hub", "Recepcion"}
+        for carga in (carga_02, carga_03):
+            with self.subTest(corte=carga.corte):
+                respuesta = self.client.get(self.url, {"corte": carga.corte.isoformat()})
+                self.assertContains(respuesta, "02/12/2026")
+                self.assertContains(respuesta, "03/12/2026")
+                self.assertContains(respuesta, carga.archivo.nombre, count=1)
+                self.assertContains(respuesta, carga.archivo.sha256)
+                hojas = respuesta.context["hojas"]
+                self.assertEqual(len(hojas), 10)
+                self.assertEqual({v.nombre for v in hojas if v.hoja.estado == "por_confirmar"},
+                                 por_confirmar)
+                self.assertContains(respuesta, ">Por confirmar</span>", count=7)
+                self.assertContains(respuesta, ">Habilitada</span>", count=3)
+                for vigente in hojas:
+                    self.assertContains(respuesta, vigente.hoja.sha256)
+                self.assertNotContains(respuesta, "Total publicado")
+        detalle = self.client.get(self.url, {"corte": "2026-12-03", "hoja": "ZLP_75"})
+        self.assertContains(detalle, "Encabezado en fila 2")
+        self.assertContains(detalle, "101 filas · 30 columnas")
+        self.assertContains(detalle, carga_03.archivo.sha256)
+        self.assertIn(("A", detalle.context["hoja"].encabezados["A"]), detalle.context["columnas"])
+        self.assertEqual(detalle.context["filas"][1][0], 2)
+
+    def test_pagina_las_filas_reales_sin_renumerar_posiciones(self):
+        self.guardar()
+        filtro = {"corte": "2026-12-03", "hoja": "LT22"}
+        primera = self.client.get(self.url, {"hoja": "LT22"})
+        self.assertContains(primera, "Página 1 de 36")
+        self.assertContains(primera, "Rango A1:BQ1774")
+        self.assertContains(primera, 'href="?corte=2026-12-03&amp;hoja=LT22&amp;pagina=2"')
+        self.assertEqual(len(primera.context["filas"]), 50)
+        self.assertEqual(primera.context["filas"][0][0], 1)
+        segunda = self.client.get(self.url, {**filtro, "pagina": 2})
+        self.assertContains(segunda, "Página 2 de 36")
+        self.assertEqual(segunda.context["filas"][0][0], 51)
+        ultima = self.client.get(self.url, {**filtro, "pagina": 36})
+        self.assertContains(ultima, "Página 36 de 36")
+        self.assertNotContains(ultima, ">Siguiente</a>")
+        self.assertEqual(ultima.context["filas"][-1][0], 1774)
+
+    def test_busca_en_toda_la_hoja_y_muestra_textos_escapados_y_crudos(self):
+        def cruda(xml):
+            xml.find("m:sheetData", NS).clear()
+            for celda, valor in (("A1", "Usuario"), ("B1", "AREA"), ("C1", "Personal"),
+                                 ("A2", " 000123 "), ("E2", "SP"), ("F2", "SPT"),
+                                 ("AA2", "<b>Prueba</b>")):
+                poner_celda(xml, celda, valor)
+            poner_celda(xml, "B2", "45200", "n")
+            poner_celda(xml, "C2", "#REF!", "e")
+            poner_celda(xml, "D2", "", "n")
+            formula = xml.find("m:sheetData/m:row/m:c[@r='D2']", NS)
+            ET.SubElement(formula, f"{{{NS['m']}}}f").text = "SUM(A3:A4)"
+            for fila in range(10, 62):
+                poner_celda(xml, f"A{fila}", "Clave &")
+
+        self.guardar(contenido=editar_hojas({"Base": cruda}))
+        filtro = {"corte": "2026-12-03", "hoja": "Base"}
+        respuesta = self.client.get(self.url, {**filtro, "q": " 000123 "})
+        self.assertEqual(respuesta.context["filas"], [
+            (2, [" 000123 ", "45200", "#REF!", "", "SP", "SPT", "<b>Prueba</b>"]),
+        ])
+        self.assertContains(respuesta, '<td class="original"> 000123 </td>')
+        self.assertContains(respuesta, "&lt;b&gt;Prueba&lt;/b&gt;")
+        self.assertNotContains(respuesta, "<b>Prueba</b>")
+        self.assertNotContains(respuesta, "SUM(A3:A4)")
+        consulta = {**filtro, "q": "CLAVE &"}
+        primera = self.client.get(self.url, consulta)
+        self.assertContains(primera, "Página 1 de 2")
+        self.assertContains(primera, 'q=CLAVE+%26&amp;pagina=2')
+        segunda = self.client.get(self.url, {**consulta, "pagina": 2})
+        self.assertEqual([numero for numero, _ in segunda.context["filas"]], [60, 61])
+        vacia = self.client.get(self.url, {**filtro, "q": "sin coincidencias"})
+        self.assertContains(vacia, "No se encontraron filas con esa búsqueda.")
+
+    def test_lee_vigencia_del_corte_sin_escrituras_ni_cargar_bytes_en_catalogo(self):
+        primera = self.guardar(LIBRO_02, CORTE)
+        segunda = self.guardar(LIBRO_03, CORTE)
+        with CaptureQueriesContext(connection) as catalogo:
+            respuesta = self.client.get(self.url)
+            self.assertContains(respuesta, primera.archivo.nombre)
+            self.assertContains(respuesta, segunda.archivo.nombre)
+        self.assertTrue(all('"contenido"' not in consulta["sql"] for consulta in catalogo))
+        with CaptureQueriesContext(connection) as detalle:
+            respuesta = self.client.get(self.url, {"hoja": "LT22"})
+        self.assertEqual(respuesta.context["hoja"].archivo_id, primera.archivo_id)
+        self.assertTrue(all(consulta["sql"].startswith("SELECT") for consulta in [*catalogo, *detalle]))
+
+    def test_cortes_vacios_o_filtros_no_disponibles(self):
+        self.assertContains(self.client.get(self.url), "Aún no hay cortes archivados.")
+        self.guardar(corte=CORTE, contenido=editar_hojas(renombrar={"ZLP_99": "Nueva & Local"}))
+        self.guardar()
+        catalogo = self.client.get(self.url, {"corte": CORTE.isoformat()})
+        self.assertContains(catalogo, "hoja=Nueva+%26+Local")
+        self.assertContains(catalogo, "Nueva &amp; Local")
+        detalle = self.client.get(self.url, {"corte": CORTE.isoformat(), "hoja": "Nueva & Local"})
+        self.assertContains(detalle, "Sin fila de encabezado registrada")
+        self.assertContains(detalle, "Por confirmar")
+        respuesta = self.client.get(self.url, {"hoja": "Nueva & Local", "corte": "2026-12-03"})
+        self.assertContains(respuesta, "La hoja seleccionada no está disponible para este corte.")
+        self.assertContains(respuesta, "Hojas vigentes")
+        invalido = self.client.get(self.url, {"corte": "2026-02-30"})
+        self.assertContains(invalido, "El corte seleccionado no está archivado.", status_code=404)
 
 
 class PermisosIngestaTests(TestCase):

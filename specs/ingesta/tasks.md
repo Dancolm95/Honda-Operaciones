@@ -2,8 +2,8 @@
 
 **Spec:** [`spec.md`](spec.md), versión 0.1, aprobada el 10 de diciembre de
 2026; el enfoque técnico está en [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
-**Estado:** I01, I02 e I03a verificadas y mergeadas; I03a.1 hecha. I03b e I04
-pendientes. La spec está aprobada.
+**Estado:** I01, I02 e I03a verificadas y mergeadas; I03a.1 hecha. I03b
+implementada y pendiente de revisión. I04 pendiente. La spec está aprobada.
 La carga es manual por corte; no hay vigilancia de carpetas.
 
 ## Resumen
@@ -14,7 +14,7 @@ La carga es manual por corte; no hay vigilancia de carpetas.
 | I02 | Registrar hojas y contratos | I01 | El 03-12 registra 10 hojas con fila de encabezado, rango, huella y estado; hoja desconocida o encabezado distinto se reporta sin bloquear las demás. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commit `8eb6ca8`. |
 | I03a | Carga y vista previa del libro | I02 | Subir el libro desde la web y ver las 10 hojas con estado, conteos e incidencias; un archivo inválido no guarda. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commit `7e86090`. |
 | I03a.1 | Preparar el piloto | I03a | `0007` aplicada y 02-12/03-12 cargados por la web; 2 orígenes, 5 eventos, 20 hojas y 20 vigencias; datos previos intactos. | [x] Hecha el 10-dic-2026; evidencia abajo. |
-| I03b | Consulta del libro | I03a, I03a.1 | Elegir corte y hoja, filtrar, buscar y abrir filas en crudo; 403 sin permiso; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y tableros como `por_confirmar`; sin totales. | [ ] Pendiente. |
+| I03b | Consulta del libro | I03a, I03a.1 | Elegir corte y hoja, filtrar, buscar y abrir filas en crudo; 403 sin permiso; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y tableros como `por_confirmar`; sin totales. | [x] Implementada el 10-dic-2026. Pendiente de revisión. |
 | I04 | Versionado y correcciones por hoja | I02 | Repetir el mismo archivo no duplica; una hoja cambiada crea versión nueva y la anterior sigue consultable. | [ ] Pendiente. |
 
 ## Tareas abiertas
@@ -289,7 +289,7 @@ La carga es manual por corte; no hay vigilancia de carpetas.
 
 ### I03b — Consulta del libro
 
-- [ ] Pendiente
+- [x] Implementada el 10-dic-2026. Pendiente de revisión.
 - **Fuente:** `spec.md` R07, R11 y C06; permiso `ver_ingesta`.
 - **Alcance:** pantalla de solo lectura para elegir corte y hoja, filtrar,
   buscar, paginar y abrir filas en crudo; muestra encabezados, conteos, huella
@@ -301,7 +301,43 @@ La carga es manual por corte; no hay vigilancia de carpetas.
   muestra el enlace; se ven los cortes 02-12 y 03-12 con sus 10 hojas; permite
   filtrar por corte y hoja y buscar; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y los
   tableros aparecen como `por_confirmar`; no hay totales.
-- **Evidencia:** pendiente.
+- **Evidencia (10-dic-2026):**
+  - Rama `task/ingesta-I03b` creada desde `main` limpio (`1eef498`).
+    `/ingesta/` se abre desde «Mi acceso» con el permiso `ver_ingesta`.
+    El corte más reciente se selecciona al entrar. Al elegir hoja se abre
+    la vigencia de ese corte, con archivo, huellas, estado, encabezados y
+    conteos de filas y columnas.
+  - La consulta lee el XLSX archivado mediante `productividad.leer_hoja`.
+    La búsqueda localiza fragmentos de valores sin distinguir mayúsculas.
+    La paginación conserva corte, hoja y búsqueda, con 50 filas por página.
+    La tabla conserva las coordenadas y los valores originales.
+  - Para `Seguimiento 03-12-2026.xlsx`, la inspección de
+    `conversion_csv.py::convertir_excel_a_csv` en el ETL anterior indica que
+    habría exportado la primera hoja a CSV. La prueba de I03b abre `ZLP_75`
+    del mismo libro archivado, con su encabezado en la fila 2. Se aplica la
+    lectura XLSX con coordenadas aprobada en `spec.md` §7.4. El ETL anterior
+    carece de una vista web equivalente.
+  - `.venv/bin/python src/manage.py test honda_operacion.test_ingesta.ConsultaWebLibroTests -v 2`
+    pasó las **6 pruebas web** en SQLite en memoria. Se verificaron ambos
+    cortes reales con 10 hojas cada uno (3 habilitadas y 7 por confirmar),
+    los permisos independientes y el 403, los orígenes y las huellas, la
+    vigencia por corte, los filtros, los valores crudos, la búsqueda, la
+    paginación y la ejecución de solo consultas SQL de lectura.
+  - `.venv/bin/python src/manage.py test honda_operacion.test_ingesta honda_operacion.test_acceso`
+    pasó **47 pruebas**. `.venv/bin/python src/manage.py test honda_operacion`
+    pasó **77 pruebas**. `manage.py check` en configuración normal y de ensayo,
+    `manage.py makemigrations --check --dry-run` y `git diff --check`
+    terminaron sin incidencias ni cambios de migración. Las comprobaciones
+    de Django usaron SQLite temporal en memoria.
+  - `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`
+    confirmó 392/1.866/1.773 filas y 33/69/69 columnas.
+  - **Límite de evidencia.** La integración en el piloto sigue sin verificar.
+    El piloto solo se leyó para calcular su SHA-256. Su archivo muestra una
+    modificación a las 14:54:51 (Lima), anterior a la primera ejecución de
+    pruebas. La huella observada pasó de
+    `0a456c64d3a251c860c712fc02c73f2d0c65453a80346ffcc60643da0f7c6a65` a
+    `0f9509c00476b5981b30139aabfd528410ae7a230a65d0855c55deb8c45d74e5`.
+    La segunda huella se mantuvo durante las comprobaciones.
 - **Bloqueo:** ninguno técnico; D06 decide quién recibe el permiso.
 
 ### I04 — Versionado y correcciones por hoja
