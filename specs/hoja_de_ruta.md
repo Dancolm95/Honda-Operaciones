@@ -31,10 +31,11 @@ Quedaron redactados los borradores de INGESTA, PANEL, PRODUCTIVIDAD v0.4
 (R09 por hoja) y MOVIMIENTOS v0.4 (`LT22` como control y consulta web). Fueron
 aprobados por Daniel el 10-dic-2026. El orden visible propuesto es I01, I02,
 I03a, I03a.1, I03b, M06 y V01; P16–P17 van después. P15.3 queda cancelada. I01,
-I02, I03a e I03b quedaron verificadas y mergeadas el 10-dic-2026 (`e9e334b`,
-`8eb6ca8`, `7e86090`, `ff77873`, `77d4ad6`, `7606429`, `b63f618`). I03a.1
-cargó el piloto por la web: `0007`, 2 orígenes, 5 eventos, 20 hojas y 20
-vigencias. La consulta quedó en `spec.md` v0.2 y el siguiente paso es M06.
+I02, I03a, I03b y M06 quedaron verificadas y mergeadas el 10-dic-2026
+(`e9e334b`, `8eb6ca8`, `7e86090`, `ff77873`, `77d4ad6`, `7606429`, `b63f618`
+y `d49faba`). I03a.1 cargó el piloto por la web: `0007`, 2 orígenes, 5 eventos,
+20 hojas y 20 vigencias. La consulta quedó en `spec.md` v0.2; `0008` sigue
+pendiente. El siguiente paso es V01.
 
 El calendario siguiente se conserva como referencia histórica; la fecha del 18
 ya no es una demostración.

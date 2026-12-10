@@ -4,8 +4,8 @@
 2026 para M05/M06; el enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
 **Estado del corte:** M01, M02, M02b y M03a verificadas. M05 pendiente de
-INGESTA. M06 verificada en base temporal y pendiente de revisión. M03b y M04
-bloqueadas por datos y reglas de Operaciones.
+INGESTA. M06 verificada y mergeada. M03b y M04 bloqueadas por datos y reglas
+de Operaciones.
 
 Los IDs se conservan desde el
 [`movimientos_historial.md`](../archivo/movimientos_historial.md). La evidencia
@@ -22,7 +22,7 @@ detallada está en ese documento.
 | M03b | Identificar y consultar cortes | M03a, datos de extracción confirmados | Un corte muestra fecha, hora, zona, parámetros y fuente; una fecha de creación no se usa como extracción. | [ ] Bloqueada por D01. |
 | M04 | Clasificar y conciliar | `lt22.py`, diagnóstico, reglas de Operaciones | Reproducir un caso de control aprobado por centro y usuario, sin usar la coincidencia 902→301 como prueba única. | [ ] Bloqueada por D02–D05. |
 | M05 | LT22 como control de movimientos | I02, spec v0.4 | Comparar conteos por centro LT22 vs MOVIMIENTOS del 03-12; mostrar diferencias; no clasificar ni producir indicador. | [ ] Pendiente. |
-| M06 | Consulta web de movimientos | M03a, spec v0.4 | Lista archivos archivados, conteos por centro, búsqueda y detalle; 200/403; el inicio muestra el enlace; no clasifica ni produce indicador. | [x] Verificada en base temporal; revisión pendiente. |
+| M06 | Consulta web de movimientos | M03a, spec v0.4 | Lista archivos archivados, conteos por centro, búsqueda y detalle; 200/403; el inicio muestra el enlace; no clasifica ni produce indicador. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commit `d49faba`. |
 
 ## Evidencia de M01–M03a
 
@@ -62,7 +62,8 @@ detallada está en ese documento.
 
 ### M06 — Consulta web de movimientos
 
-- [x] Implementada el 10-dic-2026 y verificada en base temporal. Revisión pendiente.
+- [x] Implementada el 10-dic-2026; revisada por OpenCode y mergeada a `main`
+  el 10-dic-2026 (commit `d49faba`).
 - **Fuente:** `spec.md` R11 y C08; M03a; permiso `ver_movimientos`.
 - **Alcance:** pantalla de solo lectura en `/movimientos/` que lista los
   archivos archivados, sus conteos por centro, búsqueda por orden o posición y
@@ -99,6 +100,9 @@ detallada está en ese documento.
     anterior no trae una consulta web ni un CSV trazable a los mismos XLSX.
   - Verificación con base temporal y archivos locales. Integración con el
     piloto pendiente de verificación.
+- **Revisión:** APROBADO. 8 pruebas de M06, 91 de la suite, piloto verificado
+  en solo lectura con 3 archivos y 3 cargas; sin escrituras. `0008` sigue
+  pendiente en el piloto; la tarjeta requiere aplicarla.
 - **Bloqueo:** D01 no impide listar archivos; la fecha de extracción sigue sin
   identificarse.
 
