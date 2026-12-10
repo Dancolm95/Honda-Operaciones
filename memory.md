@@ -22,35 +22,39 @@ comprobado.
 - `AGENTS.md`, los ocho documentos de `docs/fase_1/` y el código fuente del ETL
   anterior están versionados. El `.rar`, los datos y las credenciales siguen
   fuera de Git.
-- PRODUCTIVIDAD tiene `spec.md` v0.4 en borrador (R09 por hoja y enlace con
-  INGESTA) y `tasks.md` con P16–P17. MOVIMIENTOS tiene `spec.md` v0.4 en borrador
-  (`LT22` como control y consulta web M06) y `tasks.md`. Las versiones v0.3
-  aprobadas siguen registradas en el historial de cada spec.
+- PRODUCTIVIDAD tiene `spec.md` v0.4 aprobada (R09 por hoja y enlace con
+  INGESTA) y `tasks.md` con P16–P17. MOVIMIENTOS tiene `spec.md` v0.4 aprobada
+  para M05/M06 (`LT22` como control y consulta web) y `tasks.md`. Las versiones
+  v0.3 siguen registradas en el historial de cada spec.
 - P15.3 — Demostración del 18 quedó **cancelada** el 10-dic-2026 por decisión
   del cliente. La prioridad es entregar funcionalidad visible, no una
   simulación.
 - El 10-dic-2026 se redactaron y aprobaron los borradores de INGESTA y PANEL,
   y el cambio de PRODUCTIVIDAD/MOVIMIENTOS. Orden visible: I01, I02, I03a,
   I03b, M06, V01; después P16–P17, I04 y los módulos de Pendientes/Packing.
+- I01 quedó verificada, aprobada y mergeada a `main` el 10-dic-2026
+  (commit `e9e334b`): archivo por SHA-256, dos orígenes y tres eventos en el
+  piloto, 12 pruebas propias y 47 en la suite. La base piloto tiene respaldo
+  previo y las cinco tablas anteriores son idénticas.
 - Adaptadores: OpenCode en `.opencode/agents` (`planner`, `reviewer`) y
   `.opencode/commands` (`sdd-spec`, `sdd-review`, `sdd-status`); Codex en
   `.codex/agents/implementer.toml`, `.agents/skills/sdd-implement` y
   `.codex/rules`. Las reglas de Codex se probaron con `codex execpolicy check`
   (`git push` y `git add .` bloqueados; `git status` permitido).
 - La suite completa pasa: `.venv/bin/python src/manage.py test honda_operacion`
-  ejecuta 35 pruebas. `manage.py check` pasa en configuración local y de ensayo.
+  ejecuta 47 pruebas. `manage.py check` pasa en configuración local y de ensayo.
 - El 7-dic-2026 Daniel confirmó que, tras reiniciar Django en el puerto 8000,
   la sesión de `AlbertoMP-H` siguió activa y `/cierres/` cargó sin nuevo
   ingreso; P09.5 quedó cerrada.
 
 ## Próximo paso
 
-Empezar por I01. Los borradores de INGESTA, PANEL, PRODUCTIVIDAD v0.4 y
-MOVIMIENTOS v0.4 fueron aprobados el 10-dic-2026. El primer bloque visible es
-el libro de seguimiento (I01, I02, I03a, I03b), seguido de la consulta de
-movimientos (M06) y el panel con tarjetas (V01). P15.2 sigue pendiente solo de
-registro; P15.3 está cancelada. M03b y M04 siguen bloqueadas; no se implementan
-hasta que lleguen los datos o las reglas externas.
+Implementar I02 — Registrar hojas y contratos, con las decisiones ya anotadas
+en `tasks.md` (hoja desconocida `por_confirmar`, encabezado distinto sin
+guardar, contratos mínimos, base temporal y una hoja vigente por corte). I01
+está verificada y mergeada. Después vienen I03a, I03b, M06 y V01. P15.2 sigue
+pendiente solo de registro; P15.3 está cancelada. M03b y M04 siguen bloqueadas;
+no se implementan hasta que lleguen los datos o las reglas externas.
 
 ## Bloqueos conocidos
 

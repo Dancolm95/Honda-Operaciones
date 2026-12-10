@@ -30,7 +30,9 @@ inicio con tarjetas, consulta del libro de seguimiento y consulta de movimientos
 Quedaron redactados los borradores de INGESTA, PANEL, PRODUCTIVIDAD v0.4
 (R09 por hoja) y MOVIMIENTOS v0.4 (`LT22` como control y consulta web). Fueron
 aprobados por Daniel el 10-dic-2026. El orden visible propuesto es I01, I02,
-I03a, I03b, M06 y V01; P16–P17 van después. P15.3 queda cancelada.
+I03a, I03b, M06 y V01; P16–P17 van después. P15.3 queda cancelada. I01 quedó
+verificada y mergeada el 10-dic-2026 (commit `e9e334b`); el siguiente paso es
+I02.
 
 El calendario siguiente se conserva como referencia histórica; la fecha del 18
 ya no es una demostración.

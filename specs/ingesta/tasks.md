@@ -2,15 +2,15 @@
 
 **Spec:** [`spec.md`](spec.md), versión 0.1, aprobada el 10 de diciembre de
 2026; el enfoque técnico está en [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
-**Estado:** I01 implementada, pendiente de revisión; I02, I03a, I03b e I04
-pendientes. La spec está aprobada.
+**Estado:** I01 verificada y mergeada; I02, I03a, I03b e I04 pendientes.
+La spec está aprobada.
 La carga es manual por corte; no hay vigilancia de carpetas.
 
 ## Resumen
 
 | ID | Resultado | Depende de | Hecho cuando | Estado / evidencia |
 | --- | --- | --- | --- | --- |
-| I01 | Archivar el libro del corte | — | 02-12 y 03-12 archivados por SHA-256; dos cargas del mismo archivo dejan un origen y dos eventos; bytes y hash recuperables. | [x] Implementada el 10-dic-2026; evidencia abajo. Pendiente de revisión. |
+| I01 | Archivar el libro del corte | — | 02-12 y 03-12 archivados por SHA-256; dos cargas del mismo archivo dejan un origen y dos eventos; bytes y hash recuperables. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commit `e9e334b`. |
 | I02 | Registrar hojas y contratos | I01 | El 03-12 registra 10 hojas con fila de encabezado, rango, huella y estado; hoja desconocida o encabezado distinto se reporta sin bloquear las demás. | [ ] Pendiente. |
 | I03a | Carga y vista previa del libro | I02 | Subir el libro del 03-12 desde la web, ver las 10 hojas detectadas con estado y corregir errores de archivo o encabezado sin guardar. | [ ] Pendiente. |
 | I03b | Consulta del libro | I03a | Elegir corte y hoja, filtrar, buscar y abrir filas en crudo; 403 sin permiso; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y tableros como `por_confirmar`; sin totales. | [ ] Pendiente. |
@@ -20,7 +20,8 @@ La carga es manual por corte; no hay vigilancia de carpetas.
 
 ### I01 — Archivar el libro del corte
 
-- [x] Implementada el 10-dic-2026; pendiente de revisión de OpenCode.
+- [x] Implementada el 10-dic-2026; revisada por OpenCode y mergeada a `main`
+  el 10-dic-2026 (commit `e9e334b`).
 - **Fuente:** `spec.md` R01, R02 y R09; M03a; confirmación de Daniel del
   10-dic-2026.
 - **Alcance:** modelos `ArchivoOrigen` y `CargaOrigen`; comando
@@ -89,6 +90,8 @@ La carga es manual por corte; no hay vigilancia de carpetas.
     OK; 392/1.866/1.773 filas y 33/69/69 columnas, respectivamente.
   - No verificado en esta tarea: hojas, contratos, interfaz web y versionado
     por hoja (I02–I04). La spec y `memory.md` no se modifican.
+- **Revisión:** APROBADO. Diff contra `main`, 12 pruebas de I01, 47 de la
+  suite, migración `0006` aplicada, respaldo y cinco tablas previas idénticas.
 - **Bloqueo:** ninguno.
 
 ### I02 — Registrar hojas y contratos
@@ -97,7 +100,21 @@ La carga es manual por corte; no hay vigilancia de carpetas.
 - **Fuente:** `spec.md` R03–R05 y R11; catálogo del 10-dic-2026.
 - **Alcance:** `HojaOrigen`, `ContratoHoja` y `HojaVigente`; semilla de los 10
   contratos con fila de encabezado, encabezados requeridos, módulo y estado;
-  huella por hoja; hoja desconocida marcada; error con hoja y celda.
+  huella por hoja; servicio `registrar_hojas` invocado por `archivar_libro`;
+  hoja desconocida marcada; error con hoja y celda.
+- **Decisiones adoptadas el 10-dic-2026:**
+  - Hoja desconocida: se registra con estado `por_confirmar` y se reporta; no
+    se consume.
+  - Hoja conocida con encabezado distinto: no se guarda esa hoja; se reporta
+    con hoja y celda; las demás siguen.
+  - Hoja faltante: se reporta; no bloquea las demás.
+  - Contratos: encabezados requeridos mínimos observados en el 03-12; se
+    permiten columnas extra. Fila 1, salvo `ZLP_75` y `ZLP_55`, que usan la
+    fila 2.
+  - Base de prueba temporal. El piloto solo se escribe con respaldo y
+    autorización previa.
+  - Una hoja vigente por corte y nombre; el versionado de correcciones queda
+    para I04.
 - **No incluye:** consulta del libro, versionado de correcciones ni consumo por
   módulos.
 - **Depende de:** I01.
