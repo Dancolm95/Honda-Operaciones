@@ -2,8 +2,8 @@
 
 **Spec:** [`spec.md`](spec.md), versión 0.1, aprobada el 10 de diciembre de
 2026; el enfoque técnico está en [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
-**Estado:** I01 e I02 verificadas y mergeadas. I03a implementada, pendiente de
-revisión. I03a.1, I03b e I04 pendientes. La spec está aprobada.
+**Estado:** I01, I02 e I03a verificadas y mergeadas; I03a.1 hecha. I03b e I04
+pendientes. La spec está aprobada.
 La carga es manual por corte; no hay vigilancia de carpetas.
 
 ## Resumen
@@ -12,8 +12,8 @@ La carga es manual por corte; no hay vigilancia de carpetas.
 | --- | --- | --- | --- | --- |
 | I01 | Archivar el libro del corte | — | 02-12 y 03-12 archivados por SHA-256; dos cargas del mismo archivo dejan un origen y dos eventos; bytes y hash recuperables. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commit `e9e334b`. |
 | I02 | Registrar hojas y contratos | I01 | El 03-12 registra 10 hojas con fila de encabezado, rango, huella y estado; hoja desconocida o encabezado distinto se reporta sin bloquear las demás. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commit `8eb6ca8`. |
-| I03a | Carga y vista previa del libro | I02 | Subir el libro desde la web y ver las 10 hojas con estado, conteos e incidencias; un archivo inválido no guarda. | [x] Implementada el 10-dic-2026 y probada en base temporal. Pendiente de revisión. |
-| I03a.1 | Preparar el piloto | I03a | `0007` aplicada y 02-12/03-12 cargados por la web; 2 orígenes, 5 eventos, 20 hojas y 20 vigencias; datos previos intactos. | [ ] Pendiente. |
+| I03a | Carga y vista previa del libro | I02 | Subir el libro desde la web y ver las 10 hojas con estado, conteos e incidencias; un archivo inválido no guarda. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commit `7e86090`. |
+| I03a.1 | Preparar el piloto | I03a | `0007` aplicada y 02-12/03-12 cargados por la web; 2 orígenes, 5 eventos, 20 hojas y 20 vigencias; datos previos intactos. | [x] Hecha el 10-dic-2026; evidencia abajo. |
 | I03b | Consulta del libro | I03a, I03a.1 | Elegir corte y hoja, filtrar, buscar y abrir filas en crudo; 403 sin permiso; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y tableros como `por_confirmar`; sin totales. | [ ] Pendiente. |
 | I04 | Versionado y correcciones por hoja | I02 | Repetir el mismo archivo no duplica; una hoja cambiada crea versión nueva y la anterior sigue consultable. | [ ] Pendiente. |
 
@@ -208,7 +208,8 @@ La carga es manual por corte; no hay vigilancia de carpetas.
 
 ### I03a — Carga y vista previa del libro
 
-- [x] Implementada el 10-dic-2026. Pendiente de revisión por OpenCode.
+- [x] Implementada el 10-dic-2026; revisada por OpenCode y mergeada a `main`
+  el 10-dic-2026 (commit `7e86090`).
 - **Fuente:** `spec.md` R02, R04 y R07; permisos `archivar_libro` y
   `ver_ingesta`.
 - **Alcance:** formulario web para elegir la fecha del corte y subir el libro;
@@ -257,11 +258,13 @@ La carga es manual por corte; no hay vigilancia de carpetas.
     lectura que el piloto conserva 2 orígenes, 3 eventos y `0007` pendiente.
     La huella SHA-256 antes y después fue
     `574d5e6205e0e3dd11b2d00b153fe60519da704531814b65cf7a74c955139221`.
+- **Revisión:** APROBADO. 41 pruebas de ingesta/acceso, 71 de la suite, 9
+  pruebas web, piloto intacto y `0007` pendiente.
 - **Bloqueo:** ninguno.
 
 #### I03a.1 — Preparar el piloto
 
-- [ ] Pendiente, después de revisar I03a
+- [x] Hecha el 10-dic-2026.
 - **Fuente:** autorización de Daniel del 10-dic-2026; `spec.md` R02 y R07.
 - **Alcance:** respaldo SQLite, `migrate honda_operacion 0007` y carga por la
   web de `Seguimiento 02-12-2026.xlsx` y `Seguimiento 03-12-2026.xlsx` con sus
@@ -271,8 +274,18 @@ La carga es manual por corte; no hay vigilancia de carpetas.
 - **Hecho cuando:** el piloto tiene `0007`, 2 orígenes, 5 eventos, 20 hojas y
   20 vigencias; 2.872/2.834 filas; los datos previos siguen intactos; la vista
   previa web muestra las 10 hojas por corte.
-- **Evidencia:** pendiente.
-- **Bloqueo:** ninguno; requiere respaldo previo.
+- **Evidencia (10-dic-2026):**
+  - Respaldo `database/respaldo_pre_0007.sqlite3`, 8.753.152 bytes, SHA-256
+    `d1cc18b1d3e77f739613c1e8b8266bf5e7016f4541397d441e6fabe9b3c5805e`.
+    `migrate honda_operacion 0007` aplicada.
+  - Daniel cargó por la web los cortes 02-12 y 03-12; reportó la vista previa
+    de las 10 hojas por corte sin errores.
+  - Verificación SQLite: 2 orígenes, 5 eventos (4 y 5 de repetición), 20 hojas,
+    20 vigencias (10 por corte), 10 contratos; 2.872 y 2.834 filas.
+  - Datos previos intactos: 2 cierres, 5 reportes y 3 archivos de movimientos.
+    Huella posterior del piloto:
+    `0a456c64d3a251c860c712fc02c73f2d0c65453a80346ffcc60643da0f7c6a65`.
+- **Bloqueo:** ninguno; respaldo conservado.
 
 ### I03b — Consulta del libro
 
@@ -280,13 +293,14 @@ La carga es manual por corte; no hay vigilancia de carpetas.
 - **Fuente:** `spec.md` R07, R11 y C06; permiso `ver_ingesta`.
 - **Alcance:** pantalla de solo lectura para elegir corte y hoja, filtrar,
   buscar, paginar y abrir filas en crudo; muestra encabezados, conteos, huella
-  y estado; marca `por_confirmar`; no muestra totales.
-- **No incluye:** indicadores, clasificación ni edición.
-- **Depende de:** I03a.
-- **Hecho cuando:** responde 200 con permiso y 403 sin permiso; muestra las 10
-  hojas del 03-12; permite filtrar por corte y hoja y buscar; `LRF1`, `ZLP_99`,
-  `ZLP_75`, `ZLP_55` y los tableros aparecen como `por_confirmar`; no hay
-  totales.
+  y estado; marca `por_confirmar`; no muestra totales. El inicio muestra el
+  enlace con `ver_ingesta`; un usuario con solo ese permiso entra a la consulta.
+- **No incluye:** indicadores, clasificación, edición ni escritura al piloto.
+- **Depende de:** I03a, I03a.1.
+- **Hecho cuando:** responde 200 con `ver_ingesta` y 403 sin permiso; el inicio
+  muestra el enlace; se ven los cortes 02-12 y 03-12 con sus 10 hojas; permite
+  filtrar por corte y hoja y buscar; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y los
+  tableros aparecen como `por_confirmar`; no hay totales.
 - **Evidencia:** pendiente.
 - **Bloqueo:** ninguno técnico; D06 decide quién recibe el permiso.
 
