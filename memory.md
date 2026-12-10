@@ -32,11 +32,12 @@ comprobado.
 - El 10-dic-2026 se redactaron y aprobaron los borradores de INGESTA y PANEL,
   y el cambio de PRODUCTIVIDAD/MOVIMIENTOS. Orden visible: I01, I02, I03a,
   I03a.1, I03b, M06, V01; después P16–P17, I04 y Pendientes/Packing.
-- I01, I02 e I03a quedaron verificadas, aprobadas y mergeadas a `main` el
-  10-dic-2026 (commits `e9e334b`, `8eb6ca8` y `7e86090`). I03a.1 cargó el
-  piloto por la web: `0007`, 2 orígenes, 5 eventos, 20 hojas y 20 vigencias;
-  2.872/2.834 filas; los 2 cierres, 5 reportes y 3 movimientos siguen
-  intactos. La suite completa tiene 71 pruebas.
+- I01, I02, I03a e I03b quedaron verificadas, aprobadas y mergeadas a `main`
+  el 10-dic-2026 (commits `e9e334b`, `8eb6ca8`, `7e86090` y `ff77873`,
+  `77d4ad6`, `7606429`, `b63f618`). I03a.1 cargó el piloto por la web: `0007`,
+  2 orígenes, 5 eventos, 20 hojas y 20 vigencias; 2.872/2.834 filas; los 2
+  cierres, 5 reportes y 3 movimientos siguen intactos. La consulta del libro
+  está en `spec.md` v0.2 y la suite completa tiene 83 pruebas.
 - Adaptadores: OpenCode en `.opencode/agents` (`planner`, `reviewer`) y
   `.opencode/commands` (`sdd-spec`, `sdd-review`, `sdd-status`); Codex en
   `.codex/agents/implementer.toml`, `.agents/skills/sdd-implement` y
@@ -50,12 +51,13 @@ comprobado.
 
 ## Próximo paso
 
-Implementar I03b — Consulta del libro. I03a e I03a.1 están cerradas: el piloto
-tiene `0007`, los cortes 02-12 y 03-12 cargados por la web y 20 hojas con 20
-vigencias. I03b agrega la pantalla de consulta, filtros, búsqueda, filas en
-crudo y el acceso con `ver_ingesta`; después vienen M06 y V01. P15.2 sigue
-pendiente solo de registro; P15.3 está cancelada. M03b y M04 siguen bloqueadas;
-no se implementan hasta que lleguen los datos o las reglas externas.
+Implementar M06 — Consulta web de movimientos. I03b está verificada y mergeada:
+la consulta del libro funciona sobre el piloto con los cortes 02-12 y 03-12,
+filtros, búsqueda, paginación y LT22 documentado en `spec.md` v0.2. M06 agrega
+la pantalla de archivos de movimientos, conteos por centro, búsqueda y detalle;
+después V01. P15.2 sigue pendiente solo de registro; P15.3 está cancelada.
+M03b y M04 siguen bloqueadas; no se implementan hasta que lleguen los datos o
+las reglas externas.
 
 ## Bloqueos conocidos
 

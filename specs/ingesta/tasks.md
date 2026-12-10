@@ -1,9 +1,9 @@
 # Tareas — INGESTA
 
-**Spec:** [`spec.md`](spec.md), versión 0.1, aprobada el 10 de diciembre de
+**Spec:** [`spec.md`](spec.md), versión 0.2, aprobada el 10 de diciembre de
 2026; el enfoque técnico está en [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
 **Estado:** I01, I02 e I03a verificadas y mergeadas; I03a.1 hecha. I03b
-implementada y pendiente de revisión. I04 pendiente. La spec está aprobada.
+verificada y mergeada. I04 pendiente. La spec está aprobada (v0.2).
 La carga es manual por corte; no hay vigilancia de carpetas.
 
 ## Resumen
@@ -14,7 +14,7 @@ La carga es manual por corte; no hay vigilancia de carpetas.
 | I02 | Registrar hojas y contratos | I01 | El 03-12 registra 10 hojas con fila de encabezado, rango, huella y estado; hoja desconocida o encabezado distinto se reporta sin bloquear las demás. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commit `8eb6ca8`. |
 | I03a | Carga y vista previa del libro | I02 | Subir el libro desde la web y ver las 10 hojas con estado, conteos e incidencias; un archivo inválido no guarda. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commit `7e86090`. |
 | I03a.1 | Preparar el piloto | I03a | `0007` aplicada y 02-12/03-12 cargados por la web; 2 orígenes, 5 eventos, 20 hojas y 20 vigencias; datos previos intactos. | [x] Hecha el 10-dic-2026; evidencia abajo. |
-| I03b | Consulta del libro | I03a, I03a.1 | Elegir corte y hoja, filtrar, buscar y abrir filas en crudo; 403 sin permiso; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y tableros como `por_confirmar`; sin totales. | [x] Implementada el 10-dic-2026. Pendiente de revisión. |
+| I03b | Consulta del libro | I03a, I03a.1 | Elegir corte y hoja, filtrar, buscar y abrir filas en crudo; 403 sin permiso; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y tableros como `por_confirmar`; sin totales. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commits `ff77873`, `77d4ad6`, `7606429`, `b63f618`. |
 | I04 | Versionado y correcciones por hoja | I02 | Repetir el mismo archivo no duplica; una hoja cambiada crea versión nueva y la anterior sigue consultable. | [ ] Pendiente. |
 
 ## Tareas abiertas
@@ -289,7 +289,8 @@ La carga es manual por corte; no hay vigilancia de carpetas.
 
 ### I03b — Consulta del libro
 
-- [x] Implementada el 10-dic-2026. Pendiente de revisión.
+- [x] Implementada el 10-dic-2026; revisada por OpenCode y mergeada a `main`
+  el 10-dic-2026 (commits `ff77873`, `77d4ad6`, `7606429`, `b63f618`).
 - **Fuente:** `spec.md` R07, R11 y C06; permiso `ver_ingesta`.
 - **Alcance:** pantalla de solo lectura para elegir corte y hoja, filtrar,
   buscar, paginar y abrir filas en crudo; muestra encabezados, conteos, huella
@@ -392,7 +393,11 @@ La carga es manual por corte; no hay vigilancia de carpetas.
     ensayo pasó sin incidencias. `manage.py makemigrations --check --dry-run`
     pasó sin cambios. Todas las comprobaciones de Django usaron SQLite
     en memoria. La huella del piloto fue la misma antes y después.
-- **Bloqueo:** ninguno técnico; D06 decide quién recibe el permiso.
+- **Revisión:** APROBADO. 12 pruebas web, 83 de la suite, piloto verificado
+  en solo lectura (2 orígenes, 5 eventos, 20 hojas, 20 vigencias), sin
+  escrituras y con la huella estable. La excepción de LT22 quedó documentada
+  en `spec.md` v0.2.
+- **Bloqueo:** ninguno técnico.
 
 ### I04 — Versionado y correcciones por hoja
 

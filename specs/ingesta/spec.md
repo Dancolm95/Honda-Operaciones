@@ -1,11 +1,11 @@
 # Especificación — INGESTA
 
 **ID:** INGESTA
-**Versión:** 0.1
+**Versión:** 0.2 (consulta de LT22 con encabezados MOVIMIENTOS y fechas/horas legibles)
 **Estado:** aprobada
-**Aprobación:** aprobada por Daniel el 10 de diciembre de 2026 para el bloque
-funcional visible. Define el archivo del libro, el catálogo de hojas y la
-consulta del libro; no habilita indicadores de negocio.
+**Aprobación:** v0.1 aprobada por Daniel el 10 de diciembre de 2026 para el
+bloque funcional visible. La v0.2 documenta la decisión de Daniel del
+10-dic-2026 sobre LT22, registrada en I03b; se mantiene aprobada.
 **Última actualización:** 2026-12-10
 
 ## 1. Objetivo
@@ -95,7 +95,7 @@ tamaños y huellas; el `.rar` original sigue siendo el artefacto canónico.
 | R05 | La huella del libro completo es de archivo; la identidad y el versionado son por hoja. Una hoja cambiada crea una versión nueva y la anterior sigue consultable. | R09; M03a; decisión del 10-dic-2026 |
 | R06 | INGESTA no calcula indicadores, no clasifica ni reemplaza el detalle SAP. Cada módulo consume solo sus hojas de contrato; el detalle y los íconos siguen en el reporte SAP. | PRODUCTIVIDAD; MOVIMIENTOS R05 |
 | R07 | La consulta del libro es de solo lectura, muestra valores en crudo y el estado `por_confirmar`. No publica totales oficiales ni indicadores. Exige `ver_ingesta`. | Solicitud de Daniel del 10-dic-2026 |
-| R08 | Conservar textos, ceros iniciales y espacios. No convertir fechas seriales, no interpretar `#REF!` ni completar celdas; el período se registra explícitamente. | AGENTS; diagnóstico |
+| R08 | Conservar textos, ceros iniciales, espacios y seriales en el origen. La consulta puede mostrar una representación legible de fechas y horas con el valor original disponible; no se interpreta `#REF!` ni se completan celdas, y el período se registra explícitamente. | AGENTS; diagnóstico; decisión de Daniel del 10-dic-2026 |
 | R09 | La carga es manual por corte; no se vigilan carpetas ni se importa automáticamente. El libro no se edita en la aplicación. | Decisión del 10-dic-2026 |
 | R10 | No se elimina historia. Una corrección del libro crea una versión nueva; la anterior sigue consultable. | R08; M03a |
 | R11 | `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55`, `Local`, `Hub` y `Recepcion` quedan `por_confirmar` hasta que su spec o regla se apruebe; solo se ven en la consulta del libro. `LT22` queda habilitada como control de MOVIMIENTOS. | Decisión del 10-dic-2026 |
@@ -108,8 +108,13 @@ tamaños y huellas; el `.rar` original sigue siendo el artefacto canónico.
   coordenada y valor, ordenado; permite comparar versiones de una hoja.
 - **Encabezados:** cada contrato declara la fila de encabezado y los campos
   requeridos. `ZLP_75` y `ZLP_55` usan la fila 2; las demás, la fila 1.
-- **Valores:** texto original; conservar ceros y espacios. Las fechas seriales
-  y `#REF!` se muestran en crudo, sin conversión.
+- **Valores:** texto original; conservar ceros, espacios y seriales. La
+  consulta puede mostrar una representación legible de fechas y horas, con el
+  valor original disponible; no se altera el XLSX.
+- **Consulta de LT22:** en los cortes 02-12 y 03-12, la consulta muestra los
+  encabezados del extracto MOVIMIENTOS de 69 columnas y una representación
+  legible de fechas/horas. El valor y los encabezados originales siguen
+  disponibles; la hoja se identifica por su huella aprobada.
 - **Estados:** `archivada` (registrada, sin módulo), `por_confirmar` (sin regla
   aprobada) y `habilitada` (un módulo la consume).
 - **Errores:** archivo ilegible, hoja desconocida, hoja faltante, encabezado
@@ -159,6 +164,7 @@ otorgan al grupo del administrador local.
 | Repetición | Misma huella | Un origen y un evento nuevo con `repetida=True` | — |
 | Libro corregido | Misma fecha de corte, otra huella | Versiones nuevas de las hojas cambiadas | No sobrescribe la anterior |
 | Consulta del libro | Sesión y `ver_ingesta` | Hojas con conteos, encabezados, huella y estado | `403` sin permiso |
+| Consulta de LT22 | Sesión, `ver_ingesta` y huella de hoja aprobada | Encabezados MOVIMIENTOS y fechas/horas legibles; valor original disponible | Sin huella aprobada, usa los encabezados propios de la hoja |
 
 ### 7.4 Reutilización del ETL anterior
 
@@ -221,6 +227,7 @@ otorgan al grupo del administrador local.
 | C06 | La consulta del libro muestra cortes, archivos y hojas con conteos, encabezados, huella, estado, filtros y búsqueda; 403 sin permiso; no muestra totales. | R07 | I03b |
 | C07 | `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55`, `Local`, `Hub` y `Recepcion` solo aparecen en la consulta del libro como `por_confirmar`. | R11 | I03b |
 | C08 | INGESTA no calcula indicadores, no clasifica y no reemplaza el detalle SAP. | R06 | I01–I04 |
+| C09 | En los cortes 02-12 y 03-12, la consulta de LT22 muestra los encabezados del extracto MOVIMIENTOS y fechas/horas legibles; conserva los valores originales y no altera el XLSX. | R08, R11 | I03b |
 
 ## 9. Dudas abiertas
 
@@ -240,3 +247,4 @@ otorgan al grupo del administrador local.
 | --- | --- | --- | --- |
 | 2026-12-10 | 0.1 | Borrador inicial: archivo del libro, catálogo de hojas, consulta del libro y versionado por hoja. | OpenCode |
 | 2026-12-10 | 0.1 | Aprobación explícita de Daniel para el bloque funcional visible. | Daniel |
+| 2026-12-10 | 0.2 | Consulta de LT22 con encabezados MOVIMIENTOS y representación legible de fechas/horas; se conserva el valor original. Decisión de Daniel registrada en I03b. | OpenCode |
