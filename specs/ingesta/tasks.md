@@ -2,7 +2,8 @@
 
 **Spec:** [`spec.md`](spec.md), versión 0.1, aprobada el 10 de diciembre de
 2026; el enfoque técnico está en [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
-**Estado:** I01 verificada y mergeada; I02, I03a, I03b e I04 pendientes.
+**Estado:** I01 verificada y mergeada; I02 implementada, pendiente de revisión;
+I03a, I03b e I04 pendientes.
 La spec está aprobada.
 La carga es manual por corte; no hay vigilancia de carpetas.
 
@@ -11,7 +12,7 @@ La carga es manual por corte; no hay vigilancia de carpetas.
 | ID | Resultado | Depende de | Hecho cuando | Estado / evidencia |
 | --- | --- | --- | --- | --- |
 | I01 | Archivar el libro del corte | — | 02-12 y 03-12 archivados por SHA-256; dos cargas del mismo archivo dejan un origen y dos eventos; bytes y hash recuperables. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commit `e9e334b`. |
-| I02 | Registrar hojas y contratos | I01 | El 03-12 registra 10 hojas con fila de encabezado, rango, huella y estado; hoja desconocida o encabezado distinto se reporta sin bloquear las demás. | [ ] Pendiente. |
+| I02 | Registrar hojas y contratos | I01 | El 03-12 registra 10 hojas con fila de encabezado, rango, huella y estado; hoja desconocida o encabezado distinto se reporta sin bloquear las demás. | [x] Implementada el 10-dic-2026 en base temporal; evidencia abajo. Pendiente de revisión. |
 | I03a | Carga y vista previa del libro | I02 | Subir el libro del 03-12 desde la web, ver las 10 hojas detectadas con estado y corregir errores de archivo o encabezado sin guardar. | [ ] Pendiente. |
 | I03b | Consulta del libro | I03a | Elegir corte y hoja, filtrar, buscar y abrir filas en crudo; 403 sin permiso; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y tableros como `por_confirmar`; sin totales. | [ ] Pendiente. |
 | I04 | Versionado y correcciones por hoja | I02 | Repetir el mismo archivo no duplica; una hoja cambiada crea versión nueva y la anterior sigue consultable. | [ ] Pendiente. |
@@ -96,7 +97,7 @@ La carga es manual por corte; no hay vigilancia de carpetas.
 
 ### I02 — Registrar hojas y contratos
 
-- [ ] Pendiente
+- [x] Implementada el 10-dic-2026; pendiente de revisión de OpenCode.
 - **Fuente:** `spec.md` R03–R05 y R11; catálogo del 10-dic-2026.
 - **Alcance:** `HojaOrigen`, `ContratoHoja` y `HojaVigente`; semilla de los 10
   contratos con fila de encabezado, encabezados requeridos, módulo y estado;
@@ -122,7 +123,84 @@ La carga es manual por corte; no hay vigilancia de carpetas.
   `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y los tableros quedan `por_confirmar`;
   una hoja desconocida o un encabezado distinto se reporta sin bloquear las
   demás.
-- **Evidencia:** pendiente.
+- **Evidencia (10-dic-2026):**
+  - Rama `task/ingesta-I02`, creada desde `main` (`a128a50`) con
+    `git status --porcelain` vacío. I01 está verificada y mergeada.
+  - Modelos `ContratoHoja`, `HojaOrigen` y `HojaVigente`, con migración
+    `0007_hojas_y_contratos` y semilla congelada de diez contratos mínimos
+    observados en el 03-12. Las restricciones de base aseguran un contrato
+    por nombre, una hoja por archivo/nombre y una vigente por corte/nombre;
+    este último nombre se deriva de la hoja al guardar.
+  - `registrar_hojas(carga)` lee los bytes archivados, valida los encabezados
+    por columna y devuelve hojas e incidencias. El comando `archivar_libro`
+    lo invoca dentro de la misma transacción del archivo y del evento.
+    Encabezado distinto o celda ilegible: no guarda esa hoja y sigue con las
+    demás. Hoja faltante: reporta sin bloquear. Desconocida: conserva rango,
+    conteos y huella como `por_confirmar`, sin inventar fila de encabezado
+    (`NULL`) ni contrato. `periodo` queda `NULL`; el corte sigue siendo explícito.
+  - Los contratos permiten columnas extra y cambios fuera de sus encabezados
+    mínimos. Las columnas clave comprueban la presencia de sus encabezados;
+    no incorporan reglas de negocio ni de unicidad de filas. Los tableros no
+    reciben claves supuestas. `ZLP_75`/`ZLP_55` exigen la fila 2.
+  - SHA-256 de hoja sobre JSON UTF-8: lista de objetos con `coordenada` y
+    `valor`, ordenada por fila y columna numéricas, claves ordenadas,
+    `ensure_ascii=False` y separadores `(',', ':')`. Incluye celdas vacías
+    presentes; conserva espacios, ceros, seriales, errores y valores cacheados
+    sin evaluar fórmulas. El orden de los nodos XML no altera la huella.
+    Rango y ancho salen de coordenadas observadas; las filas se cuentan sin
+    rellenar huecos ni descartar las que solo tienen celdas vacías.
+  - Reutilización: se revisaron `usuarios.py::limpiar_transformar_datos` y
+    `lt22.py::limpiar_transformar_datos` del ETL anterior; filtran o convierten
+    datos y no ofrecen catálogo de hojas ni contratos XLSX. Se aplica la
+    diferencia aprobada en `spec.md` §7.4: conservar el origen sin filtrar
+    `SP`/`SPT`, convertir fechas ni clasificar. Se reutilizan
+    `productividad.leer_hoja` y `movimientos.indice_columna/nombre_columna`.
+    La prueba de valores crudos comprueba espacios, ceros, serial `45200`,
+    `#REF!`, fórmula sin valor y ambos prefijos en el mismo caso sintético.
+  - `.venv/bin/python src/manage.py test honda_operacion.test_ingesta`:
+    **27 pruebas OK**, incluidas las 12 de I01. Las 15 nuevas cubren catálogo
+    real, desconocida, faltante, encabezado distinto, fila 2, columnas extra,
+    columna clave, XML/celda ilegibles, huella canónica, repetición, dos cortes,
+    restricciones, lectura desde bytes archivados y rollback conjunto.
+    La prueba de migración de I01 restaura ahora la última migración disponible.
+  - `.venv/bin/python src/manage.py test honda_operacion`:
+    **62 pruebas OK**, incluidas las 47 previas.
+  - Verificación adicional con ambos libros reales en SQLite temporal:
+    `PYTHONPATH=src .venv/bin/python /private/tmp/honda_ingesta_I02_verify.py`.
+    El script configura una base bajo `TemporaryDirectory`, ejecuta `migrate`
+    y llama a `archivar_libro` para 02-12, 03-12 y repetición de 03-12.
+    Resultado: 2 archivos, 3 eventos, 20 hojas y 20 selecciones (10 por corte);
+    2.872/2.834 filas respectivamente, bytes y hashes de archivo recuperados
+    idénticos. La base temporal se retira al terminar. Catálogo del 03-12:
+
+    | Hoja | Filas | Columnas | Rango | Encabezado | Estado |
+    | --- | ---: | ---: | --- | ---: | --- |
+    | Base | 49 | 9 | A1:I49 | 1 | habilitada |
+    | ZLP_70 | 43 | 11 | A1:K43 | 1 | habilitada |
+    | LT22 | 1.774 | 69 | A1:BQ1774 | 1 | habilitada |
+    | ZLP_99 | 2 | 20 | A1:T2 | 1 | por_confirmar |
+    | LRF1 | 336 | 10 | A1:J337 | 1 | por_confirmar |
+    | ZLP_75 | 101 | 30 | A1:AD101 | 2 | por_confirmar |
+    | ZLP_55 | 263 | 19 | A1:S263 | 2 | por_confirmar |
+    | Local | 64 | 14 | A1:N69 | 1 | por_confirmar |
+    | Hub | 38 | 20 | A1:T38 | 1 | por_confirmar |
+    | Recepcion | 164 | 27 | A1:AA164 | 1 | por_confirmar |
+
+  - `.venv/bin/python src/manage.py makemigrations --check --dry-run`:
+    sin cambios. `.venv/bin/python src/manage.py check` y
+    `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`:
+    sin incidencias. `git diff --check`: OK.
+  - `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`:
+    OK; 392/1.866/1.773 filas y 33/69/69 columnas.
+  - **Límite de evidencia:** base temporal; no demuestra integración real de
+    I02 en el piloto. No se escribió el piloto: tamaño (8.753.152 bytes) y
+    SHA-256 anterior/posterior idénticos
+    (`574d5e6205e0e3dd11b2d00b153fe60519da704531814b65cf7a74c955139221`);
+    consulta SQLite de solo lectura confirmó que `0007` no está aplicada.
+    Aplicarla allí requiere respaldo y autorización previa.
+  - No se implementa I03 ni se consumen hojas desde módulos. La selección
+    vigente inicial se conserva ante otro archivo del mismo corte; la corrección
+    se reporta y queda para I04. No se editan `spec.md` ni `memory.md`.
 - **Bloqueo:** ninguno.
 
 ### I03a — Carga y vista previa del libro

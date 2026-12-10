@@ -1,4 +1,4 @@
-"""I01: archivo exacto, eventos, rechazo de entradas y permisos independientes."""
+"""Archivo del libro, catálogo y contratos de hojas sin indicadores."""
 
 from datetime import date, datetime
 from hashlib import sha256
@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from zipfile import ZIP_DEFLATED, ZipFile
+import xml.etree.ElementTree as ET
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -18,8 +19,9 @@ from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
 
 from .acceso import OPERADOR, ROL, permisos_productividad
-from .ingesta import archivar_libro, MAX_ARCHIVO, MAX_DESCOMPRIMIDO
-from .models import ArchivoOrigen, CargaOrigen
+from .ingesta import archivar_libro, registrar_hojas, MAX_ARCHIVO, MAX_DESCOMPRIMIDO
+from .models import ArchivoOrigen, CargaOrigen, ContratoHoja, HojaOrigen, HojaVigente
+from .productividad import leer_hoja
 
 
 DATA = settings.BASE_DIR / "data"
@@ -36,6 +38,54 @@ def modificar_libro(**cambios):
             if contenido is not None:
                 destino.writestr(parte, contenido)
     return salida.getvalue()
+
+
+NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+RELACION = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+
+
+def editar_hojas(cambios=None, renombrar=None, quitar=()):
+    salida = BytesIO()
+    with ZipFile(LIBRO_03) as origen, ZipFile(salida, "w", ZIP_DEFLATED) as destino:
+        libro = ET.fromstring(origen.read("xl/workbook.xml"))
+        relaciones = ET.fromstring(origen.read("xl/_rels/workbook.xml.rels"))
+        rutas = {relacion.get("Id"): relacion.get("Target") for relacion in relaciones}
+        partes = {}
+        hojas = libro.find("m:sheets", NS)
+        for hoja in list(hojas):
+            nombre = hoja.get("name")
+            if nombre in quitar:
+                hojas.remove(hoja)
+            if renombrar and nombre in renombrar:
+                hoja.set("name", renombrar[nombre])
+            if cambios and nombre in cambios:
+                ruta = rutas[hoja.get(RELACION)]
+                ruta = ruta.lstrip("/") if ruta.startswith("/") else "xl/" + ruta
+                xml = ET.fromstring(origen.read(ruta))
+                cambios[nombre](xml)
+                partes[ruta] = ET.tostring(xml, encoding="utf-8")
+        partes["xl/workbook.xml"] = ET.tostring(libro, encoding="utf-8")
+        for parte in origen.infolist():
+            destino.writestr(parte, partes.get(parte.filename, origen.read(parte)))
+    return salida.getvalue()
+
+
+def poner_celda(raiz, referencia, valor, tipo="inlineStr"):
+    numero = "".join(letra for letra in referencia if letra.isdigit())
+    datos = raiz.find("m:sheetData", NS)
+    fila = datos.find(f"m:row[@r='{numero}']", NS)
+    if fila is None:
+        fila = ET.SubElement(datos, f"{{{NS['m']}}}row", r=numero)
+    celda = fila.find(f"m:c[@r='{referencia}']", NS)
+    if celda is None:
+        celda = ET.SubElement(fila, f"{{{NS['m']}}}c")
+    celda.clear()
+    celda.attrib.update(r=referencia, t=tipo)
+    if tipo == "inlineStr":
+        texto = ET.SubElement(celda, f"{{{NS['m']}}}is")
+        ET.SubElement(texto, f"{{{NS['m']}}}t").text = valor
+    else:
+        ET.SubElement(celda, f"{{{NS['m']}}}v").text = valor
 
 
 class ArchivoLibroTests(TestCase):
@@ -185,6 +235,213 @@ class ArchivoLibroTests(TestCase):
         self.assertEqual(ArchivoOrigen.objects.count(), 1)
 
 
+class CatalogoHojasTests(TestCase):
+    def guardar(self, ruta=LIBRO_03, fecha=date(2026, 12, 3)):
+        salida = StringIO()
+        call_command("archivar_libro", str(ruta), "--fecha", fecha.isoformat(), stdout=salida)
+        return salida.getvalue()
+
+    def guardar_bytes(self, contenido, fecha=date(2026, 12, 3)):
+        with TemporaryDirectory() as tmp:
+            ruta = Path(tmp) / "copia.xlsx"
+            ruta.write_bytes(contenido)
+            return self.guardar(ruta, fecha)
+
+    def test_catalogo_real_del_03_12_y_contratos_minimos(self):
+        self.guardar()
+        self.assertEqual(ContratoHoja.objects.count(), 10)
+        self.assertEqual(HojaOrigen.objects.count(), 10)
+        self.assertEqual(HojaVigente.objects.count(), 10)
+        esperados = {
+            "Base": (49, 9, "A1:I49"),
+            "ZLP_70": (43, 11, "A1:K43"),
+            "LT22": (1774, 69, "A1:BQ1774"),
+            "ZLP_99": (2, 20, "A1:T2"),
+            "LRF1": (336, 10, "A1:J337"),
+            "ZLP_75": (101, 30, "A1:AD101"),
+            "ZLP_55": (263, 19, "A1:S263"),
+            "Local": (64, 14, "A1:N69"),
+            "Hub": (38, 20, "A1:T38"),
+            "Recepcion": (164, 27, "A1:AA164"),
+        }
+        for hoja in HojaOrigen.objects.all():
+            with self.subTest(hoja=hoja.nombre):
+                self.assertEqual((hoja.filas, hoja.columnas, hoja.rango), esperados[hoja.nombre])
+                self.assertEqual(hoja.fila_encabezado, 2 if hoja.nombre in {"ZLP_75", "ZLP_55"} else 1)
+                self.assertEqual(hoja.estado, "habilitada" if hoja.nombre in {"Base", "ZLP_70", "LT22"} else "por_confirmar")
+                self.assertIsNone(hoja.periodo)
+                self.assertRegex(hoja.sha256, r"^[0-9a-f]{64}$")
+                vigente = HojaVigente.objects.get(corte=date(2026, 12, 3), nombre=hoja.nombre)
+                self.assertEqual(vigente.hoja_id, hoja.pk)
+        self.assertEqual(sum(HojaOrigen.objects.values_list("filas", flat=True)), 2834)
+        base = HojaOrigen.objects.get(nombre="Base")
+        self.assertEqual({base.encabezados[columna] for columna in ("C", "H", "I")}, {"Personal"})
+        self.assertEqual(ContratoHoja.objects.get(nombre="LT22").modulo, "MOVIMIENTOS")
+        self.assertEqual(ContratoHoja.objects.get(nombre="LT22").tipo, "control")
+
+    def test_desconocida_se_conserva_por_confirmar_sin_inventar_encabezado(self):
+        salida = self.guardar_bytes(editar_hojas(renombrar={"ZLP_99": "Nueva"}))
+        self.assertIn("Nueva: hoja desconocida", salida)
+        self.assertIn("ZLP_99: hoja faltante", salida)
+        self.assertEqual(HojaOrigen.objects.count(), 10)
+        hoja = HojaOrigen.objects.get(nombre="Nueva")
+        self.assertEqual(hoja.estado, "por_confirmar")
+        self.assertIsNone(hoja.fila_encabezado)
+        self.assertEqual(hoja.encabezados, {})
+        self.assertEqual(hoja.rango, "A1:T2")
+        self.assertIsNone(hoja.periodo)
+        self.assertFalse(ContratoHoja.objects.filter(nombre="Nueva").exists())
+
+    def test_encabezado_distinto_no_guarda_la_hoja_y_no_bloquea_otras(self):
+        salida = self.guardar_bytes(editar_hojas({"Base": lambda xml: poner_celda(xml, "A1", "OTRO")}))
+        self.assertIn("Base!A1: encabezado distinto", salida)
+        self.assertIn("se esperaba 'Usuario'", salida)
+        self.assertEqual(HojaOrigen.objects.count(), 9)
+        self.assertFalse(HojaOrigen.objects.filter(nombre="Base").exists())
+        self.assertFalse(HojaVigente.objects.filter(nombre="Base").exists())
+        self.assertTrue(HojaOrigen.objects.filter(nombre="LT22", estado="habilitada").exists())
+        self.assertEqual(ArchivoOrigen.objects.count(), 1)
+        self.assertEqual(CargaOrigen.objects.count(), 1)
+
+    def test_hoja_faltante_se_reporta_sin_bloquear_otras(self):
+        salida = self.guardar_bytes(editar_hojas(quitar=("LT22",)))
+        self.assertIn("LT22: hoja faltante", salida)
+        self.assertEqual(HojaOrigen.objects.count(), 9)
+        self.assertFalse(HojaOrigen.objects.filter(nombre="LT22").exists())
+        self.assertTrue(HojaOrigen.objects.filter(nombre="Base").exists())
+
+    def test_fila_dos_obligatoria_en_ambos_resumenes(self):
+        def desplazar(xml):
+            for fila in xml.findall("m:sheetData/m:row", NS):
+                fila.set("r", str(int(fila.get("r")) + 1))
+                for celda in fila.findall("m:c", NS):
+                    referencia = celda.get("r")
+                    columna = "".join(letra for letra in referencia if letra.isalpha())
+                    numero = int("".join(letra for letra in referencia if letra.isdigit()))
+                    celda.set("r", f"{columna}{numero + 1}")
+
+        salida = self.guardar_bytes(editar_hojas({"ZLP_75": desplazar, "ZLP_55": desplazar}))
+        self.assertIn("ZLP_75!A2: encabezado distinto", salida)
+        self.assertIn("ZLP_55!A2: encabezado distinto", salida)
+        self.assertEqual(HojaOrigen.objects.count(), 8)
+        self.assertFalse(HojaOrigen.objects.filter(nombre__in=["ZLP_75", "ZLP_55"]).exists())
+
+    def test_columnas_extra_y_encabezados_no_requeridos_se_conservan(self):
+        def agregar(xml):
+            poner_celda(xml, "ZZ1", "Detalle adicional")
+            poner_celda(xml, "H1", "Encabezado no contratado")
+
+        self.guardar_bytes(editar_hojas({"Base": agregar}))
+        self.assertEqual(HojaOrigen.objects.count(), 10)
+        hoja = HojaOrigen.objects.get(nombre="Base")
+        self.assertEqual(hoja.columnas, 702)
+        self.assertEqual(hoja.rango, "A1:ZZ49")
+        self.assertEqual(hoja.encabezados["ZZ"], "Detalle adicional")
+        self.assertEqual(hoja.encabezados["H"], "Encabezado no contratado")
+
+    def test_columna_clave_sin_encabezado_se_reporta(self):
+        contrato = ContratoHoja.objects.get(nombre="Base")
+        contrato.columnas_clave = ["D"]
+        contrato.save()
+        salida = self.guardar()
+        self.assertIn("Base!D1: falta el encabezado de la columna clave", salida)
+        self.assertFalse(HojaOrigen.objects.filter(nombre="Base").exists())
+        self.assertEqual(HojaOrigen.objects.count(), 9)
+
+    def test_xml_de_una_hoja_ilegible_no_bloquea_otras(self):
+        salida = self.guardar_bytes(modificar_libro(**{"xl/worksheets/sheet1.xml": b"<worksheet"}))
+        self.assertIn("Base:", salida)
+        self.assertIn("no se pudo leer la hoja Base", salida)
+        self.assertFalse(HojaOrigen.objects.filter(nombre="Base").exists())
+        self.assertEqual(HojaOrigen.objects.count(), 9)
+
+    def test_error_de_celda_identifica_hoja_y_coordenada(self):
+        salida = self.guardar_bytes(editar_hojas({"Base": lambda xml: poner_celda(xml, "A2", "999999999", "s")}))
+        self.assertIn("Base!A2: texto inválido", salida)
+        self.assertFalse(HojaOrigen.objects.filter(nombre="Base").exists())
+        self.assertEqual(HojaOrigen.objects.count(), 9)
+
+    def test_textos_seriales_errores_y_personal_se_conservan_en_la_huella(self):
+        def cruda(xml):
+            xml.find("m:sheetData", NS).clear()
+            for celda, valor in (("A1", "Usuario"), ("B1", "AREA"), ("C1", "Personal"),
+                                 ("A2", " 000123 "), ("E2", "SP"), ("F2", "SPT")):
+                poner_celda(xml, celda, valor)
+            poner_celda(xml, "B2", "45200", "n")
+            poner_celda(xml, "C2", "#REF!", "e")
+            poner_celda(xml, "D2", "", "n")
+            formula = xml.find("m:sheetData/m:row/m:c[@r='D2']", NS)
+            ET.SubElement(formula, f"{{{NS['m']}}}f").text = "SUM(A3:A4)"
+
+        contenido = editar_hojas({"Base": cruda})
+        self.guardar_bytes(contenido)
+        hoja = HojaOrigen.objects.get(nombre="Base")
+        self.assertEqual((hoja.filas, hoja.columnas, hoja.rango), (2, 6, "A1:F2"))
+        self.assertEqual(hoja.sha256, "3a24d04a8ab2cf11070519ffefc5d628c08258cb9450a9dfb95b1284d1c2dc95")
+        self.assertEqual(bytes(hoja.archivo.contenido), contenido)
+        filas = leer_hoja("copia.xlsx", "Base", contenido=bytes(hoja.archivo.contenido))
+        self.assertEqual(filas[2], {"A": " 000123 ", "B": "45200", "C": "#REF!", "D": "", "E": "SP", "F": "SPT"})
+
+    def test_huella_canonica_independiente_del_orden_xml(self):
+        def reordenar(xml):
+            datos = xml.find("m:sheetData", NS)
+            datos[:] = list(reversed(datos))
+            for fila in datos:
+                fila[:] = list(reversed(fila))
+
+        self.guardar(fecha=date(2026, 12, 2))
+        self.guardar_bytes(editar_hojas({"Base": reordenar}))
+        hojas = list(HojaOrigen.objects.filter(nombre="Base").order_by("pk"))
+        self.assertNotEqual(hojas[0].archivo.sha256, hojas[1].archivo.sha256)
+        self.assertEqual(hojas[0].sha256, hojas[1].sha256)
+
+    def test_repeticion_y_dos_cortes_no_duplican_las_hojas_de_origen(self):
+        self.guardar()
+        self.guardar()
+        self.assertEqual(ArchivoOrigen.objects.count(), 1)
+        self.assertEqual(CargaOrigen.objects.count(), 2)
+        self.assertEqual(HojaOrigen.objects.count(), 10)
+        self.assertEqual(HojaVigente.objects.count(), 10)
+        self.guardar(fecha=date(2026, 12, 2))
+        self.assertEqual(HojaOrigen.objects.count(), 10)
+        self.assertEqual(HojaVigente.objects.count(), 20)
+
+    def test_otra_copia_no_reemplaza_la_hoja_vigente_en_i02(self):
+        self.guardar(LIBRO_02)
+        originales = dict(HojaVigente.objects.values_list("nombre", "hoja_id"))
+        salida = self.guardar(LIBRO_03)
+        self.assertIn("se conserva la selección anterior", salida)
+        self.assertEqual(HojaOrigen.objects.count(), 20)
+        self.assertEqual(dict(HojaVigente.objects.values_list("nombre", "hoja_id")), originales)
+        otra = HojaOrigen.objects.filter(nombre="Base").exclude(pk=originales["Base"]).get()
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            HojaVigente.objects.create(corte=date(2026, 12, 3), nombre="alias", hoja=otra)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            HojaOrigen.objects.create(
+                archivo=otra.archivo, nombre="Base", sha256=otra.sha256,
+                filas=otra.filas, columnas=otra.columnas, estado=otra.estado,
+            )
+
+    def test_servicio_lee_bytes_archivados_y_no_la_ruta_original(self):
+        with TemporaryDirectory() as tmp:
+            ruta = Path(tmp) / "efimero.xlsx"
+            ruta.write_bytes(LIBRO_03.read_bytes())
+            carga = archivar_libro(ruta, date(2026, 12, 3))
+        resultado = registrar_hojas(carga)
+        self.assertEqual(len(resultado["hojas"]), 10)
+        self.assertEqual(resultado["incidencias"], [])
+        self.assertEqual(HojaVigente.objects.count(), 10)
+
+    def test_fallo_de_base_revierte_archivo_evento_y_hojas(self):
+        with patch.object(HojaVigente.objects, "get_or_create", side_effect=IntegrityError("fallo")):
+            with self.assertRaises(IntegrityError):
+                self.guardar()
+        self.assertFalse(ArchivoOrigen.objects.exists())
+        self.assertFalse(CargaOrigen.objects.exists())
+        self.assertFalse(HojaOrigen.objects.exists())
+        self.assertFalse(HojaVigente.objects.exists())
+
+
 class PermisosIngestaTests(TestCase):
     def test_operador_nuevo_y_permisos_independientes(self):
         call_command("crear_operador", stdout=StringIO())
@@ -217,6 +474,7 @@ class MigracionIngestaTests(TransactionTestCase):
         ]
         actual = [("honda_operacion", "0006_archivoorigen_cargaorigen")]
         ejecutor = MigrationExecutor(connection)
+        restaurar = ejecutor.loader.graph.leaf_nodes()
         try:
             ejecutor.migrate(anterior)
             apps = ejecutor.loader.project_state(anterior).apps
@@ -234,4 +492,4 @@ class MigracionIngestaTests(TransactionTestCase):
                 "codename", flat=True
             )), {"importar_cierre", "archivar_libro", "ver_ingesta"})
         finally:
-            MigrationExecutor(connection).migrate(actual)
+            MigrationExecutor(connection).migrate(restaurar)

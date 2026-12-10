@@ -1,8 +1,9 @@
-"""Archivo del libro original, sin interpretar sus hojas ni sus valores."""
+"""Archivo del libro y catálogo de hojas con sus valores originales."""
 
 from datetime import date, datetime
 from hashlib import sha256
 from io import BytesIO
+import json
 from pathlib import Path
 import posixpath
 from zipfile import BadZipFile, ZipFile
@@ -11,7 +12,9 @@ import zlib
 
 from django.db import transaction
 
-from .models import ArchivoOrigen, CargaOrigen
+from .models import ArchivoOrigen, CargaOrigen, ContratoHoja, EstadoHoja, HojaOrigen, HojaVigente
+from .movimientos import indice_columna, nombre_columna
+from .productividad import leer_hoja
 
 
 MAX_ARCHIVO = 20 * 1024**2
@@ -89,3 +92,93 @@ def archivar_libro(ruta, corte):
         return CargaOrigen.objects.create(
             archivo=archivo, corte=corte, nombre_recibido=ruta.name, repetida=not nuevo,
         )
+
+
+def nombres_hojas(contenido):
+    with ZipFile(BytesIO(contenido)) as libro:
+        raiz = ET.fromstring(libro.read("xl/workbook.xml"))
+    nombres = [hoja.get("name") for hoja in raiz.findall(f"{{{MAIN_NS}}}sheets/{{{MAIN_NS}}}sheet")]
+    if any(not nombre or len(nombre) > 255 for nombre in nombres) or len(set(nombres)) != len(nombres):
+        raise ValueError("El XLSX contiene nombres de hoja inválidos o repetidos.")
+    return nombres
+
+
+def validar_encabezados(nombre, filas, contrato):
+    numero = contrato.fila_encabezado
+    encabezados = filas.get(numero, {})
+    errores = []
+    for columna, esperado in contrato.encabezados_requeridos.items():
+        observado = encabezados.get(columna, "")
+        if observado != esperado:
+            errores.append(
+                f"{nombre}!{columna}{numero}: encabezado distinto; "
+                f"se esperaba {esperado!r}; se encontró {observado!r}."
+            )
+    for columna in contrato.columnas_clave:
+        if not encabezados.get(columna):
+            errores.append(f"{nombre}!{columna}{numero}: falta el encabezado de la columna clave.")
+    return errores
+
+
+def metadatos_hoja(filas, contrato):
+    celdas = [
+        {"coordenada": f"{columna}{numero}", "valor": valor}
+        for numero, valores in sorted(filas.items())
+        for columna, valor in sorted(valores.items(), key=lambda celda: indice_columna(celda[0]))
+    ]
+    columnas = [indice_columna(columna) for valores in filas.values() for columna in valores]
+    rango = ""
+    if columnas:
+        rango = (
+            f"{nombre_columna(min(columnas))}{min(filas)}:"
+            f"{nombre_columna(max(columnas))}{max(filas)}"
+        )
+    canonico = json.dumps(celdas, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return {
+        "fila_encabezado": contrato.fila_encabezado if contrato else None,
+        "rango": rango,
+        "sha256": sha256(canonico.encode("utf-8")).hexdigest(),
+        "filas": len(filas),
+        "columnas": max(columnas, default=0),
+        "encabezados": filas.get(contrato.fila_encabezado, {}) if contrato else {},
+        "estado": contrato.estado if contrato else EstadoHoja.POR_CONFIRMAR,
+        "periodo": None,
+    }
+
+
+@transaction.atomic
+def registrar_hojas(carga):
+    archivo = carga.archivo
+    contenido = bytes(archivo.contenido)
+    nombres = nombres_hojas(contenido)
+    contratos = {contrato.nombre: contrato for contrato in ContratoHoja.objects.all()}
+    resultado = {"hojas": [], "incidencias": []}
+    for nombre in sorted(contratos.keys() - set(nombres)):
+        resultado["incidencias"].append(f"{nombre}: hoja faltante.")
+    for nombre in nombres:
+        contrato = contratos.get(nombre)
+        try:
+            filas = leer_hoja(archivo.nombre, nombre, contenido=contenido)
+        except ValueError as error:
+            resultado["incidencias"].append(f"{nombre}: {error}")
+            continue
+        errores = validar_encabezados(nombre, filas, contrato) if contrato else []
+        if errores:
+            resultado["incidencias"].extend(errores)
+            continue
+        if contrato is None:
+            resultado["incidencias"].append(f"{nombre}: hoja desconocida; se registra por_confirmar.")
+        hoja, _ = HojaOrigen.objects.get_or_create(
+            archivo=archivo, nombre=nombre, defaults=metadatos_hoja(filas, contrato),
+        )
+        # I02 fija la primera selección; las correcciones se resuelven en I04.
+        vigente, _ = HojaVigente.objects.get_or_create(
+            corte=carga.corte, nombre=nombre, defaults={"hoja": hoja},
+        )
+        if vigente.hoja_id != hoja.pk:
+            resultado["incidencias"].append(
+                f"{nombre}: el corte {carga.corte} ya tiene otra hoja vigente; "
+                "se conserva la selección anterior (correcciones pendientes de I04)."
+            )
+        resultado["hojas"].append(hoja)
+    return resultado

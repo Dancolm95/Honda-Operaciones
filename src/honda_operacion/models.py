@@ -84,3 +84,62 @@ class CargaOrigen(models.Model):
 
     class Meta:
         ordering = ["-pk"]
+
+
+class EstadoHoja(models.TextChoices):
+    ARCHIVADA = "archivada", "Archivada"
+    POR_CONFIRMAR = "por_confirmar", "Por confirmar"
+    HABILITADA = "habilitada", "Habilitada"
+
+
+class ContratoHoja(models.Model):
+    nombre = models.CharField(max_length=255, unique=True)
+    modulo = models.CharField(max_length=50, blank=True)
+    tipo = models.CharField(max_length=50)
+    fila_encabezado = models.PositiveSmallIntegerField()
+    encabezados_requeridos = models.JSONField(default=dict)
+    columnas_clave = models.JSONField(default=list)
+    estado = models.CharField(max_length=20, choices=EstadoHoja.choices)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(fila_encabezado__gte=1),
+                name="contrato_encabezado_desde_uno",
+            ),
+        ]
+
+
+class HojaOrigen(models.Model):
+    archivo = models.ForeignKey(ArchivoOrigen, on_delete=models.PROTECT, related_name="hojas")
+    nombre = models.CharField(max_length=255)
+    fila_encabezado = models.PositiveSmallIntegerField(null=True, blank=True)
+    rango = models.CharField(max_length=50, blank=True)
+    sha256 = models.CharField(max_length=64)
+    filas = models.PositiveIntegerField()
+    columnas = models.PositiveIntegerField()
+    encabezados = models.JSONField(default=dict, blank=True)
+    estado = models.CharField(max_length=20, choices=EstadoHoja.choices)
+    periodo = models.CharField(max_length=255, null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["archivo", "nombre"], name="una_hoja_por_archivo_nombre"),
+        ]
+
+
+class HojaVigente(models.Model):
+    corte = models.DateField()
+    nombre = models.CharField(max_length=255, editable=False)
+    hoja = models.ForeignKey(HojaOrigen, on_delete=models.PROTECT, related_name="vigencias")
+
+    def save(self, *args, **kwargs):
+        self.nombre = self.hoja.nombre
+        if kwargs.get("update_fields") is not None:
+            kwargs["update_fields"] = set(kwargs["update_fields"]) | {"nombre"}
+        return super().save(*args, **kwargs)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["corte", "nombre"], name="una_hoja_vigente_por_corte_nombre"),
+        ]
