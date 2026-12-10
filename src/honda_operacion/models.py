@@ -49,6 +49,9 @@ class ArchivoMovimientos(models.Model):
     filas = models.JSONField()
     registrado_en = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        permissions = [("ver_movimientos", "Puede consultar los movimientos archivados")]
+
 
 class CargaMovimientos(models.Model):
     archivo = models.ForeignKey(ArchivoMovimientos, on_delete=models.CASCADE, related_name="cargas")

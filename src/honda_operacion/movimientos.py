@@ -16,6 +16,7 @@ ESQUEMAS = json.loads(Path(__file__).with_name("movimientos_esquemas.json").read
 DIBUJO = "xl/worksheets/drawings/drawing1.xml"
 NS_DIBUJO = "{http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing}"
 COLUMNAS_ICONOS = {33: {"K", "S", "T", "AC"}, 69: {"K", "BD", "BM"}}
+COLUMNA_CENTRO = {33: "U", 69: "BE"}
 
 
 def indice_columna(columna):
@@ -124,7 +125,7 @@ def main():
     argumentos = parser.parse_args()
     for archivo in argumentos.archivos:
         resultado = leer_movimientos(archivo)
-        centro = "U" if resultado["columnas"] == 33 else "BE"
+        centro = COLUMNA_CENTRO[resultado["columnas"]]
         print(json.dumps({
             "archivo": resultado["archivo"],
             "sha256": resultado["sha256"],

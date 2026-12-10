@@ -1,0 +1,89 @@
+{% extends "base_consulta.html" %}
+{% block titulo %}Movimientos archivados{% endblock %}
+{% block contenido %}
+  <nav aria-label="Navegación">
+    <a href="{% url 'inicio' %}">Mi acceso</a>
+    {% if archivo or consulta %} / <a href="{% url 'consultar_movimientos' %}">Archivos de movimientos</a>{% endif %}
+  </nav>
+  {% if archivo %}
+    <h1>{{ archivo.nombre }}</h1>
+    <p>{{ archivo.filas|length }} filas · {{ archivo.columnas }} columnas · {{ cargas }} carga{{ cargas|pluralize }}</p>
+    <p>Archivo registrado el {{ archivo.registrado_en|date:"d/m/Y H:i" }}</p>
+  {% else %}
+    <h1>Movimientos archivados</h1>
+  {% endif %}
+
+  <form class="filtro" method="get" aria-label="Buscar movimientos">
+    <label for="q">Orden o posición</label>
+    <input type="search" id="q" name="q" value="{{ consulta }}">
+    <button type="submit">Buscar</button>
+    {% if consulta %}
+      {% if archivo %}
+        <a href="{% url 'filas_movimientos' archivo.pk %}">Limpiar búsqueda</a>
+      {% else %}
+        <a href="{% url 'consultar_movimientos' %}">Limpiar búsqueda</a>
+      {% endif %}
+    {% endif %}
+  </form>
+
+  {% if archivo or consulta %}
+    {% if pagina.object_list %}
+      <div class="tabla" role="region" aria-label="Filas archivadas" tabindex="0">
+        <table>
+          <thead><tr>
+            <th scope="col">Fila de Sheet1</th>
+            {% if not archivo %}<th scope="col">Archivo</th>{% endif %}
+            <th scope="col">Orden</th>
+            <th scope="col">Posición</th>
+            <th scope="col">Centro</th>
+          </tr></thead>
+          <tbody>
+            {% for fila in pagina %}
+              <tr>
+                <th scope="row"><a href="{% url 'detalle_movimiento' fila.archivo.pk fila.numero %}"{% if not archivo %} aria-label="Fila {{ fila.numero }} de {{ fila.archivo.nombre }}"{% endif %}>{{ fila.numero }}</a></th>
+                {% if not archivo %}<td>{{ fila.archivo.nombre }}</td>{% endif %}
+                <td class="original">{{ fila.orden }}</td>
+                <td class="original">{{ fila.posicion }}</td>
+                <td class="original">{{ fila.centro }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if pagina.has_other_pages %}
+        <nav aria-label="Páginas de filas">
+          {% if pagina.has_previous %}<a href="{% querystring filtros pagina=pagina.previous_page_number %}">Anterior</a>{% endif %}
+          <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+          {% if pagina.has_next %}<a href="{% querystring filtros pagina=pagina.next_page_number %}">Siguiente</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <p>{% if consulta %}No se encontraron filas con esa orden o posición.{% else %}El archivo no contiene filas.{% endif %}</p>
+    {% endif %}
+  {% elif resumenes %}
+    <div class="tabla tabla-resultado" role="region" aria-label="Archivos de movimientos" tabindex="0">
+      <table>
+        <thead><tr>
+          <th scope="col">Archivo</th>
+          <th scope="col">Filas</th>
+          <th scope="col">Filas por centro</th>
+        </tr></thead>
+        <tbody>
+          {% for resumen in resumenes %}
+            <tr>
+              <th scope="row"><a href="{% url 'filas_movimientos' resumen.archivo.pk %}">{{ resumen.archivo.nombre }}</a></th>
+              <td>{{ resumen.archivo.filas|length }}</td>
+              <td>
+                {% for centro, cantidad in resumen.centros %}
+                  <div><span class="original">{{ centro|default:"(vacío)" }}</span> · {{ cantidad }} filas</div>
+                {% empty %}—{% endfor %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>Aún no hay archivos de movimientos archivados.</p>
+  {% endif %}
+{% endblock %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block contenido %}
 
-    {% if permisos or puede_archivar or puede_ver_ingesta %}
+    {% if tiene_acceso %}
       <h1>Mi acceso</h1>
       <div class="identidad">
         <strong>{{ usuario }}</strong>{% if permisos %}<span class="etiqueta rol">Administrador</span>{% endif %}
@@ -15,6 +15,7 @@
         {% if 'activar_reporte' in permisos %}<li>Activar versiones de reportes</li>{% endif %}
         {% if puede_archivar %}<li>Archivar libros de seguimiento</li>{% endif %}
         {% if puede_ver_ingesta %}<li>Consultar libros de seguimiento</li>{% endif %}
+        {% if puede_ver_movimientos %}<li>Consultar movimientos archivados</li>{% endif %}
       </ul>
       <div class="accesos">
         {% if 'importar_cierre' in permisos %}
@@ -33,6 +34,9 @@
         {% endif %}
         {% if puede_ver_ingesta %}
           <a class="tarjeta-acceso tarjeta-acceso-principal" href="{% url 'consultar_ingesta' %}">Consultar el libro de seguimiento</a>
+        {% endif %}
+        {% if puede_ver_movimientos %}
+          <a class="tarjeta-acceso tarjeta-acceso-principal" href="{% url 'consultar_movimientos' %}">Consultar movimientos</a>
         {% endif %}
       </div>
     {% else %}

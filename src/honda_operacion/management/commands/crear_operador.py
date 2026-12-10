@@ -30,6 +30,16 @@ class Command(BaseCommand):
         )
         if permisos_ingesta.count() != len(ArchivoOrigen._meta.permissions):
             raise CommandError("Faltan permisos de ingesta. Ejecuta migrate antes de crear la cuenta.")
+        try:
+            permiso_movimientos = Permission.objects.get(
+                content_type__app_label="honda_operacion",
+                content_type__model="archivomovimientos",
+                codename="ver_movimientos",
+            )
+        except Permission.DoesNotExist as error:
+            raise CommandError(
+                "Falta el permiso de movimientos. Ejecuta migrate antes de crear la cuenta."
+            ) from error
         usuario = get_user_model()(username=OPERADOR)
         usuario.set_unusable_password()
         try:
@@ -38,6 +48,6 @@ class Command(BaseCommand):
             raise CommandError(" ".join(error.messages)) from error
         usuario.save()
         grupo.permissions.set(permisos)
-        grupo.permissions.add(*permisos_ingesta)
+        grupo.permissions.add(permiso_movimientos, *permisos_ingesta)
         usuario.groups.add(grupo)
         self.stdout.write(f"Cuenta creada. Para habilitar el ingreso, usa changepassword {usuario.username}.")

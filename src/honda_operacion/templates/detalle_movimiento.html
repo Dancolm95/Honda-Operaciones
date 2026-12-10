@@ -1,0 +1,33 @@
+{% extends "base_consulta.html" %}
+{% block titulo %}Fila {{ numero }} · {{ archivo.nombre }}{% endblock %}
+{% block contenido %}
+  <nav aria-label="Navegación">
+    <a href="{% url 'consultar_movimientos' %}">Archivos de movimientos</a> /
+    <a href="{% url 'filas_movimientos' archivo.pk %}">{{ archivo.nombre }}</a>
+  </nav>
+  <h1>Fila {{ numero }} de Sheet1</h1>
+  <p>SHA-256 del archivo <code class="original">{{ archivo.sha256 }}</code></p>
+
+  <div class="tabla tabla-resultado" role="region" aria-label="Celdas de la fila {{ numero }}" tabindex="0">
+    <table class="texto">
+      <thead><tr>
+        <th scope="col">Celda</th>
+        <th scope="col">Encabezado</th>
+        <th scope="col">Valor original</th>
+        <th scope="col">Descripción del ícono</th>
+        <th scope="col">Nombre del ícono</th>
+      </tr></thead>
+      <tbody>
+        {% for columna, encabezado, valor, icono in celdas %}
+          <tr>
+            <th scope="row">{{ columna }}{{ numero }}</th>
+            <td class="original">{{ encabezado }}</td>
+            <td class="original">{{ valor }}</td>
+            <td class="original">{{ icono.descripcion }}</td>
+            <td class="original">{{ icono.nombre }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}
