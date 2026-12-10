@@ -7,30 +7,20 @@ from pathlib import Path
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
-from .acceso import (
-    PERMISO_ARCHIVAR, PERMISO_VER_INGESTA, PERMISO_VER_MOVIMIENTOS, permisos_productividad,
-)
 from .carga import cargar
 from .carga_ingesta import cargar_ingesta
 from .consulta import consultar, versiones
 from .consulta_ingesta import consultar_ingesta
 from .consulta_movimientos import consultar_movimientos, detalle_movimiento
+from .panel import contexto_panel
 
 
 @never_cache
 @login_required
 @require_safe
 def inicio(request):
-    permisos = permisos_productividad(request.user)
-    puede_archivar = request.user.has_perm(PERMISO_ARCHIVAR)
-    puede_ver_ingesta = request.user.has_perm(PERMISO_VER_INGESTA)
-    puede_ver_movimientos = request.user.has_perm(PERMISO_VER_MOVIMIENTOS)
-    tiene_acceso = bool(permisos) or puede_archivar or puede_ver_ingesta or puede_ver_movimientos
-    return render(request, "acceso.html", {
-        "usuario": request.user.get_username(), "permisos": permisos,
-        "puede_archivar": puede_archivar, "puede_ver_ingesta": puede_ver_ingesta,
-        "puede_ver_movimientos": puede_ver_movimientos, "tiene_acceso": tiene_acceso,
-    }, status=200 if tiene_acceso else 403)
+    contexto = contexto_panel(request.user)
+    return render(request, "acceso.html", contexto, status=200 if contexto["tiene_acceso"] else 403)
 
 
 urlpatterns = [

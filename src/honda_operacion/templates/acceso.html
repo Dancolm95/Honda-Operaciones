@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% block titulo %}Mi acceso · Honda Operación{% endblock %}
+{% block clase_contenido %}{% if tiene_acceso %}contenido-panel{% endif %}{% endblock %}
 {% block contenido %}
 
     {% if tiene_acceso %}
@@ -6,39 +8,86 @@
       <div class="identidad">
         <strong>{{ usuario }}</strong>{% if permisos %}<span class="etiqueta rol">Administrador</span>{% endif %}
       </div>
-      <h2>Permisos</h2>
-      <ul class="permisos">
-        {% if 'importar_cierre' in permisos %}
-          <li>Cargar archivos Excel de SAP</li>
-          <li>Importar cierres</li>
-        {% endif %}
-        {% if 'activar_reporte' in permisos %}<li>Activar versiones de reportes</li>{% endif %}
-        {% if puede_archivar %}<li>Archivar libros de seguimiento</li>{% endif %}
-        {% if puede_ver_ingesta %}<li>Consultar libros de seguimiento</li>{% endif %}
-        {% if puede_ver_movimientos %}<li>Consultar movimientos archivados</li>{% endif %}
-      </ul>
       <div class="accesos">
-        {% if 'importar_cierre' in permisos %}
-          <a class="tarjeta-acceso tarjeta-acceso-principal" href="{% url 'cargar' %}">Cargar un cierre</a>
-        {% endif %}
         {% if permisos %}
-          <a class="tarjeta-acceso tarjeta-acceso-principal" href="{% url 'consultar' %}">
-            Consultar cierres
-            {% if 'activar_reporte' in permisos %}
-              <p><small>En el historial de cada centro puedes revisar y activar versiones.</small></p>
+          <article class="tarjeta-acceso tarjeta-acceso-principal">
+            <h2>Productividad</h2>
+            {% if productividad is None %}
+              <p class="aviso">No se pudo consultar el estado de Productividad.</p>
+            {% elif productividad.corte %}
+              <p>Último cierre <strong>{{ productividad.corte|date:'d/m/Y' }}</strong></p>
+              <p>Reportes activos <strong>{{ productividad.activos }}</strong></p>
+            {% else %}
+              <p>Sin cargar</p>
             {% endif %}
-          </a>
-        {% endif %}
-        {% if puede_archivar %}
-          <a class="tarjeta-acceso tarjeta-acceso-principal" href="{% url 'cargar_ingesta' %}">Cargar un libro de seguimiento</a>
+            <nav aria-label="Productividad">
+              <a href="{% url 'consultar' %}">Consultar cierres</a>
+              {% if 'importar_cierre' in permisos %}<a href="{% url 'cargar' %}">Cargar un cierre</a>{% endif %}
+            </nav>
+          </article>
         {% endif %}
         {% if puede_ver_ingesta %}
-          <a class="tarjeta-acceso tarjeta-acceso-principal" href="{% url 'consultar_ingesta' %}">Consultar el libro de seguimiento</a>
+          <article class="tarjeta-acceso tarjeta-acceso-principal">
+            <h2>Libro de seguimiento</h2>
+            {% if libro is None %}
+              <p class="aviso">No se pudo consultar el estado del libro.</p>
+            {% elif libro.corte %}
+              <p>Último corte <strong>{{ libro.corte|date:'d/m/Y' }}</strong></p>
+              <p>Hojas vigentes <strong>{{ libro.hojas|length }}</strong></p>
+            {% else %}
+              <p>Sin cargar</p>
+            {% endif %}
+            <nav aria-label="Libro de seguimiento">
+              <a href="{% url 'consultar_ingesta' %}">Consultar el libro de seguimiento</a>
+              {% if puede_archivar %}<a href="{% url 'cargar_ingesta' %}">Cargar un libro de seguimiento</a>{% endif %}
+            </nav>
+          </article>
         {% endif %}
         {% if puede_ver_movimientos %}
-          <a class="tarjeta-acceso tarjeta-acceso-principal" href="{% url 'consultar_movimientos' %}">Consultar movimientos</a>
+          <article class="tarjeta-acceso tarjeta-acceso-principal">
+            <h2>Movimientos</h2>
+            {% if movimientos is None %}
+              <p class="aviso">No se pudo consultar el estado de Movimientos.</p>
+            {% elif movimientos.archivos %}
+              <p>Archivos archivados <strong>{{ movimientos.archivos }}</strong></p>
+              <p>Última importación <strong>{{ movimientos.importado|date:'d/m/Y H:i' }}</strong></p>
+            {% else %}
+              <p>Sin cargar</p>
+            {% endif %}
+            <nav aria-label="Movimientos">
+              <a href="{% url 'consultar_movimientos' %}">Consultar movimientos archivados</a>
+            </nav>
+          </article>
         {% endif %}
+        {% for modulo, hojas in modulos_libro %}
+          <article class="tarjeta-acceso">
+            <h2>{{ modulo }}</h2>
+            <p><span class="etiqueta inactiva">por_confirmar</span></p>
+            {% if libro is None %}<p class="aviso">No se pudo consultar el estado de las hojas.</p>{% endif %}
+            <ul class="hojas-panel">
+              {% for nombre, url, cargada in hojas %}
+                <li><a href="{{ url }}">{{ nombre }}</a>{% if libro is not None and not cargada %} <small>Sin cargar</small>{% endif %}</li>
+              {% endfor %}
+            </ul>
+          </article>
+        {% endfor %}
       </div>
+      {% if puede_archivar and not puede_ver_ingesta %}
+        <p><a href="{% url 'cargar_ingesta' %}">Cargar un libro de seguimiento</a></p>
+      {% endif %}
+      <details class="permisos-panel">
+        <summary>Permisos</summary>
+        <ul class="permisos">
+          {% if 'importar_cierre' in permisos %}
+            <li>Cargar archivos Excel de SAP</li>
+            <li>Importar cierres</li>
+          {% endif %}
+          {% if 'activar_reporte' in permisos %}<li>Activar versiones de reportes</li>{% endif %}
+          {% if puede_archivar %}<li>Archivar libros de seguimiento</li>{% endif %}
+          {% if puede_ver_ingesta %}<li>Consultar libros de seguimiento</li>{% endif %}
+          {% if puede_ver_movimientos %}<li>Consultar movimientos archivados</li>{% endif %}
+        </ul>
+      </details>
     {% else %}
       <h1>Acceso restringido</h1>
       <p>Tu cuenta no tiene acceso a las funciones disponibles.</p>
