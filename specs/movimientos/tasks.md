@@ -22,7 +22,7 @@ detallada está en ese documento.
 | M03b | Identificar y consultar cortes | M03a, datos de extracción confirmados | Un corte muestra fecha, hora, zona, parámetros y fuente; una fecha de creación no se usa como extracción. | [ ] Bloqueada por D01. |
 | M04 | Clasificar y conciliar | `lt22.py`, diagnóstico, reglas de Operaciones | Reproducir un caso de control aprobado por centro y usuario, sin usar la coincidencia 902→301 como prueba única. | [ ] Bloqueada por D02–D05. |
 | M05 | LT22 como control de movimientos | I02, spec v0.4 | Comparar conteos por centro LT22 vs MOVIMIENTOS del 03-12; mostrar diferencias; no clasificar ni producir indicador. | [ ] Pendiente. |
-| M06 | Consulta web de movimientos | M03a, spec v0.4 | Lista archivos archivados, conteos por centro, búsqueda y detalle; 403 sin permiso; no clasifica ni produce indicador. | [ ] Pendiente. |
+| M06 | Consulta web de movimientos | M03a, spec v0.4 | Lista archivos archivados, conteos por centro, búsqueda y detalle; 200/403; el inicio muestra el enlace; no clasifica ni produce indicador. | [ ] Pendiente. |
 
 ## Evidencia de M01–M03a
 
@@ -64,15 +64,16 @@ detallada está en ese documento.
 
 - [ ] Pendiente
 - **Fuente:** `spec.md` R11 y C08; M03a; permiso `ver_movimientos`.
-- **Alcance:** pantalla de solo lectura que lista los archivos archivados, sus
-  conteos por centro, búsqueda por orden o posición y detalle de filas e
-  íconos. Declara el permiso `ver_movimientos` en `ArchivoMovimientos` y lo
-  otorga al grupo. No clasifica ni produce indicadores.
+- **Alcance:** pantalla de solo lectura en `/movimientos/` que lista los
+  archivos archivados, sus conteos por centro, búsqueda por orden o posición y
+  detalle de filas e íconos. Declara el permiso `ver_movimientos` en
+  `ArchivoMovimientos`, lo otorga al grupo y lo incluye en `crear_operador` y
+  en «Mi acceso» con su enlace. No clasifica ni produce indicadores.
 - **No incluye:** clasificación, filtros de estado, extracción o edición.
 - **Depende de:** M03a y la aprobación de la spec v0.4.
-- **Hecho cuando:** responde 200 con permiso y 403 sin permiso; lista los tres
-  archivos con sus conteos por centro; permite buscar y abrir una fila; no hay
-  indicador.
+- **Hecho cuando:** responde 200 con permiso y 403 sin permiso; el inicio
+  muestra el enlace; lista los tres archivos con sus conteos por centro;
+  permite buscar y abrir una fila; no hay indicador.
 - **Evidencia:** pendiente.
 - **Bloqueo:** D01 no impide listar archivos; la fecha de extracción sigue sin
   identificarse.
