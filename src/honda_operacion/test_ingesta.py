@@ -659,6 +659,14 @@ class ConsultaWebLibroTests(TestCase):
         primera = self.client.get(self.url, {"hoja": "LT22"})
         self.assertContains(primera, "Página 1 de 36")
         self.assertContains(primera, "Rango A1:BQ1774")
+        self.assertContains(primera, 'href="/static/ingesta.css"')
+        self.assertContains(primera, "<summary>Huellas del archivo y la hoja</summary>", html=True)
+        self.assertContains(
+            primera,
+            '<th scope="col"><span class="original">Número de orden de transporte</span>'
+            '<small class="columna-excel">Columna A</small></th>',
+            html=True,
+        )
         self.assertContains(primera, 'href="?corte=2026-12-03&amp;hoja=LT22&amp;pagina=2"')
         self.assertEqual(len(primera.context["filas"]), 50)
         self.assertEqual(primera.context["filas"][0][0], 1)

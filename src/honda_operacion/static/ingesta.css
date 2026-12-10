@@ -1,0 +1,46 @@
+.contenido-ingesta .huellas {
+  margin: 12px 0;
+}
+
+.contenido-ingesta .buscar-filas {
+  margin-top: 24px;
+}
+
+.contenido-ingesta .buscar-filas input[type=search] {
+  width: min(24rem, 100%);
+}
+
+.contenido-ingesta .filas-crudas {
+  table-layout: fixed;
+}
+
+.filas-crudas thead th {
+  width: 12rem;
+  text-align: left;
+  white-space: normal;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.filas-crudas thead th:first-child {
+  width: 4.5rem;
+  left: 0;
+  z-index: 2;
+}
+
+.filas-crudas .columna-excel {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.filas-crudas tbody th {
+  position: sticky;
+  left: 0;
+  background: #fff;
+}
+
+.filas-crudas td {
+  text-align: left;
+}

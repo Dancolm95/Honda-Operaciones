@@ -634,23 +634,3 @@ a.tarjeta-acceso:hover {
 .tabla-resultado td:last-child {
   font-weight: 650;
 }
-
-.contenido-ingesta .buscar-filas {
-  margin-top: 24px;
-}
-
-.contenido-ingesta .buscar-filas input[type=search] {
-  width: min(24rem, 100%);
-}
-
-.contenido-ingesta .filas-crudas thead .original {
-  text-transform: none;
-  letter-spacing: normal;
-}
-
-.contenido-ingesta .filas-crudas td,
-.contenido-ingesta .filas-crudas th:not(:first-child) {
-  text-align: left;
-  min-width: 5rem;
-  max-width: 24rem;
-}

@@ -1,5 +1,10 @@
 {% extends "base_consulta.html" %}
+{% load static %}
 {% block titulo %}Consulta del libro de seguimiento{% endblock %}
+{% block hoja_local %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'ingesta.css' %}">
+{% endblock %}
 {% block clase_contenido %}{{ block.super }} contenido-ingesta{% endblock %}
 {% block contenido %}
   <nav><a href="{% url 'inicio' %}">Volver a Mi acceso</a></nav>
@@ -31,13 +36,17 @@
 
   {% if hoja %}
     <h2>{{ hoja.nombre }} <span class="etiqueta {% if hoja.estado == 'por_confirmar' %}inactiva{% else %}categoria{% endif %}">{{ hoja.get_estado_display }}</span></h2>
-    <p>Archivo <strong>{{ hoja.archivo.nombre }}</strong> · SHA-256 <code class="original">{{ hoja.archivo.sha256 }}</code></p>
-    <p>Hoja SHA-256 <code class="original">{{ hoja.sha256 }}</code></p>
+    <p>Archivo <strong>{{ hoja.archivo.nombre }}</strong></p>
     <p>{{ hoja.filas }} filas · {{ hoja.columnas }} columnas
       {% if hoja.rango %} · Rango {{ hoja.rango }}{% endif %}
       {% if hoja.fila_encabezado %} · Encabezado en fila {{ hoja.fila_encabezado }}{% else %} · Sin fila de encabezado registrada{% endif %}
     </p>
     {% if hoja.periodo %}<p>Período {{ hoja.periodo }}</p>{% endif %}
+    <details class="huellas">
+      <summary>Huellas del archivo y la hoja</summary>
+      <p>SHA-256 del archivo <code class="original">{{ hoja.archivo.sha256 }}</code></p>
+      <p>SHA-256 de la hoja <code class="original">{{ hoja.sha256 }}</code></p>
+    </details>
 
     {% if error_lectura %}
       <p class="aviso">No se pudieron leer las filas de esta hoja en el archivo.</p>
@@ -57,7 +66,14 @@
           <thead><tr>
             <th scope="col">Fila</th>
             {% for columna, encabezado in columnas %}
-              <th scope="col">{{ columna }}{% if encabezado %}<br><span class="original">{{ encabezado }}</span>{% endif %}</th>
+              <th scope="col">
+                {% if encabezado %}
+                  <span class="original">{{ encabezado }}</span>
+                  <small class="columna-excel">Columna {{ columna }}</small>
+                {% else %}
+                  Columna {{ columna }}
+                {% endif %}
+              </th>
             {% endfor %}
           </tr></thead>
           <tbody>

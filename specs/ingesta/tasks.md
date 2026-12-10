@@ -338,6 +338,15 @@ La carga es manual por corte; no hay vigilancia de carpetas.
     `0a456c64d3a251c860c712fc02c73f2d0c65453a80346ffcc60643da0f7c6a65` a
     `0f9509c00476b5981b30139aabfd528410ae7a230a65d0855c55deb8c45d74e5`.
     La segunda huella se mantuvo durante las comprobaciones.
+  - Ajuste visual tras revisar la captura de LT22. Los encabezados se leen por
+    palabras, con la letra de Excel debajo. La tabla se desplaza hacia los
+    lados con el número de fila fijo y las huellas se abren bajo demanda.
+    En Chrome a 1440 × 1100, con el archivo real del 03-12 registrado en
+    SQLite en memoria, las 69 columnas se mostraron con 168 px de ancho
+    cada una y el desplazamiento quedó dentro de la tabla. Se comprobó
+    la apertura de las huellas y pasaron las 77 pruebas de
+    `.venv/bin/python src/manage.py test honda_operacion`. La huella del
+    piloto fue la misma antes y después del ajuste.
 - **Bloqueo:** ninguno técnico; D06 decide quién recibe el permiso.
 
 ### I04 — Versionado y correcciones por hoja
