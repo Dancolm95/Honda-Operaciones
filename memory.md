@@ -1,6 +1,6 @@
 # Memoria de continuidad
 
-**Última actualización:** 2026-12-07
+**Última actualización:** 2026-12-10
 
 Bitácora para retomar el trabajo. No sustituye `AGENTS.md`, las specs ni las
 tareas. Se actualiza solo después de un avance verificado o de un bloqueo
@@ -22,11 +22,16 @@ comprobado.
 - `AGENTS.md`, los ocho documentos de `docs/fase_1/` y el código fuente del ETL
   anterior están versionados. El `.rar`, los datos y las credenciales siguen
   fuera de Git.
-- PRODUCTIVIDAD tiene `spec.md` v0.3 aprobada (7-dic-2026) con su enfoque
-  técnico y `tasks.md`. MOVIMIENTOS tiene `spec.md` v0.3 en borrador con alcance
-  aprobado y `tasks.md`.
-- P15.3 — Demostración del 18 quedó creada con sus subtareas. La demo usa los
-  datos ya cargados y Alberto conduce.
+- PRODUCTIVIDAD tiene `spec.md` v0.4 en borrador (R09 por hoja y enlace con
+  INGESTA) y `tasks.md` con P16–P17. MOVIMIENTOS tiene `spec.md` v0.4 en borrador
+  (`LT22` como control y consulta web M06) y `tasks.md`. Las versiones v0.3
+  aprobadas siguen registradas en el historial de cada spec.
+- P15.3 — Demostración del 18 quedó **cancelada** el 10-dic-2026 por decisión
+  del cliente. La prioridad es entregar funcionalidad visible, no una
+  simulación.
+- El 10-dic-2026 se redactaron y aprobaron los borradores de INGESTA y PANEL,
+  y el cambio de PRODUCTIVIDAD/MOVIMIENTOS. Orden visible: I01, I02, I03a,
+  I03b, M06, V01; después P16–P17, I04 y los módulos de Pendientes/Packing.
 - Adaptadores: OpenCode en `.opencode/agents` (`planner`, `reviewer`) y
   `.opencode/commands` (`sdd-spec`, `sdd-review`, `sdd-status`); Codex en
   `.codex/agents/implementer.toml`, `.agents/skills/sdd-implement` y
@@ -40,10 +45,12 @@ comprobado.
 
 ## Próximo paso
 
-Cerrar P15.2 con Alberto: agendar una carga de repetición idempotente del día 2,
-consulta y revisión de la corrección. Después, preparar el backup y el guion de
-la demo del 18. M03b y M04 siguen bloqueadas; no se implementan hasta que
-lleguen los datos o las reglas externas.
+Empezar por I01. Los borradores de INGESTA, PANEL, PRODUCTIVIDAD v0.4 y
+MOVIMIENTOS v0.4 fueron aprobados el 10-dic-2026. El primer bloque visible es
+el libro de seguimiento (I01, I02, I03a, I03b), seguido de la consulta de
+movimientos (M06) y el panel con tarjetas (V01). P15.2 sigue pendiente solo de
+registro; P15.3 está cancelada. M03b y M04 siguen bloqueadas; no se implementan
+hasta que lleguen los datos o las reglas externas.
 
 ## Bloqueos conocidos
 

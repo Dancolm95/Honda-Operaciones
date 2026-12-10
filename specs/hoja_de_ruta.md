@@ -22,6 +22,19 @@ Se completaron la ficha y la validación del segundo cierre. El usuario verific�
 
 Daniel completó los diez pasos del ensayo interno P13.2 en la base de prueba. Confirmó 1061 como total MP de 3005 al activar la corrección y volvió al original de 1054. Las 30 pruebas automáticas pasaron. La [guía](ensayo_productividad.md) registra los bloqueos, las versiones, las diferencias SAP y el estado final de los cierres. Daniel confirmó que la entrega del 18 será una demostración en su Mac. El piloto local conserva los dos cierres, las cuatro versiones originales activas y la cuenta provisional `AlbertoMP-H` con su rol. Django pasó `check` y tiene las cuatro migraciones del módulo aplicadas. La identidad visual de FormularioMP se aplicó y se revisó en las pantallas locales. La [preparación técnica P15.1](archivo/productividad_historial.md#p15--ensayo-de-la-entrega-local-con-alberto) comprobó las cuatro vistas del piloto. Daniel eligió el puerto 8000 con la base piloto y la cuenta provisional para el ensayo con Alberto. El 7 de diciembre comunicó que Alberto validó el flujo. El piloto registra una carga repetida y otra con corrección de 3005, actualmente inactiva. Faltan sus observaciones y los resultados de consulta y activación para cerrar el registro de P15.2.
 
+## Miércoles 10 de diciembre
+
+El cliente canceló la simulación del 18 y pidió priorizar funcionalidad visible.
+La entrega deja de ser una demo y pasa a ser un bloque de pantallas usables:
+inicio con tarjetas, consulta del libro de seguimiento y consulta de movimientos.
+Quedaron redactados los borradores de INGESTA, PANEL, PRODUCTIVIDAD v0.4
+(R09 por hoja) y MOVIMIENTOS v0.4 (`LT22` como control y consulta web). Fueron
+aprobados por Daniel el 10-dic-2026. El orden visible propuesto es I01, I02,
+I03a, I03b, M06 y V01; P16–P17 van después. P15.3 queda cancelada.
+
+El calendario siguiente se conserva como referencia histórica; la fecha del 18
+ya no es una demostración.
+
 ## Calendario original hasta la entrega
 
 La meta es el **viernes 18 de diciembre de 2026**. El plan reserva **54 horas en nueve jornadas de seis horas**, incluida la entrega. El 8 y el 9 son feriados nacionales en Perú y se dejan fuera del cálculo. Si decides trabajarlos, aportan hasta 12 horas de margen. [Calendario oficial de feriados](https://www.gob.pe/feriados)
