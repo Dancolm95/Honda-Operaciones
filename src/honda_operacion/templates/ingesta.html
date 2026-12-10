@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block titulo %}Cargar un libro de seguimiento{% endblock %}
+{% block clase_contenido %}contenido-carga{% endblock %}
+{% block contenido %}
+  <nav><a href="{% url 'inicio' %}">Volver a Mi acceso</a></nav>
+  {% if carga %}
+    <h1>{% if ver_ingesta %}Vista previa del libro{% else %}Resultado de la carga{% endif %}</h1>
+    <p><strong>{{ carga.nombre_recibido }}</strong> · Corte {{ carga.corte|date:"d/m/Y" }}</p>
+    {% if carga.repetida %}
+      <p>Repetición registrada. Se reutilizó el archivo existente.</p>
+    {% else %}
+      <p>Libro archivado.</p>
+    {% endif %}
+    {% if ver_ingesta %}
+      <div class="tabla tabla-resultado"><table>
+        <caption>Hojas del libro</caption>
+        <thead><tr><th scope="col">Hoja</th><th scope="col">Estado</th><th scope="col">Filas</th><th scope="col">Columnas</th></tr></thead>
+        <tbody>
+          {% for hoja in hojas %}
+            <tr>
+              <th scope="row">{{ hoja.nombre }}</th>
+              <td>{{ hoja.get_estado_display }}</td>
+              <td>{{ hoja.filas }}</td>
+              <td>{{ hoja.columnas }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+      <h2>Incidencias</h2>
+      {% if incidencias %}
+        <ul>{% for incidencia in incidencias %}<li>{{ incidencia }}</li>{% endfor %}</ul>
+      {% else %}
+        <p>Sin incidencias.</p>
+      {% endif %}
+    {% endif %}
+    <p class="acciones-resultado"><a class="accion" href="{% url 'cargar_ingesta' %}">Cargar otro libro</a></p>
+  {% else %}
+    <h1>Cargar un libro de seguimiento</h1>
+    <p>Selecciona la copia del libro correspondiente al corte. El archivo XLSX admite hasta 20 MiB.</p>
+    {% if form.errors %}
+      <div class="aviso" role="alert">
+        <strong>No se guardó la carga.</strong>
+        <p>Revisa los errores y vuelve a seleccionar el archivo.</p>
+      </div>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ form.fecha.as_field_group }}
+      {{ form.archivo.as_field_group }}
+      <button type="submit">Validar y archivar</button>
+    </form>
+  {% endif %}
+{% endblock %}

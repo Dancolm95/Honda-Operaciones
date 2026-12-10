@@ -52,12 +52,15 @@ class AccesoTests(TestCase):
         }), ingresar)
         self.assertRedirects(cliente.get(inicio), ingresar + "?next=/")
 
-    def test_sin_rol_no_accede_aunque_sea_superusuario(self):
+    def test_sin_rol_no_accede_a_productividad_aunque_sea_superusuario(self):
         self.otro.is_superuser = True
         self.otro.save()
         self.client.force_login(self.otro)
         respuesta = self.client.get(reverse("inicio"))
-        self.assertContains(respuesta, "Acceso restringido", status_code=403)
+        self.assertContains(respuesta, reverse("cargar_ingesta"))
+        self.assertNotContains(respuesta, reverse("consultar"))
+        self.assertNotContains(respuesta, "Cargar un cierre")
+        self.assertEqual(self.client.get(reverse("consultar")).status_code, 403)
         for usuario in [self.otro, AnonymousUser()]:
             for permiso in ["importar_cierre", "activar_reporte"]:
                 with self.assertRaises(PermissionDenied):

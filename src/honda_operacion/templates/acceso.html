@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% block contenido %}
 
-    {% if permisos %}
+    {% if permisos or puede_archivar %}
       <h1>Mi acceso</h1>
-      <div class="identidad"><strong>{{ usuario }}</strong><span class="etiqueta rol">Administrador</span></div>
+      <div class="identidad">
+        <strong>{{ usuario }}</strong>{% if permisos %}<span class="etiqueta rol">Administrador</span>{% endif %}
+      </div>
       <h2>Permisos</h2>
       <ul class="permisos">
         {% if 'importar_cierre' in permisos %}
@@ -11,21 +13,27 @@
           <li>Importar cierres</li>
         {% endif %}
         {% if 'activar_reporte' in permisos %}<li>Activar versiones de reportes</li>{% endif %}
+        {% if puede_archivar %}<li>Archivar libros de seguimiento</li>{% endif %}
       </ul>
       <div class="accesos">
         {% if 'importar_cierre' in permisos %}
           <a class="tarjeta-acceso tarjeta-acceso-principal" href="{% url 'cargar' %}">Cargar un cierre</a>
         {% endif %}
-        <a class="tarjeta-acceso tarjeta-acceso-principal" href="{% url 'consultar' %}">
-          Consultar cierres
-          {% if 'activar_reporte' in permisos %}
-            <p><small>En el historial de cada centro puedes revisar y activar versiones.</small></p>
-          {% endif %}
-        </a>
+        {% if permisos %}
+          <a class="tarjeta-acceso tarjeta-acceso-principal" href="{% url 'consultar' %}">
+            Consultar cierres
+            {% if 'activar_reporte' in permisos %}
+              <p><small>En el historial de cada centro puedes revisar y activar versiones.</small></p>
+            {% endif %}
+          </a>
+        {% endif %}
+        {% if puede_archivar %}
+          <a class="tarjeta-acceso tarjeta-acceso-principal" href="{% url 'cargar_ingesta' %}">Cargar un libro de seguimiento</a>
+        {% endif %}
       </div>
     {% else %}
       <h1>Acceso restringido</h1>
-      <p>Tu cuenta no tiene acceso a productividad.</p>
+      <p>Tu cuenta no tiene acceso a las funciones disponibles.</p>
     {% endif %}
     <form class="salida" method="post" action="{% url 'salir' %}">
       {% csrf_token %}

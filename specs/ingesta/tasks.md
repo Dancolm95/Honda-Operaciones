@@ -2,8 +2,8 @@
 
 **Spec:** [`spec.md`](spec.md), versión 0.1, aprobada el 10 de diciembre de
 2026; el enfoque técnico está en [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
-**Estado:** I01 e I02 verificadas y mergeadas; I03a, I03a.1, I03b e I04
-pendientes. La spec está aprobada.
+**Estado:** I01 e I02 verificadas y mergeadas. I03a implementada, pendiente de
+revisión. I03a.1, I03b e I04 pendientes. La spec está aprobada.
 La carga es manual por corte; no hay vigilancia de carpetas.
 
 ## Resumen
@@ -12,7 +12,7 @@ La carga es manual por corte; no hay vigilancia de carpetas.
 | --- | --- | --- | --- | --- |
 | I01 | Archivar el libro del corte | — | 02-12 y 03-12 archivados por SHA-256; dos cargas del mismo archivo dejan un origen y dos eventos; bytes y hash recuperables. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commit `e9e334b`. |
 | I02 | Registrar hojas y contratos | I01 | El 03-12 registra 10 hojas con fila de encabezado, rango, huella y estado; hoja desconocida o encabezado distinto se reporta sin bloquear las demás. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commit `8eb6ca8`. |
-| I03a | Carga y vista previa del libro | I02 | Subir el libro desde la web y ver las 10 hojas con estado, conteos e incidencias; un archivo inválido no guarda. | [ ] Pendiente. |
+| I03a | Carga y vista previa del libro | I02 | Subir el libro desde la web y ver las 10 hojas con estado, conteos e incidencias; un archivo inválido no guarda. | [x] Implementada el 10-dic-2026 y probada en base temporal. Pendiente de revisión. |
 | I03a.1 | Preparar el piloto | I03a | `0007` aplicada y 02-12/03-12 cargados por la web; 2 orígenes, 5 eventos, 20 hojas y 20 vigencias; datos previos intactos. | [ ] Pendiente. |
 | I03b | Consulta del libro | I03a, I03a.1 | Elegir corte y hoja, filtrar, buscar y abrir filas en crudo; 403 sin permiso; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y tableros como `por_confirmar`; sin totales. | [ ] Pendiente. |
 | I04 | Versionado y correcciones por hoja | I02 | Repetir el mismo archivo no duplica; una hoja cambiada crea versión nueva y la anterior sigue consultable. | [ ] Pendiente. |
@@ -208,7 +208,7 @@ La carga es manual por corte; no hay vigilancia de carpetas.
 
 ### I03a — Carga y vista previa del libro
 
-- [ ] Pendiente
+- [x] Implementada el 10-dic-2026. Pendiente de revisión por OpenCode.
 - **Fuente:** `spec.md` R02, R04 y R07; permisos `archivar_libro` y
   `ver_ingesta`.
 - **Alcance:** formulario web para elegir la fecha del corte y subir el libro;
@@ -222,7 +222,41 @@ La carga es manual por corte; no hay vigilancia de carpetas.
   03-12 muestra las 10 hojas con su estado; un archivo inválido o un encabezado
   distinto muestra el error y no guarda; una repetición se reporta. La prueba se
   hace en base temporal.
-- **Evidencia:** pendiente.
+- **Evidencia (10-dic-2026):**
+  - Rama `task/ingesta-I03a` creada desde `main` limpio (`0c358f2`). El formulario
+    multipart de `/ingesta/cargar/` exige fecha explícita y permiso
+    `archivar_libro`. «Mi acceso» muestra el enlace con ese permiso. El recibo
+    de carga se abre tras la redirección. La vista previa de estados, conteos e
+    incidencias exige además `ver_ingesta`.
+  - La web reutiliza `archivar_libro` y `registrar_hojas` en una transacción.
+    La extensión, el formato y los límites de 20/100 MiB se validan con el
+    servicio existente. Una hoja ilegible o un encabezado inválido revierte
+    el archivo, el evento, las hojas y las vigencias de esa carga web. Las
+    hojas faltantes o desconocidas aparecen como incidencias según I02.
+    El comando de I02 conserva su tratamiento de errores por hoja.
+  - Reutilización revisada. Para un XLSX como el del 03-12,
+    `conversion_csv.py::convertir_excel_a_csv` del ETL anterior leería la
+    primera hoja y emitiría un CSV, según la inspección del código. El
+    formulario aplica la diferencia aprobada en `spec.md` §7.4 y conserva el
+    libro completo con sus bytes y catálogo. No hay una vista web equivalente
+    en el ETL anterior.
+  - `.venv/bin/python src/manage.py test honda_operacion.test_ingesta honda_operacion.test_acceso`:
+    **41 pruebas OK**, con 9 pruebas web nuevas en SQLite temporal. El
+    cliente HTTP subió el 03-12 y obtuvo 200 tras redirección, con diez hojas
+    (3 habilitadas, 7 por confirmar), conteos y cero incidencias. La segunda
+    carga dejó 1 origen, 2 eventos, 10 hojas y 10 vigencias. Se verificaron
+    el enlace, los permisos separados, los 403, CSRF, la fecha explícita,
+    archivos inválidos, ambos límites y el rollback con error de hoja y celda.
+  - `.venv/bin/python src/manage.py test honda_operacion`: **71 pruebas OK**.
+    `manage.py check` en configuración normal y de ensayo, y
+    `manage.py makemigrations --check --dry-run`: sin incidencias ni cambios
+    de migración. `git diff --check`: OK.
+  - `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`:
+    OK, con 392/1.866/1.773 filas y 33/69/69 columnas.
+  - **Límite de evidencia:** pruebas en base temporal. Se verificó en solo
+    lectura que el piloto conserva 2 orígenes, 3 eventos y `0007` pendiente.
+    La huella SHA-256 antes y después fue
+    `574d5e6205e0e3dd11b2d00b153fe60519da704531814b65cf7a74c955139221`.
 - **Bloqueo:** ninguno.
 
 #### I03a.1 — Preparar el piloto

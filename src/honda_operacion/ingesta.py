@@ -10,6 +10,7 @@ from zipfile import BadZipFile, ZipFile
 import xml.etree.ElementTree as ET
 import zlib
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from .models import ArchivoOrigen, CargaOrigen, ContratoHoja, EstadoHoja, HojaOrigen, HojaVigente
@@ -73,7 +74,7 @@ def validar_xlsx(contenido):
         raise ValueError("No se pudo abrir el archivo como XLSX legible.") from error
 
 
-def archivar_libro(ruta, corte):
+def archivar_libro(ruta, corte, *, contenido=None):
     if not isinstance(corte, date) or isinstance(corte, datetime):
         raise ValueError("Indica la fecha del corte explícita (AAAA-MM-DD).")
     ruta = Path(ruta)
@@ -81,8 +82,9 @@ def archivar_libro(ruta, corte):
         raise ValueError("El archivo debe tener extensión .xlsx.")
     if len(ruta.name) > 255:
         raise ValueError("El nombre del archivo supera 255 caracteres.")
-    with ruta.open("rb") as origen:
-        contenido = origen.read(MAX_ARCHIVO + 1)
+    if contenido is None:
+        with ruta.open("rb") as origen:
+            contenido = origen.read(MAX_ARCHIVO + 1)
     validar_xlsx(contenido)
     with transaction.atomic():
         archivo, nuevo = ArchivoOrigen.objects.get_or_create(
@@ -147,12 +149,13 @@ def metadatos_hoja(filas, contrato):
 
 
 @transaction.atomic
-def registrar_hojas(carga):
+def registrar_hojas(carga, *, rechazar_invalidas=False):
     archivo = carga.archivo
     contenido = bytes(archivo.contenido)
     nombres = nombres_hojas(contenido)
     contratos = {contrato.nombre: contrato for contrato in ContratoHoja.objects.all()}
     resultado = {"hojas": [], "incidencias": []}
+    errores_hojas = []
     for nombre in sorted(contratos.keys() - set(nombres)):
         resultado["incidencias"].append(f"{nombre}: hoja faltante.")
     for nombre in nombres:
@@ -160,10 +163,11 @@ def registrar_hojas(carga):
         try:
             filas = leer_hoja(archivo.nombre, nombre, contenido=contenido)
         except ValueError as error:
-            resultado["incidencias"].append(f"{nombre}: {error}")
-            continue
-        errores = validar_encabezados(nombre, filas, contrato) if contrato else []
+            errores = [f"{nombre}: {error}"]
+        else:
+            errores = validar_encabezados(nombre, filas, contrato) if contrato else []
         if errores:
+            errores_hojas.extend(errores)
             resultado["incidencias"].extend(errores)
             continue
         if contrato is None:
@@ -181,4 +185,6 @@ def registrar_hojas(carga):
                 "se conserva la selección anterior (correcciones pendientes de I04)."
             )
         resultado["hojas"].append(hoja)
+    if rechazar_invalidas and errores_hojas:
+        raise ValidationError(errores_hojas)
     return resultado

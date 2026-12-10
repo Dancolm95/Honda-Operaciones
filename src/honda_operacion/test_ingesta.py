@@ -13,9 +13,11 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.core.management import call_command, CommandError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection, IntegrityError, transaction
 from django.db.migrations.executor import MigrationExecutor
-from django.test import TestCase, TransactionTestCase
+from django.test import Client, TestCase, TransactionTestCase, override_settings
+from django.urls import reverse
 from django.utils import timezone
 
 from .acceso import OPERADOR, ROL, permisos_productividad
@@ -440,6 +442,142 @@ class CatalogoHojasTests(TestCase):
         self.assertFalse(CargaOrigen.objects.exists())
         self.assertFalse(HojaOrigen.objects.exists())
         self.assertFalse(HojaVigente.objects.exists())
+
+
+class CargaWebLibroTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        usuarios = get_user_model().objects
+        cls.operador = usuarios.create_user("operador-ingesta")
+        cls.archivador = usuarios.create_user("solo-archivo")
+        cls.lector = usuarios.create_user("solo-consulta")
+        cls.otro = usuarios.create_user("sin-permisos")
+        permisos = Permission.objects.filter(content_type__app_label="honda_operacion")
+        archivar = permisos.get(codename="archivar_libro")
+        ver = permisos.get(codename="ver_ingesta")
+        cls.operador.user_permissions.add(archivar, ver)
+        cls.archivador.user_permissions.add(archivar)
+        cls.lector.user_permissions.add(ver)
+
+    def setUp(self):
+        self.url = reverse("cargar_ingesta")
+        self.client.force_login(self.operador)
+
+    def subir(self, contenido, fecha="2026-12-03", nombre="copia.xlsx"):
+        return self.client.post(self.url, {
+            "fecha": fecha, "archivo": SimpleUploadedFile(nombre, contenido),
+        }, follow=True)
+
+    def verificar_registros(self, archivos=0, cargas=0, hojas=0, vigencias=0):
+        self.assertEqual(ArchivoOrigen.objects.count(), archivos)
+        self.assertEqual(CargaOrigen.objects.count(), cargas)
+        self.assertEqual(HojaOrigen.objects.count(), hojas)
+        self.assertEqual(HojaVigente.objects.count(), vigencias)
+
+    def test_enlace_formulario_y_403_sin_permiso_de_archivo(self):
+        inicio = self.client.get(reverse("inicio"))
+        self.assertContains(inicio, f'href="{self.url}"')
+        self.assertNotContains(inicio, "Consultar cierres")
+        formulario = self.client.get(self.url)
+        self.assertContains(formulario, 'enctype="multipart/form-data"')
+        self.assertContains(formulario, 'type="date"')
+        self.assertContains(formulario, 'type="file"')
+        for usuario in (self.otro, self.lector):
+            with self.subTest(usuario=usuario.username):
+                self.client.force_login(usuario)
+                self.assertNotContains(self.client.get(reverse("inicio")), self.url, status_code=403)
+                self.assertEqual(self.client.get(self.url).status_code, 403)
+                self.assertEqual(self.subir(LIBRO_03.read_bytes()).status_code, 403)
+        self.client.logout()
+        self.assertRedirects(self.client.get(self.url), f'{reverse("ingresar")}?next={self.url}')
+        self.verificar_registros()
+
+    def test_post_requiere_csrf(self):
+        self.client = Client(enforce_csrf_checks=True)
+        self.client.force_login(self.operador)
+        self.assertEqual(self.subir(LIBRO_03.read_bytes()).status_code, 403)
+        self.verificar_registros()
+
+    @override_settings(FILE_UPLOAD_MAX_MEMORY_SIZE=1)
+    def test_libro_real_del_03_12_muestra_diez_hojas_y_repeticion(self):
+        contenido = LIBRO_03.read_bytes()
+        primera = self.subir(contenido, nombre=LIBRO_03.name)
+        self.assertRedirects(primera, self.url)
+        self.assertContains(primera, "Vista previa del libro")
+        self.assertContains(primera, "03/12/2026")
+        self.assertContains(primera, "Sin incidencias.")
+        self.assertContains(primera, '<th scope="row">', count=10)
+        self.assertContains(primera, "<td>Habilitada</td>", count=3)
+        self.assertContains(primera, "<td>Por confirmar</td>", count=7)
+        for nombre in ("Base", "ZLP_70", "LT22", "ZLP_99", "LRF1", "ZLP_75", "ZLP_55", "Local", "Hub", "Recepcion"):
+            self.assertContains(primera, f'<th scope="row">{nombre}</th>')
+        self.assertContains(
+            primera, '<tr><th scope="row">LT22</th><td>Habilitada</td><td>1774</td><td>69</td></tr>',
+            html=True,
+        )
+        self.verificar_registros(archivos=1, cargas=1, hojas=10, vigencias=10)
+        self.assertEqual(bytes(ArchivoOrigen.objects.get().contenido), contenido)
+
+        self.client.get(self.url)
+        self.verificar_registros(archivos=1, cargas=1, hojas=10, vigencias=10)
+        repeticion = self.subir(contenido, nombre="renombrado.xlsx")
+        self.assertContains(repeticion, "Repetición registrada.")
+        self.assertContains(repeticion, "renombrado.xlsx")
+        self.assertContains(repeticion, '<th scope="row">', count=10)
+        self.verificar_registros(archivos=1, cargas=2, hojas=10, vigencias=10)
+        self.assertTrue(CargaOrigen.objects.first().repetida)
+
+    def test_permiso_de_archivo_permite_cargar_y_ver_su_recibo(self):
+        self.client.force_login(self.archivador)
+        self.assertContains(self.client.get(reverse("inicio")), self.url)
+        respuesta = self.subir(LIBRO_03.read_bytes(), fecha="2026-11-30", nombre=LIBRO_03.name)
+        self.assertContains(respuesta, "Libro archivado.")
+        self.assertContains(respuesta, "30/11/2026")
+        self.assertNotContains(respuesta, "Hojas del libro")
+        self.assertNotContains(respuesta, "Incidencias")
+        self.assertEqual(CargaOrigen.objects.get().corte, date(2026, 11, 30))
+        self.verificar_registros(archivos=1, cargas=1, hojas=10, vigencias=10)
+
+    def test_fecha_obligatoria_y_valida(self):
+        for fecha in ("", "2026-02-30"):
+            with self.subTest(fecha=fecha):
+                respuesta = self.subir(LIBRO_03.read_bytes(), fecha=fecha, nombre=LIBRO_03.name)
+                self.assertContains(respuesta, "No se guardó la carga.")
+                self.assertTrue(respuesta.context["form"]["fecha"].errors)
+        self.verificar_registros()
+
+    def test_rechaza_archivo_invalido_o_fuera_de_limites(self):
+        for nombre, error in (("copia.xlsx", "XLSX legible"), ("copia.csv", "extensión .xlsx")):
+            with self.subTest(nombre=nombre):
+                respuesta = self.subir(b"no es XLSX", nombre=nombre)
+                self.assertContains(respuesta, "No se guardó la carga.")
+                self.assertContains(respuesta, error)
+        with patch("honda_operacion.ingesta.MAX_ARCHIVO", 32):
+            self.assertContains(self.subir(b"x" * 33), "supera 20 MiB")
+        with patch("honda_operacion.ingesta.MAX_DESCOMPRIMIDO", 1):
+            self.assertContains(self.subir(LIBRO_03.read_bytes()), "supera 100 MiB descomprimido")
+        self.verificar_registros()
+
+    def test_encabezado_distinto_revierte_toda_la_carga(self):
+        contenido = editar_hojas({"ZLP_55": lambda xml: poner_celda(xml, "A2", "Otro")})
+        respuesta = self.subir(contenido)
+        self.assertContains(respuesta, "No se guardó la carga.")
+        self.assertContains(respuesta, "ZLP_55!A2: encabezado distinto")
+        self.verificar_registros()
+
+    def test_celda_ilegible_revierte_toda_la_carga(self):
+        contenido = editar_hojas({"Base": lambda xml: poner_celda(xml, "A2", "999999999", "s")})
+        respuesta = self.subir(contenido)
+        self.assertContains(respuesta, "No se guardó la carga.")
+        self.assertContains(respuesta, "Base!A2: texto inválido")
+        self.verificar_registros()
+
+    def test_hoja_faltante_y_desconocida_aparecen_como_incidencias(self):
+        respuesta = self.subir(editar_hojas(renombrar={"ZLP_99": "Nueva"}))
+        self.assertContains(respuesta, "ZLP_99: hoja faltante.")
+        self.assertContains(respuesta, "Nueva: hoja desconocida")
+        self.assertContains(respuesta, '<th scope="row">Nueva</th>')
+        self.verificar_registros(archivos=1, cargas=1, hojas=10, vigencias=10)
 
 
 class PermisosIngestaTests(TestCase):
