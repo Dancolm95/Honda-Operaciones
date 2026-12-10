@@ -32,10 +32,11 @@ comprobado.
 - El 10-dic-2026 se redactaron y aprobaron los borradores de INGESTA y PANEL,
   y el cambio de PRODUCTIVIDAD/MOVIMIENTOS. Orden visible: I01, I02, I03a,
   I03b, M06, V01; después P16–P17, I04 y los módulos de Pendientes/Packing.
-- I01 quedó verificada, aprobada y mergeada a `main` el 10-dic-2026
-  (commit `e9e334b`): archivo por SHA-256, dos orígenes y tres eventos en el
-  piloto, 12 pruebas propias y 47 en la suite. La base piloto tiene respaldo
-  previo y las cinco tablas anteriores son idénticas.
+- I01 e I02 quedaron verificadas, aprobadas y mergeadas a `main` el
+  10-dic-2026 (commits `e9e334b` y `8eb6ca8`): archivo por SHA-256, 2 orígenes
+  y 3 eventos; 10 hojas y 10 vigencias en base temporal; 27 pruebas de ingesta
+  y 62 en la suite. El piloto sigue sin `0007`; la migración y la carga de los
+  dos cortes se harán en I03a.1.
 - Adaptadores: OpenCode en `.opencode/agents` (`planner`, `reviewer`) y
   `.opencode/commands` (`sdd-spec`, `sdd-review`, `sdd-status`); Codex en
   `.codex/agents/implementer.toml`, `.agents/skills/sdd-implement` y
@@ -49,12 +50,13 @@ comprobado.
 
 ## Próximo paso
 
-Implementar I02 — Registrar hojas y contratos, con las decisiones ya anotadas
-en `tasks.md` (hoja desconocida `por_confirmar`, encabezado distinto sin
-guardar, contratos mínimos, base temporal y una hoja vigente por corte). I01
-está verificada y mergeada. Después vienen I03a, I03b, M06 y V01. P15.2 sigue
-pendiente solo de registro; P15.3 está cancelada. M03b y M04 siguen bloqueadas;
-no se implementan hasta que lleguen los datos o las reglas externas.
+Implementar I03a — Carga y vista previa del libro. I02 está verificada y
+mergeada. I03a incluye el formulario web y la vista previa de las 10 hojas.
+Después, I03a.1 prepara el piloto: respaldo, `migrate honda_operacion 0007` y
+carga por la web de los cortes 02-12 y 03-12 (2 orígenes, 5 eventos, 20 hojas y
+20 vigencias). Luego vienen I03b, M06 y V01. P15.2 sigue pendiente solo de
+registro; P15.3 está cancelada. M03b y M04 siguen bloqueadas; no se implementan
+hasta que lleguen los datos o las reglas externas.
 
 ## Bloqueos conocidos
 

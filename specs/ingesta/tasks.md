@@ -2,9 +2,8 @@
 
 **Spec:** [`spec.md`](spec.md), versión 0.1, aprobada el 10 de diciembre de
 2026; el enfoque técnico está en [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
-**Estado:** I01 verificada y mergeada; I02 implementada, pendiente de revisión;
-I03a, I03b e I04 pendientes.
-La spec está aprobada.
+**Estado:** I01 e I02 verificadas y mergeadas; I03a, I03a.1, I03b e I04
+pendientes. La spec está aprobada.
 La carga es manual por corte; no hay vigilancia de carpetas.
 
 ## Resumen
@@ -12,9 +11,10 @@ La carga es manual por corte; no hay vigilancia de carpetas.
 | ID | Resultado | Depende de | Hecho cuando | Estado / evidencia |
 | --- | --- | --- | --- | --- |
 | I01 | Archivar el libro del corte | — | 02-12 y 03-12 archivados por SHA-256; dos cargas del mismo archivo dejan un origen y dos eventos; bytes y hash recuperables. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commit `e9e334b`. |
-| I02 | Registrar hojas y contratos | I01 | El 03-12 registra 10 hojas con fila de encabezado, rango, huella y estado; hoja desconocida o encabezado distinto se reporta sin bloquear las demás. | [x] Implementada el 10-dic-2026 en base temporal; evidencia abajo. Pendiente de revisión. |
-| I03a | Carga y vista previa del libro | I02 | Subir el libro del 03-12 desde la web, ver las 10 hojas detectadas con estado y corregir errores de archivo o encabezado sin guardar. | [ ] Pendiente. |
-| I03b | Consulta del libro | I03a | Elegir corte y hoja, filtrar, buscar y abrir filas en crudo; 403 sin permiso; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y tableros como `por_confirmar`; sin totales. | [ ] Pendiente. |
+| I02 | Registrar hojas y contratos | I01 | El 03-12 registra 10 hojas con fila de encabezado, rango, huella y estado; hoja desconocida o encabezado distinto se reporta sin bloquear las demás. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commit `8eb6ca8`. |
+| I03a | Carga y vista previa del libro | I02 | Subir el libro desde la web y ver las 10 hojas con estado, conteos e incidencias; un archivo inválido no guarda. | [ ] Pendiente. |
+| I03a.1 | Preparar el piloto | I03a | `0007` aplicada y 02-12/03-12 cargados por la web; 2 orígenes, 5 eventos, 20 hojas y 20 vigencias; datos previos intactos. | [ ] Pendiente. |
+| I03b | Consulta del libro | I03a, I03a.1 | Elegir corte y hoja, filtrar, buscar y abrir filas en crudo; 403 sin permiso; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y tableros como `por_confirmar`; sin totales. | [ ] Pendiente. |
 | I04 | Versionado y correcciones por hoja | I02 | Repetir el mismo archivo no duplica; una hoja cambiada crea versión nueva y la anterior sigue consultable. | [ ] Pendiente. |
 
 ## Tareas abiertas
@@ -97,7 +97,8 @@ La carga es manual por corte; no hay vigilancia de carpetas.
 
 ### I02 — Registrar hojas y contratos
 
-- [x] Implementada el 10-dic-2026; pendiente de revisión de OpenCode.
+- [x] Implementada el 10-dic-2026; revisada por OpenCode y mergeada a `main`
+  el 10-dic-2026 (commit `8eb6ca8`).
 - **Fuente:** `spec.md` R03–R05 y R11; catálogo del 10-dic-2026.
 - **Alcance:** `HojaOrigen`, `ContratoHoja` y `HojaVigente`; semilla de los 10
   contratos con fila de encabezado, encabezados requeridos, módulo y estado;
@@ -201,22 +202,43 @@ La carga es manual por corte; no hay vigilancia de carpetas.
   - No se implementa I03 ni se consumen hojas desde módulos. La selección
     vigente inicial se conserva ante otro archivo del mismo corte; la corrección
     se reporta y queda para I04. No se editan `spec.md` ni `memory.md`.
+- **Revisión:** APROBADO. 27 pruebas de ingesta, 62 de la suite, catálogo
+  03-12 de 10 hojas, piloto intacto y `0007` pendiente.
 - **Bloqueo:** ninguno.
 
 ### I03a — Carga y vista previa del libro
 
 - [ ] Pendiente
-- **Fuente:** `spec.md` R02, R04 y R07; permiso `archivar_libro` y `ver_ingesta`.
+- **Fuente:** `spec.md` R02, R04 y R07; permisos `archivar_libro` y
+  `ver_ingesta`.
 - **Alcance:** formulario web para elegir la fecha del corte y subir el libro;
-  validación de tamaño y XLSX; archivo del libro y registro de hojas; vista
-  previa de las 10 hojas con estado y errores. Reutiliza el servicio de I01/I02.
-- **No incluye:** navegación de filas, filtros, versionado ni módulos.
+  validación de tamaño y XLSX; `archivar_libro` + `registrar_hojas` en una
+  transacción; vista previa de las 10 hojas con estado, conteos e incidencias;
+  enlace desde «Mi acceso».
+- **No incluye:** navegación de filas, filtros, versionado, módulos ni la carga
+  del piloto (I03a.1).
 - **Depende de:** I02.
-- **Hecho cuando:** se sube el 03-12 desde la web y se ven las 10 hojas con su
-  estado; un archivo inválido o un encabezado distinto muestra el error y no
-  guarda.
+- **Hecho cuando:** con permiso, la web responde 200 y sin permiso 403; subir el
+  03-12 muestra las 10 hojas con su estado; un archivo inválido o un encabezado
+  distinto muestra el error y no guarda; una repetición se reporta. La prueba se
+  hace en base temporal.
 - **Evidencia:** pendiente.
 - **Bloqueo:** ninguno.
+
+#### I03a.1 — Preparar el piloto
+
+- [ ] Pendiente, después de revisar I03a
+- **Fuente:** autorización de Daniel del 10-dic-2026; `spec.md` R02 y R07.
+- **Alcance:** respaldo SQLite, `migrate honda_operacion 0007` y carga por la
+  web de `Seguimiento 02-12-2026.xlsx` y `Seguimiento 03-12-2026.xlsx` con sus
+  fechas. No usa el comando para la carga final.
+- **No incluye:** módulos, hojas nuevas ni correcciones de I04.
+- **Depende de:** I03a.
+- **Hecho cuando:** el piloto tiene `0007`, 2 orígenes, 5 eventos, 20 hojas y
+  20 vigencias; 2.872/2.834 filas; los datos previos siguen intactos; la vista
+  previa web muestra las 10 hojas por corte.
+- **Evidencia:** pendiente.
+- **Bloqueo:** ninguno; requiere respaldo previo.
 
 ### I03b — Consulta del libro
 
