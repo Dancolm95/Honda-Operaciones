@@ -347,6 +347,13 @@ La carga es manual por corte; no hay vigilancia de carpetas.
     la apertura de las huellas y pasaron las 77 pruebas de
     `.venv/bin/python src/manage.py test honda_operacion`. La huella del
     piloto fue la misma antes y después del ajuste.
+  - Tras revisar la captura de LRF1, la consulta muestra cada encabezado
+    una sola vez y sin rótulos de letras de Excel. Excluye de la búsqueda y
+    la paginación la fila de encabezado registrada para cada hoja. En Chrome,
+    con el libro del 03-12 en SQLite en memoria, LRF1 y LT22 empezaron en
+    la fila 2. ZLP_75 conservó la fila 1 y continuó en la 3, con la
+    numeración original. Pasaron las **78 pruebas** de
+    `.venv/bin/python src/manage.py test honda_operacion`.
 - **Bloqueo:** ninguno técnico; D06 decide quién recibe el permiso.
 
 ### I04 — Versionado y correcciones por hoja

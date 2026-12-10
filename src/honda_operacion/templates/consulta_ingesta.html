@@ -65,14 +65,9 @@
           <caption>Filas en crudo</caption>
           <thead><tr>
             <th scope="col">Fila</th>
-            {% for columna, encabezado in columnas %}
-              <th scope="col">
-                {% if encabezado %}
-                  <span class="original">{{ encabezado }}</span>
-                  <small class="columna-excel">Columna {{ columna }}</small>
-                {% else %}
-                  Columna {{ columna }}
-                {% endif %}
+            {% for encabezado in encabezados %}
+              <th scope="col"{% if not encabezado %} aria-label="Sin encabezado"{% endif %}>
+                <span class="original">{{ encabezado }}</span>
               </th>
             {% endfor %}
           </tr></thead>
@@ -83,7 +78,7 @@
                 {% for valor in valores %}<td class="original">{{ valor }}</td>{% endfor %}
               </tr>
             {% empty %}
-              <tr><td colspan="{{ columnas|length|add:1 }}">{% if consulta %}No se encontraron filas con esa búsqueda.{% else %}La hoja está vacía.{% endif %}</td></tr>
+              <tr><td colspan="{{ encabezados|length|add:1 }}">{% if consulta %}No se encontraron filas con esa búsqueda.{% else %}No hay filas de datos.{% endif %}</td></tr>
             {% endfor %}
           </tbody>
         </table>

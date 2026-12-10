@@ -21,12 +21,13 @@ def filas_en_crudo(hoja, consulta, numero_pagina):
     termino = consulta.casefold()
     coincidencias = [
         numero for numero, celdas in sorted(filas.items())
-        if not termino or any(termino in valor.casefold() for valor in celdas.values())
+        if numero != hoja.fila_encabezado
+        and (not termino or any(termino in valor.casefold() for valor in celdas.values()))
     ]
     pagina = Paginator(coincidencias, 50).get_page(numero_pagina)
     return {
         "pagina": pagina,
-        "columnas": [(columna, hoja.encabezados.get(columna, "")) for columna in columnas],
+        "encabezados": [hoja.encabezados.get(columna, "") for columna in columnas],
         "filas": [(numero, [filas[numero].get(columna, "") for columna in columnas])
                   for numero in pagina],
     }

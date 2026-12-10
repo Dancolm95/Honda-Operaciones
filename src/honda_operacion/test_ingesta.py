@@ -650,8 +650,21 @@ class ConsultaWebLibroTests(TestCase):
         self.assertContains(detalle, "Encabezado en fila 2")
         self.assertContains(detalle, "101 filas · 30 columnas")
         self.assertContains(detalle, carga_03.archivo.sha256)
-        self.assertIn(("A", detalle.context["hoja"].encabezados["A"]), detalle.context["columnas"])
-        self.assertEqual(detalle.context["filas"][1][0], 2)
+        self.assertIn(detalle.context["hoja"].encabezados["A"], detalle.context["encabezados"])
+        self.assertEqual([numero for numero, _ in detalle.context["filas"][:2]], [1, 3])
+
+    def test_lrf1_muestra_encabezados_una_vez_y_busca_solo_en_datos(self):
+        self.guardar()
+        filtro = {"corte": "2026-12-03", "hoja": "LRF1"}
+        respuesta = self.client.get(self.url, filtro)
+        self.assertContains(respuesta, "Número de orden de transporte", count=1)
+        self.assertContains(respuesta, ">Cola</span>", count=1)
+        self.assertNotContains(respuesta, "Columna A")
+        self.assertNotContains(respuesta, "Columna B")
+        self.assertNotContains(respuesta, '<th scope="row">1</th>', html=True)
+        self.assertEqual(respuesta.context["filas"][0][0], 2)
+        buscada = self.client.get(self.url, {**filtro, "q": "Número de orden de transporte"})
+        self.assertContains(buscada, "No se encontraron filas con esa búsqueda.")
 
     def test_pagina_las_filas_reales_sin_renumerar_posiciones(self):
         self.guardar()
@@ -663,16 +676,16 @@ class ConsultaWebLibroTests(TestCase):
         self.assertContains(primera, "<summary>Huellas del archivo y la hoja</summary>", html=True)
         self.assertContains(
             primera,
-            '<th scope="col"><span class="original">Número de orden de transporte</span>'
-            '<small class="columna-excel">Columna A</small></th>',
+            '<th scope="col"><span class="original">Número de orden de transporte</span></th>',
             html=True,
         )
+        self.assertNotContains(primera, "Columna A")
         self.assertContains(primera, 'href="?corte=2026-12-03&amp;hoja=LT22&amp;pagina=2"')
         self.assertEqual(len(primera.context["filas"]), 50)
-        self.assertEqual(primera.context["filas"][0][0], 1)
+        self.assertEqual(primera.context["filas"][0][0], 2)
         segunda = self.client.get(self.url, {**filtro, "pagina": 2})
         self.assertContains(segunda, "Página 2 de 36")
-        self.assertEqual(segunda.context["filas"][0][0], 51)
+        self.assertEqual(segunda.context["filas"][0][0], 52)
         ultima = self.client.get(self.url, {**filtro, "pagina": 36})
         self.assertContains(ultima, "Página 36 de 36")
         self.assertNotContains(ultima, ">Siguiente</a>")
@@ -735,6 +748,9 @@ class ConsultaWebLibroTests(TestCase):
         detalle = self.client.get(self.url, {"corte": CORTE.isoformat(), "hoja": "Nueva & Local"})
         self.assertContains(detalle, "Sin fila de encabezado registrada")
         self.assertContains(detalle, "Por confirmar")
+        self.assertNotContains(detalle, "Columna A")
+        self.assertContains(detalle, 'aria-label="Sin encabezado"')
+        self.assertEqual(detalle.context["filas"][0][0], 1)
         respuesta = self.client.get(self.url, {"hoja": "Nueva & Local", "corte": "2026-12-03"})
         self.assertContains(respuesta, "La hoja seleccionada no está disponible para este corte.")
         self.assertContains(respuesta, "Hojas vigentes")
