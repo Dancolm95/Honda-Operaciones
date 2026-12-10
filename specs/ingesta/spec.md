@@ -1,0 +1,242 @@
+# Especificación — INGESTA
+
+**ID:** INGESTA
+**Versión:** 0.1
+**Estado:** aprobada
+**Aprobación:** aprobada por Daniel el 10 de diciembre de 2026 para el bloque
+funcional visible. Define el archivo del libro, el catálogo de hojas y la
+consulta del libro; no habilita indicadores de negocio.
+**Última actualización:** 2026-12-10
+
+## 1. Objetivo
+
+Archivar una copia congelada del libro de seguimiento de cada corte, registrar
+todas sus hojas con procedencia y huella, validar los encabezados contra un
+contrato y ofrecer una consulta del libro de solo lectura. No calcula indicadores,
+no clasifica movimientos y no sustituye los reportes SAP.
+
+## 2. Alcance y exclusiones
+
+**Incluye:**
+
+- Carga manual de una copia congelada del libro por corte.
+- Archivo de los bytes y SHA-256; un origen por contenido y un evento por
+  intento de carga.
+- Registro de todas las hojas: nombre, fila de encabezado, rango, columnas,
+  SHA-256, estado y período.
+- Contratos de hoja con encabezados requeridos, columnas clave, módulo y tipo.
+- Consulta del libro de solo lectura, con valores en crudo, filtros por corte y
+  hoja, búsqueda y estado (`por_confirmar` cuando corresponda).
+- Versionado por hoja: una hoja cambiada crea una versión nueva; la anterior
+  sigue consultable.
+- Permisos `archivar_libro` y `ver_ingesta`.
+
+**Excluye:**
+
+- Calcular indicadores, clasificar movimientos o conciliar totales de negocio.
+- Reemplazar el detalle de los reportes SAP o sus íconos.
+- Importar automáticamente desde una carpeta o inferir la fecha del nombre.
+- Editar el libro, completar celdas o convertir fechas y fórmulas.
+- Publicar `ZLP_75`, `ZLP_55`, `Local`, `Hub` o `Recepcion` como indicadores.
+
+## 3. Actores y permisos
+
+| Actor | Puede | No puede |
+| --- | --- | --- |
+| Administrador local | Archivar el libro, ver la consulta del libro y confirmar el corte | Calcular indicadores ni aprobar reglas de Operaciones |
+| Operador habilitado | Archivar y ver según sus permisos | Cambiar contratos ni publicar hojas |
+| Operaciones | Validar hojas y equivalencias | — |
+
+Los permisos son `archivar_libro` y `ver_ingesta`. Se otorgan al grupo del
+administrador local y se comprueban con `user.has_perm`, de forma independiente
+de `permisos_productividad`.
+
+## 4. Fuentes y trazabilidad
+
+| Fuente | Hojas | Filas | Bytes | SHA-256 |
+| --- | ---: | ---: | ---: | --- |
+| `data/Seguimiento 02-12-2026.xlsx` | 10 | 2.872 | 902.398 | `892b042d4051592391593705b48b3791f8b5224879152c7b2ec79ebfccd73bfd` |
+| `data/Seguimiento 03-12-2026.xlsx` | 10 | 2.834 | 787.905 | `aeb255044e7b50507804ca96c500bd62c05ad39bd76fd1b163a9a617208d91e8` |
+
+El conteo de filas incluye el encabezado de cada hoja. Hojas del corte del 3 de
+diciembre:
+
+| Hoja | Filas | Fila de encabezado | Rol | Estado inicial |
+| --- | ---: | ---: | --- | --- |
+| `Base` | 49 | 1 | Maestra de personas | `habilitada` (PRODUCTIVIDAD) |
+| `ZLP_70` | 43 | 1 | Control de productividad | `habilitada` (PRODUCTIVIDAD) |
+| `LT22` | 1.774 | 1 | Control de movimientos | `habilitada` (MOVIMIENTOS, control) |
+| `ZLP_99` | 2 | 1 | Control de packing | `por_confirmar` (PACKING) |
+| `LRF1` | 336 | 1 | Control de pendientes | `por_confirmar` (PENDIENTES) |
+| `ZLP_75` | 101 | 2 | Resumen de exportación por confirmar | `por_confirmar` |
+| `ZLP_55` | 263 | 2 | Resumen de exportación por confirmar | `por_confirmar` |
+| `Local` | 64 | 1 | Tablero de área | `por_confirmar` |
+| `Hub` | 38 | 1 | Tablero de área | `por_confirmar` |
+| `Recepcion` | 164 | 1 | Tablero de área | `por_confirmar` |
+
+Otras fuentes:
+
+- [`docs/fase_1/02_inventario_reportes_sap.md`](../../docs/fase_1/02_inventario_reportes_sap.md)
+- [`docs/fase_1/03_relaciones_entre_reportes.md`](../../docs/fase_1/03_relaciones_entre_reportes.md)
+- [`docs/fase_1/05_calidad_de_datos.md`](../../docs/fase_1/05_calidad_de_datos.md)
+- `Proyecto_ETL_fuente/src/etl/jobs/usuarios.py` y `lt22.py`
+
+Los archivos de `data/` no se versionan. La especificación cita nombres,
+tamaños y huellas; el `.rar` original sigue siendo el artefacto canónico.
+
+## 5. Reglas y estados
+
+| ID | Regla | Fuente |
+| --- | --- | --- |
+| R01 | Archivar los bytes exactos por SHA-256: un solo origen por contenido. Registrar cada intento, incluida una repetición, con hora de importación. Un archivo distinto crea otro origen. | M03a; decisión de diseño del 10-dic-2026 |
+| R02 | Cargar una copia congelada por corte con fecha explícita. No inferir la fecha desde el nombre, los metadatos ni la fecha de modificación. | R15 de PRODUCTIVIDAD; M03b |
+| R03 | Registrar todas las hojas del libro: nombre, fila de encabezado, rango, columnas, huella y estado. Una hoja desconocida se marca; no se importa por suposición. | Diagnóstico; catálogo del 10-dic-2026 |
+| R04 | Validar cada hoja contra su contrato: fila de encabezado, encabezados requeridos y columnas clave. El error identifica hoja y celda; no bloquea las hojas de otros módulos. | M02; P01 |
+| R05 | La huella del libro completo es de archivo; la identidad y el versionado son por hoja. Una hoja cambiada crea una versión nueva y la anterior sigue consultable. | R09; M03a; decisión del 10-dic-2026 |
+| R06 | INGESTA no calcula indicadores, no clasifica ni reemplaza el detalle SAP. Cada módulo consume solo sus hojas de contrato; el detalle y los íconos siguen en el reporte SAP. | PRODUCTIVIDAD; MOVIMIENTOS R05 |
+| R07 | La consulta del libro es de solo lectura, muestra valores en crudo y el estado `por_confirmar`. No publica totales oficiales ni indicadores. Exige `ver_ingesta`. | Solicitud de Daniel del 10-dic-2026 |
+| R08 | Conservar textos, ceros iniciales y espacios. No convertir fechas seriales, no interpretar `#REF!` ni completar celdas; el período se registra explícitamente. | AGENTS; diagnóstico |
+| R09 | La carga es manual por corte; no se vigilan carpetas ni se importa automáticamente. El libro no se edita en la aplicación. | Decisión del 10-dic-2026 |
+| R10 | No se elimina historia. Una corrección del libro crea una versión nueva; la anterior sigue consultable. | R08; M03a |
+| R11 | `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55`, `Local`, `Hub` y `Recepcion` quedan `por_confirmar` hasta que su spec o regla se apruebe; solo se ven en la consulta del libro. `LT22` queda habilitada como control de MOVIMIENTOS. | Decisión del 10-dic-2026 |
+
+## 6. Datos y validaciones
+
+- **Archivo:** XLSX legible, máximo 20 MiB y 100 MiB descomprimido.
+- **Huella del archivo:** SHA-256 sobre los bytes originales.
+- **Huella de la hoja:** SHA-256 sobre el JSON canónico de celdas con
+  coordenada y valor, ordenado; permite comparar versiones de una hoja.
+- **Encabezados:** cada contrato declara la fila de encabezado y los campos
+  requeridos. `ZLP_75` y `ZLP_55` usan la fila 2; las demás, la fila 1.
+- **Valores:** texto original; conservar ceros y espacios. Las fechas seriales
+  y `#REF!` se muestran en crudo, sin conversión.
+- **Estados:** `archivada` (registrada, sin módulo), `por_confirmar` (sin regla
+  aprobada) y `habilitada` (un módulo la consume).
+- **Errores:** archivo ilegible, hoja desconocida, hoja faltante, encabezado
+  distinto o fila de encabezado incorrecta. Cada error identifica hoja y celda
+  cuando corresponda; no se guarda una hoja inválida.
+- **Período:** se registra la fecha del corte y, si la hoja lo declara, el
+  período o acumulado; no se deduce del nombre.
+
+## 7. Enfoque técnico
+
+Módulo Django local que archiva el libro, registra sus hojas y las expone en
+una consulta del libro. No incorpora reglas de negocio ni indicadores.
+
+### 7.1 Módulos y responsabilidades
+
+| Módulo | Responsabilidad | No hace |
+| --- | --- | --- |
+| `src/honda_operacion/ingesta.py` | Leer el libro, listar hojas, calcular huellas, validar contratos y servir la consulta del libro. | Calcular indicadores ni clasificar. |
+| `models.ArchivoOrigen` | Guardar nombre, SHA-256, bytes y fecha de recepción. | Interpretar hojas. |
+| `models.CargaOrigen` | Registrar cada intento, el corte y si es repetición. | Deducir la fecha del corte. |
+| `models.HojaOrigen` | Guardar nombre, fila de encabezado, rango, huella, encabezados y estado. | Publicar totales. |
+| `models.ContratoHoja` | Declarar módulo, tipo, fila de encabezado, encabezados requeridos y columnas clave. | Aprobar reglas de negocio. |
+| `models.HojaVigente` | Seleccionar la hoja vigente por corte y nombre. | Borrar versiones anteriores. |
+| `management/commands/archivar_libro.py` | Archivar un libro real y registrar sus hojas. | Importar datos a un módulo. |
+| `templates/ingesta.html` | Consulta del libro: cortes, archivos y hojas. | Mostrar indicadores. |
+| `test_ingesta.py` | Verificar archivo, hojas, contratos, versiones y consulta. | — |
+
+### 7.2 Modelo de datos y migraciones
+
+| Modelo | Campos principales | Restricciones |
+| --- | --- | --- |
+| `ArchivoOrigen` | `nombre`, `sha256`, `contenido`, `recibido_en` | `sha256` único; un origen por contenido. |
+| `CargaOrigen` | `archivo`, `corte`, `nombre_recibido`, `registrada_en`, `repetida` | Cada intento aceptado es un evento. |
+| `HojaOrigen` | `archivo`, `nombre`, `fila_encabezado`, `sha256`, `filas`, `columnas`, `encabezados`, `estado`, `periodo` | Una hoja por archivo y nombre. |
+| `ContratoHoja` | `nombre`, `modulo`, `tipo`, `fila_encabezado`, `encabezados_requeridos`, `columnas_clave`, `estado` | Un contrato por nombre de hoja. |
+| `HojaVigente` | `corte`, `hoja` | Una hoja vigente por corte y nombre; el historial queda en `HojaOrigen`. |
+
+Las migraciones nuevas siguen a `0005`; no se renumeran las existentes. Los
+permisos `archivar_libro` y `ver_ingesta` se declaran en el modelo y se
+otorgan al grupo del administrador local.
+
+### 7.3 Entradas, salidas y errores
+
+| Entrada | Validación | Salida | Error |
+| --- | --- | --- | --- |
+| Libro XLSX | Legible, tamaño, hojas y contratos | Archivo, eventos y hojas registradas | Identifica hoja y celda; no archiva |
+| Repetición | Misma huella | Un origen y un evento nuevo con `repetida=True` | — |
+| Libro corregido | Misma fecha de corte, otra huella | Versiones nuevas de las hojas cambiadas | No sobrescribe la anterior |
+| Consulta del libro | Sesión y `ver_ingesta` | Hojas con conteos, encabezados, huella y estado | `403` sin permiso |
+
+### 7.4 Reutilización del ETL anterior
+
+| Regla | Script anterior | Diferencia | Aprobación |
+| --- | --- | --- | --- |
+| Lectura de la maestra | `usuarios.py` lee un CSV, filtra `SPT` e inserta usuarios | La aplicación archiva el libro y no crea usuarios ni filtra filas | Diferencia aprobada para el piloto |
+| Lectura de movimientos | `lt22.py` lee un CSV de 33 columnas | La aplicación lee la hoja `LT22` del libro y no la clasifica | D06; M05 |
+| Archivo de bytes | No existe en el ETL anterior | Se reutiliza el patrón de M03a: un origen por SHA-256 y un evento por intento | M03a |
+| Formato XLSX | El ETL anterior usa CSV | La aplicación lee XLSX y conserva coordenadas | Decisión de arquitectura |
+
+### 7.5 Seguridad y permisos
+
+- La consulta del libro es de solo lectura y exige `ver_ingesta`; el archivo exige
+  `archivar_libro`.
+- El libro puede contener datos personales; la base queda fuera de Git.
+- No se vigilan carpetas ni se ejecutan importaciones automáticas.
+- No se copian credenciales ni datos del ETL anterior.
+
+### 7.6 Estrategia de pruebas
+
+| Nivel | Comando | Cobertura |
+| --- | --- | --- |
+| Archivo | `.venv/bin/python src/manage.py test honda_operacion.test_ingesta` | Dos libros, repetición, origen único y eventos. |
+| Hojas | El mismo comando | 10 hojas, fila de encabezado, huellas, desconocida y faltante. |
+| Versiones | El mismo comando | Hoja cambiada, versión nueva y anterior consultable. |
+| Consulta | El mismo comando | 200 con permiso, 403 sin permiso, estados `por_confirmar`. |
+| Regresión | `.venv/bin/python src/manage.py test honda_operacion` | La suite completa sigue pasando. |
+
+### 7.7 Riesgos y decisiones abiertas
+
+| Riesgo o decisión | Impacto | Estado |
+| --- | --- | --- |
+| Nombres y encabezados variables | Contratos que fallan en otros cortes | D01 abierta |
+| Fórmulas sin valor cacheado | Hoja vacía o incompleta | R08; se marca |
+| Crecimiento del libro | Límite de 20/100 MiB | D07 abierta |
+| Duplicidad con `ArchivoMovimientos` | Dos modelos de archivo | Unificación futura |
+| `ZLP_75`/`ZLP_55` sin validar | No se publican | R11; Operaciones |
+| Datos personales en la vista | Acceso indebido | `ver_ingesta` |
+
+### 7.8 Trazabilidad
+
+| Criterio | Componente | Prueba o evidencia |
+| --- | --- | --- |
+| C01, C02 | `archivar_libro`, modelos | `test_ingesta`; hashes |
+| C03 | `CargaOrigen` | `test_ingesta`; dos cargas |
+| C04 | `HojaOrigen`, `HojaVigente` | `test_ingesta`; copia corregida |
+| C05 | `ContratoHoja` | `test_ingesta`; hoja desconocida/faltante |
+| C06, C07 | `templates/ingesta.html` | `test_ingesta`; 200/403 |
+| C08 | `ingesta.py` | Revisión; no hay cálculo |
+
+## 8. Criterios de aceptación
+
+| ID | Criterio verificable | Fuente | Tareas |
+| --- | --- | --- | --- |
+| C01 | Los libros del 02-12 y 03-12 se archivan con sus huellas y bytes recuperables. | R01 | I01 |
+| C02 | El 03-12 registra 10 hojas con fila de encabezado, filas, columnas, huella y estado; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y los tableros quedan `por_confirmar`. | R03, R11 | I02 |
+| C03 | Dos cargas del mismo archivo dejan un origen y dos eventos; un archivo distinto crea otro origen. | R01 | I01 |
+| C04 | Una hoja cambiada crea una versión nueva y la anterior sigue consultable. | R05, R10 | I04 |
+| C05 | Una hoja desconocida o un encabezado distinto se reporta con hoja y celda; las demás hojas no se bloquean. | R03, R04 | I02 |
+| C06 | La consulta del libro muestra cortes, archivos y hojas con conteos, encabezados, huella, estado, filtros y búsqueda; 403 sin permiso; no muestra totales. | R07 | I03b |
+| C07 | `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55`, `Local`, `Hub` y `Recepcion` solo aparecen en la consulta del libro como `por_confirmar`. | R11 | I03b |
+| C08 | INGESTA no calcula indicadores, no clasifica y no reemplaza el detalle SAP. | R06 | I01–I04 |
+
+## 9. Dudas abiertas
+
+| ID | Pregunta | Falta | Bloquea |
+| --- | --- | --- | --- |
+| D01 | ¿Los nombres de hoja se mantienen en todos los cortes? | Confirmación de Operaciones | Contratos estables |
+| D02 | ¿Qué hojas son diarias y cuáles acumuladas o mensuales? | Confirmación de Operaciones | Período |
+| D03 | ¿`ZLP_75` y `ZLP_55` equivalen a `RESUMEN EXPORTACION`? | Validación de Operaciones | Publicación futura |
+| D04 | ¿`Local`, `Hub` y `Recepcion` entran al dashboard? | Decisión de Daniel/Operaciones | Spec de dashboard |
+| D05 | ¿Cuál es la fuente canónica de `LT22`, `LRF1` y `ZLP_99`? | Evidencia y confirmación | Conciliaciones |
+| D06 | ¿La consulta del libro es solo para el administrador? | Decisión de Daniel | Permisos |
+| D07 | ¿Cuántos cortes se conservan y por cuánto tiempo? | Decisión de Daniel | Retención |
+
+## 10. Historial de cambios
+
+| Fecha | Versión | Cambio | Autor |
+| --- | --- | --- | --- |
+| 2026-12-10 | 0.1 | Borrador inicial: archivo del libro, catálogo de hojas, consulta del libro y versionado por hoja. | OpenCode |
+| 2026-12-10 | 0.1 | Aprobación explícita de Daniel para el bloque funcional visible. | Daniel |
