@@ -2,8 +2,8 @@
 
 **Spec:** [`spec.md`](spec.md), versión 0.1, aprobada el 10 de diciembre de
 2026; el enfoque técnico está en [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
-**Estado:** V01 pendiente. Depende de la consulta del libro (I03b) y de la
-consulta de movimientos (M06). La spec está aprobada.
+**Estado:** V01 pendiente. I03b y M06 están verificadas; el piloto necesita
+`0008` para la tarjeta de Movimientos. La spec está aprobada.
 
 ## Resumen
 
@@ -20,16 +20,18 @@ consulta de movimientos (M06). La spec está aprobada.
   10-dic-2026.
 - **Alcance:** extender la vista de inicio para mostrar tarjetas con datos
   reales, estado, enlaces y etiquetas. Reutiliza `base.html` y
-  `productividad.css`.
+  `productividad.css`. Incluye la preparación del piloto: respaldo,
+  `migrate honda_operacion 0008` y verificación de `ver_movimientos`.
 - **No incluye:** indicadores, clasificación, pantallas nuevas de módulos ni
   administración de usuarios.
-- **Depende de:** I03b (consulta del libro), M06 (consulta de movimientos) y las
-  decisiones D01–D04 de la spec.
+- **Depende de:** I03b, M06 y `0008` aplicada; las decisiones D01–D04 de la
+  spec.
 - **Hecho cuando:** tras el ingreso se ven las tarjetas de PRODUCTIVIDAD,
   Libro, Movimientos, Pendientes, Packing, Exportación y Áreas; Productividad,
-  Libro y Movimientos muestran datos reales o «Sin cargar»; Pendientes,
-  Packing, Exportación y Áreas enlazan a su hoja con `por_confirmar`; sin
-  sesión se pide ingreso; sin permiso, la tarjeta no se muestra.
+  Libro y Movimientos muestran datos reales o «Sin cargar» (Movimientos con
+  `ver_movimientos`); Pendientes, Packing, Exportación y Áreas enlazan a su
+  hoja con `por_confirmar`; sin sesión se pide ingreso; sin permiso, la tarjeta
+  no se muestra.
 - **Evidencia:** pendiente.
 - **Bloqueo:** ninguno; aplican los valores por defecto de D01–D04.
 
