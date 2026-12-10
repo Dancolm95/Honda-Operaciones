@@ -1,10 +1,10 @@
 # Especificación — PRODUCTIVIDAD
 
 **ID:** PRODUCTIVIDAD
-**Versión:** 0.3 (migrada desde el historial archivado; plan técnico fusionado en §7)
+**Versión:** 0.4 (R09 por hoja y enlace con INGESTA; plan técnico en §7)
 **Estado:** aprobada
-**Aprobación:** aprobada por Daniel el 7 de diciembre de 2026 para el alcance del piloto y la demo del 18 de diciembre. Las confirmaciones de Operaciones para los cortes del 2 y 3 de diciembre de 2026 siguen registradas.
-**Última actualización:** 2026-12-07
+**Aprobación:** v0.4 aprobada por Daniel el 10 de diciembre de 2026 para el bloque funcional visible. La v0.3 sigue como base del piloto y de la demo cancelada.
+**Última actualización:** 2026-12-10
 
 ## 1. Objetivo
 
@@ -18,8 +18,9 @@ regla que lo sustenta.
 
 **Incluye:**
 
-- Lectura de los reportes 3001 y 3005 y de la hoja `Base` del libro de
-  seguimiento.
+- Lectura de los reportes 3001 y 3005 y de las hojas `Base` y `ZLP_70` del
+  libro archivado del corte. El archivo y las hojas se registran en INGESTA;
+  las demás hojas no pertenecen a esta capacidad.
 - Conciliación por fila y consolidación MP por centro.
 - Almacenamiento del cierre, sus reportes y sus versiones.
 - Carga web, consulta, historial y activación de versiones.
@@ -52,7 +53,8 @@ La cuenta `AlbertoMP-H` es provisional. La cuenta definitiva queda pendiente.
 | --- | --- | --- |
 | `3001-2.xlsx`, `3005-2.XLSX` | Corte del 2 de diciembre: 33 y 22 filas | `data/` |
 | `3001-3.xlsx`, `3005-3.XLSX` | Corte del 3 de diciembre: 28 y 22 filas | `data/` |
-| `Seguimiento 02-12-2026.xlsx`, `Seguimiento 03-12-2026.xlsx` | Hoja `Base` y control `ZLP_70` | `data/` |
+| `Seguimiento 02-12-2026.xlsx`, `Seguimiento 03-12-2026.xlsx` | Libro archivado: hojas `Base` y `ZLP_70`; las demás se archivan en INGESTA y no se consumen | `data/` |
+| INGESTA | Archivo, catálogo de hojas, huellas y vista técnica | [`specs/ingesta/spec.md`](../ingesta/spec.md) |
 | Confirmaciones de Operaciones | Kits, corrección `SPT09668`, totales de control | Registradas en este documento y en el [historial](../archivo/productividad_historial.md) |
 | `Proyecto_ETL_fuente/src/etl/jobs/produccion.py` | Antecedente de suma de actividades y descarte de filas sin actividad | `docs/fase_1/proyecto_anterior/` |
 | `Proyecto_ETL_fuente/src/etl/jobs/usuarios.py` | Antecedente de carga de la maestra | `docs/fase_1/proyecto_anterior/` |
@@ -72,7 +74,7 @@ Detalle completo y evidencia: [`productividad_historial.md`](../archivo/producti
 | R06 | Guardar cierre, reportes y filas en una transacción. Conservar fecha operativa, fuente de la fecha, hora de importación, hora de extracción cuando exista y procedencia por fila. | P05 |
 | R07 | Reconocer una repetición por nombre de archivo, número de fila y los siete valores. Repetir no duplica el cierre ni altera los totales. | P06 |
 | R08 | Conservar un reporte corregido como versión inactiva. Mantener una sola versión activa por cierre y centro. Permitir volver a la anterior con confirmación explícita. | P07; confirmación del usuario |
-| R09 | Exigir revisión antes de guardar si cambió el libro de seguimiento, aunque las asignaciones sean iguales. La huella cubre el archivo y `Base!A:C`. | Confirmación del usuario del 4-dic-2026; P08.2a/b |
+| R09 | Exigir revisión antes de guardar si cambió la hoja `Base` o la hoja de control `ZLP_70` del libro del corte, aunque las asignaciones sean iguales. Se conserva la huella del archivo, `Base!A:C` y `ZLP_70`; las demás hojas no bloquean el cierre. | Confirmación del usuario del 4-dic-2026; P08.2a/b; P17 |
 | R10 | Autorizar la importación y la activación en el servidor con los permisos `importar_cierre` y `activar_reporte`. Sin sesión, redirigir al ingreso; sin permiso, rechazar sin modificar datos. | P09 |
 | R11 | La carga web acepta fecha, seguimiento y un reporte por centro; rechaza adjuntos faltantes, ilegibles, repetidos byte por byte, fechas sin reglas o seguimiento modificado sin guardar. Limita cada XLSX a 20 MiB y 100 MiB descomprimido. | P10 |
 | R12 | La consulta muestra totales, procedencia, diferencias y incidencias de asignación de la versión activa. No recalcula indicadores ni consulta la maestra actual. | P11 |
@@ -90,7 +92,9 @@ Detalle completo y evidencia: [`productividad_historial.md`](../archivo/producti
 - **Fecha operativa:** fecha del corte, con la fuente registrada.
 - **Hora de extracción:** opcional; no se deduce de la fecha del archivo ni de
   los metadatos del XLSX.
-- **Huellas:** SHA-256 del archivo y de las filas de `Base!A:C`.
+- **Huellas:** SHA-256 del archivo, de las filas de `Base!A:C` y de `ZLP_70`.
+- **Procedencia:** archivo, hoja, fila y columna por fila; las hojas ajenas se
+  archivan en INGESTA y no se leen para el indicador.
 - **Versiones:** una activa por cierre y centro; las anteriores consultables.
 - **Errores:** encabezado incorrecto, código duplicado, archivo ilegible,
   adjunto faltante, fecha sin reglas, seguimiento modificado, permiso ausente.
@@ -107,6 +111,7 @@ acceso restringido. No incluye despacho, pendientes, movimientos ni dashboard.
 | Módulo | Responsabilidad | No hace |
 | --- | --- | --- |
 | `src/honda_operacion/productividad.py` | Leer XLSX, conciliar totales, clasificar SP/SPT/Kits, resolver `Base`, resumir y ejecutar la CLI de solo lectura. | Persistir ni autorizar. |
+| `src/honda_operacion/ingesta.py` | Archivar el libro, registrar sus hojas y exponer la vista técnica. | Calcular indicadores ni sustituir el detalle SAP. |
 | `src/honda_operacion/carga.py` | Formulario web, validación de adjuntos y llamada al comando de carga con el usuario de la sesión. | Reimplementar reglas de conciliación. |
 | `src/honda_operacion/consulta.py` | Consulta de cierres, procedencia de filas, historial y activación con control de versión vigente. | Recalcular indicadores ni consultar la maestra actual. |
 | `src/honda_operacion/acceso.py` | Rol único, permisos `importar_cierre` y `activar_reporte`, y puerta `ejecutar_operacion`. | Crear cuentas desde SAP o `Base`. |
@@ -120,19 +125,21 @@ acceso restringido. No incluye despacho, pendientes, movimientos ni dashboard.
 
 | Modelo | Campos principales | Restricciones |
 | --- | --- | --- |
-| `CierreProductividad` | `fecha_operativa`, `origen_fecha_operativa`, `importado_en`, `resumen` | Un cierre por fecha operativa cuando el comando lo identifica. |
-| `ReporteProductividad` | `cierre`, `centro`, `archivo`, `extraido_en`, `filas`, `activo` | Una sola versión activa por cierre y centro. Permisos `importar_cierre` y `activar_reporte`. |
+| `CierreProductividad` | `fecha_operativa`, `origen_fecha_operativa`, `importado_en`, `resumen`, archivo del corte y huellas de `Base`/`ZLP_70` | Un cierre por fecha operativa cuando el comando lo identifica. |
+| `ReporteProductividad` | `cierre`, `centro`, `archivo`, `hoja`, `sha256`, `extraido_en`, `filas`, `activo` | Una sola versión activa por cierre y centro. Permisos `importar_cierre` y `activar_reporte`. |
 | `CargaProductividad` | `cierre`, `registrada_en`, `reportes` | Historial de intentos aceptados. |
 
-Las filas se guardan como JSON con los valores originales y los campos
-calculados. Las migraciones `0001` a `0004` crean y amplían estos modelos.
+Las filas se guardan como JSON con los valores originales, los campos
+calculados y la hoja de procedencia. Las migraciones `0001` a `0004` crean los
+modelos; las posteriores a `0005` agregan el enlace con INGESTA y la
+procedencia, sin renumerar.
 
 ### 7.3 Entradas, salidas y errores
 
 | Entrada | Validación | Salida | Error |
 | --- | --- | --- | --- |
 | Reporte 3001/3005 | XLSX legible, encabezados del formato, códigos no duplicados, máximo 20 MiB / 100 MiB descomprimido | Filas con procedencia, valores originales y conciliación | Identifica archivo y celda; no guarda |
-| Seguimiento | Hoja `Base`, encabezados y huellas SHA-256 del archivo y `Base!A:C` | Asignaciones y control `ZLP_70` | Cambio detectado exige revisión; no guarda |
+| Seguimiento | Libro archivado; hojas `Base` y `ZLP_70`, encabezados y huellas SHA-256 del archivo, `Base!A:C` y `ZLP_70` | Asignaciones y control `ZLP_70` | Cambio en `Base` o `ZLP_70` exige revisión; una hoja ajena no bloquea |
 | Formulario web | Fecha, tres adjuntos, extracción opcional, permisos | Recibo con resumen activo | Rechazo antes de persistir |
 | Activación | POST con CSRF, permiso, ID confirmado y versión vigente | Nueva versión activa y resumen actualizado | `409` si cambió la versión; no modifica |
 | Consulta | Sesión y permisos | Totales, filas y procedencia de la versión activa | `403` sin permiso; `404` si no existe |
@@ -173,6 +180,7 @@ datos. El `.rar` original sigue siendo el artefacto canónico.
 | Carga web | `.venv/bin/python src/manage.py test honda_operacion.test_carga` | 6 pruebas de adjuntos, repetición y corrección. |
 | Consulta | `.venv/bin/python src/manage.py test honda_operacion.test_consulta` | 5 pruebas de totales, procedencia e incidencias. |
 | Versiones | `.venv/bin/python src/manage.py test honda_operacion.test_versiones` | 5 pruebas de historial, activación y concurrencia. |
+| Integración INGESTA | `.venv/bin/python src/manage.py test honda_operacion.test_carga` | Una hoja ajena no bloquea; un cambio en `Base` o `ZLP_70` exige revisión. |
 | Ensayo | `.venv/bin/python src/manage.py test honda_operacion.test_ensayo` | 1 recorrido completo de 1054 → 1061 → 1054. |
 | Conciliación y CLI | `python3 src/honda_operacion/productividad.py --data-dir data --detalle` | Conteos, totales y diferencias del corte. |
 
@@ -184,6 +192,7 @@ tarea indique lo contrario y lo justifique.
 | Riesgo o decisión | Impacto | Estado |
 | --- | --- | --- |
 | Vigencia de `Base` en otros cortes | Atribución incorrecta | D01 abierta |
+| Hojas ajenas modificadas | Bloqueo indebido del corte | R09 v0.4; P17 |
 | Otras exclusiones de Kits y total de control | Indicador MP incompleto | D02 abierta |
 | Parámetros y hora de extracción SAP | Trazabilidad temporal | D03 abierta |
 | Códigos sin asignación o en conflicto | Regla de presentación | D04 abierta |
@@ -207,6 +216,7 @@ tarea indique lo contrario y lo justifique.
 | C12 | `guardar_cierre` | cierre del 3-dic, 1324/901 |
 | C13 | flujo completo | `test_ensayo` |
 | C14 | piloto local | P15.1 y `manage.py check` |
+| C15 | `guardar_cierre`, INGESTA | `test_carga`; hoja ajena no bloquea |
 
 ## 8. Criterios de aceptación
 
@@ -226,6 +236,7 @@ tarea indique lo contrario y lo justifique.
 | C12 | El corte del 3-dic da 1324 en 3001 y 901 en 3005; sus 50 filas se guardan sin alterar el cierre del 2-dic. | P08.3/P08.4 | P08 |
 | C13 | El ensayo automático reproduce 1054 → 1061 → 1054 en 3005 y conserva los otros tres totales. | P13.1 | P13 |
 | C14 | La demostración local conserva los cuatro reportes activos, los totales 1388, 1054, 1324 y 901, y el acceso con la cuenta provisional. | P15.1 | P15 |
+| C15 | Modificar una hoja ajena (`LT22` o `LRF1`) sin cambiar `Base` ni `ZLP_70` no bloquea el cierre; cambiar `Base` o `ZLP_70` exige revisión y no guarda. | P17 | P17 |
 
 ## 9. Dudas abiertas
 
@@ -248,3 +259,4 @@ tarea indique lo contrario y lo justifique.
 | 2026-12-07 | 0.1 | Migración desde `specs/productividad.md` a la estructura SDD. Se conserva el original en `historial.md`. | Daniel |
 | 2026-12-07 | 0.2 | Aprobación explícita para el alcance del piloto y la demo del 18 de diciembre. | Daniel |
 | 2026-12-07 | 0.3 | Fusión del plan técnico en la spec; simplificación del proceso. Sin cambio de reglas. | Daniel |
+| 2026-12-10 | 0.4 | R09 por hoja; enlace con INGESTA y procedencia de libro/hoja. Aprobada por Daniel el 10-dic-2026. | OpenCode |

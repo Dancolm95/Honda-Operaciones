@@ -1,12 +1,14 @@
 # Tareas — PRODUCTIVIDAD
 
-**Spec:** [`spec.md`](spec.md), versión 0.3, aprobada el 7 de diciembre de 2026;
-el enfoque técnico está en [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
+**Spec:** [`spec.md`](spec.md), versión 0.4, aprobada el 10 de diciembre de
+2026; el enfoque técnico está en [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
 **Estado del corte:** P01–P14 verificadas en el piloto o en base temporal.
 P15.1 verificada; Daniel confirmó que la validación con Alberto de P15.2 ya
 se realizó. Falta el detalle documental del recorrido para su cierre formal.
-P15.3 prepara la demo del 18. La presentación de incidencias con Operaciones sigue
-pendiente.
+P15.3 queda cancelada por decisión del 10-dic-2026: la prioridad es la
+entrega funcional visible. La presentación de incidencias con Operaciones sigue
+pendiente. P16 y P17 van después del bloque visible de INGESTA, MOVIMIENTOS y PANEL;
+dependen de INGESTA y de la aprobación de R09 v0.4.
 
 Los IDs se conservan desde el
 [`productividad_historial.md`](../archivo/productividad_historial.md). La
@@ -31,8 +33,10 @@ criterio verificable.
 | P12 | Revisar y activar versiones | P07, P09.4, P11 | Historial con activa e inactiva; 1054 → 1061 → 1054; 3001 intacto. | [x] Verificado. `test_versiones`. |
 | P13 | Ensayo de productividad | P08–P12 | P13.1 automático y P13.2 manual con 1054 → 1061 → 1054. | [x] Verificado internamente el 7-dic. `test_ensayo`. |
 | P14 | Identidad visual local | P09 | Acceso, encabezado y pie con FormularioMP; recursos con HTTP 200; revisión en Chrome. | [x] Verificado en local. P14.1–P14.4. |
-| P15 | Ensayo de entrega con Alberto | P08–P14 | P15.1: cuatro reportes activos y totales 1388/1054/1324/901. P15.2: recorrido y observaciones registradas. | [ ] P15.1 verificada; P15.2 y P15.3 en curso. |
-| P15.3 | Demostración del 18 | P15.1, P15.2, P09.5 | Demo ejecutada con evidencia y pendientes acordados. | [ ] Pendiente. |
+| P15 | Ensayo de entrega con Alberto | P08–P14 | P15.1: cuatro reportes activos y totales 1388/1054/1324/901. P15.2: recorrido y observaciones registradas. | [ ] P15.1 verificada; P15.2 en curso; P15.3 cancelada el 10-dic-2026. |
+| P15.3 | Demostración del 18 | P15.1, P15.2, P09.5 | Demo ejecutada con evidencia y pendientes acordados. | [ ] Cancelada el 10-dic-2026. |
+| P16 | Procedencia del libro y la hoja | I01–I02 | Cierre enlazado al libro y a las hojas `Base`/`ZLP_70`; filas SAP con hoja y huella; totales 1388/1054 y 1324/901 intactos. | [ ] Pendiente. |
+| P17 | R09 por hoja | P16, R09 v0.4 | Una hoja ajena modificada no bloquea; cambiar `Base` o `ZLP_70` exige revisión y no guarda. | [ ] Pendiente. |
 
 ## Tareas abiertas
 
@@ -95,6 +99,41 @@ criterio verificable.
 - [Captura de la revisión](../../database/evidencia_p14_4/after-acceso-revision.png).
   Esta solicitud autoriza los cambios de texto respecto de la evidencia inicial.
 
+### P16 — Procedencia del libro y de la hoja
+
+- [ ] Pendiente
+- **Fuente:** `spec.md` R06 y R09; INGESTA I01–I02.
+- **Alcance:** enlazar el cierre con el `ArchivoOrigen` y las hojas `Base` y
+  `ZLP_70`; guardar `hoja` y `sha256` en cada reporte SAP y en sus filas;
+  persistir las huellas del archivo, `Base!A:C` y `ZLP_70`. No cambia la
+  conciliación.
+- **No incluye:** aceptar hojas ajenas modificadas ni cambiar el umbral de
+  revisión; eso es P17.
+- **Depende de:** I01 e I02 de INGESTA.
+- **Hecho cuando:** el cierre del 3-dic queda enlazado a su libro y hojas; cada
+  fila SAP conserva archivo, hoja y huella; los totales 1388/1054 y 1324/901
+  siguen iguales.
+- **Evidencia:** pendiente.
+- **Bloqueo:** ninguno, una vez aprobadas las specs.
+
+### P17 — R09 por hoja
+
+- [ ] Pendiente
+- **Fuente:** `spec.md` R09 v0.4, C15 y P16; decisión pendiente de Daniel.
+- **Alcance:** cambiar `guardar_cierre` para aceptar un libro con
+  `archivo_distinto_base_igual` cuando `Base` y `ZLP_70` no cambiaron; una hoja
+  ajena modificada no bloquea. Ampliar `verificar_seguimiento` para calcular y
+  comparar la huella de `ZLP_70`. Un cambio en `Base` o `ZLP_70` exige revisión
+  y no guarda.
+- **No incluye:** versionar una maestra revisada (P08.2b) ni publicar hojas
+  nuevas.
+- **Depende de:** P16 y la aprobación explícita de R09 v0.4.
+- **Hecho cuando:** una copia del 3-dic, con el mismo nombre y fecha, que
+  modifica `LT22` o `LRF1` guarda el mismo cierre; una copia con `Base` o
+  `ZLP_70` modificada se rechaza con revisión.
+- **Evidencia:** pendiente.
+- **Bloqueo:** aprobación de R09 v0.4.
+
 ### P09.5 — Conservar la sesión local
 
 - [x] Hecha el 7-dic-2026
@@ -147,9 +186,10 @@ criterio verificable.
 
 ### P15.3 — Demostración del 18 de diciembre
 
-- [ ] Pendiente
-- **Fuente:** `spec.md` C14, `hoja_de_ruta.md` y decisión de Daniel del
-  7-dic-2026.
+- [ ] Cancelada el 10-dic-2026
+- **Decisión:** el cliente canceló la simulación y pidió priorizar funcionalidad
+  visible. No se ejecuta; los datos ya cargados se conservan.
+- **Fuente:** `spec.md` C14, `hoja_de_ruta.md` y decisión del 10-dic-2026.
 - **Alcance:** demo local en la Mac de Daniel, solo productividad, con Alberto
   conduciendo y los datos ya cargados. No se hace una carga nueva durante la
   demo.
@@ -189,7 +229,7 @@ criterio verificable.
 
 #### P15.3d — Verificar el piloto y preparar el backup
 
-- [ ] Pendiente
+- [ ] Pendiente; recomendado antes de la siguiente migración
 - **Hecho cuando:** existen dos cierres, cuatro reportes activos, la versión 5
   inactiva y los totales 1388/1054/1324/901; hay copia de la base, `data/` y la
   clave, con hash.
@@ -197,14 +237,17 @@ criterio verificable.
 
 #### P15.3e — Guion y ensayo general
 
-- [ ] Pendiente
+- [ ] Cancelada el 10-dic-2026
+- **Decisión:** la demo del 18 se cancela; no hay ensayo general.
 - **Hecho cuando:** el recorrido de 30–35 minutos se ejecuta completo en una
   sesión de ensayo y se registran tiempos y fallos.
 - **Evidencia:** guion con marcas de tiempo.
 
 #### P15.3f — Ejecutar la demo y registrar evidencia
 
-- [ ] Pendiente
+- [ ] Cancelada el 10-dic-2026
+- **Decisión:** el cliente pidió priorizar funcionalidad visible; no se ejecuta
+  la simulación.
 - **Hecho cuando:** la demo se ejecuta con Alberto y se registran observaciones,
   resultados y pendientes acordados.
 - **Evidencia:** sección de la demo en
