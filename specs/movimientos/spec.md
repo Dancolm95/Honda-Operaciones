@@ -1,11 +1,12 @@
 # Especificación — MOVIMIENTOS
 
 **ID:** MOVIMIENTOS
-**Versión:** 0.3 (migrada desde el historial archivado; plan técnico fusionado en §7)
-**Estado:** borrador; alcance aprobado el 7 de diciembre de 2026
-**Aprobación:** Daniel confirmó el módulo y los tres archivos. Faltan las
-reglas de Operaciones para clasificar y conciliar.
-**Última actualización:** 2026-12-07
+**Versión:** 0.4 (hoja `LT22` como control y consulta web; plan técnico en §7)
+**Estado:** aprobada para M05/M06; M04 pendiente de reglas
+**Aprobación:** v0.4 aprobada por Daniel el 10 de diciembre de 2026 para control
+y consulta web. Las reglas de Operaciones para clasificar y conciliar siguen
+pendientes.
+**Última actualización:** 2026-12-10
 
 ## 1. Objetivo
 
@@ -23,6 +24,10 @@ Operaciones.
 - Conservación de valores escalares, íconos anclados y huella SHA-256.
 - Archivo de los bytes originales y registro de cada intento de carga.
 - Inventario de filas, columnas y centros observados.
+- Lectura de la hoja `LT22` del libro archivado como control y conciliación
+  por centro.
+- Consulta web de solo lectura de los archivos archivados: conteos por centro,
+  búsqueda y detalle de filas e íconos.
 
 **Excluye:**
 
@@ -30,7 +35,9 @@ Operaciones.
 - Traducir las categorías del ETL anterior a ZLP70.
 - Usar la fecha de creación o modificación del archivo como hora de extracción.
 - Vincular automáticamente los archivos a una fecha operativa sin confirmación.
-- Una pantalla web de movimientos.
+- Usar `LT22` como detalle o reemplazar los íconos del reporte SAP.
+- Una pantalla de clasificación o de indicadores; la consulta de solo lectura
+  de los archivos archivados sí se incluye (M06).
 
 ## 3. Actores y permisos
 
@@ -46,6 +53,12 @@ Operaciones.
 | `data/MOVIMIENTOS.XLSX` | `Sheet1!A1:AG393` | 392 | 33 | 3001: 107; 3005: 285 | `40e2ae04a432758cd1b8ecdc696a41703600fcc7ac953bc5616fb06db60d38c4` |
 | `data/MOVIMIENTOS-2.XLSX` | `Sheet1!A1:BQ1867` | 1866 | 69 | 3001: 790; 3005: 1076 | `240e04fffde637de89bb30ee25fa8bce060bd19fb39f3701d436071cbdd173c8` |
 | `data/MOVIMIENTOS-3.XLSX` | `Sheet1!A1:BQ1774` | 1773 | 69 | 3001: 855; 3005: 918 | `8cc6b41e79b015d3e78c5781b78a91808b73dc96366db1655194ab2734ccbb69` |
+
+**Hoja de control:** `data/Seguimiento 03-12-2026.xlsx`, hoja `LT22`, 1.774
+filas (1.773 de datos) y 69 columnas; SHA-256 del libro
+`aeb255044e7b50507804ca96c500bd62c05ad39bd76fd1b163a9a617208d91e8`. Se usa
+solo como control: no es el mismo corte que `MOVIMIENTOS-3.XLSX` (11.718
+celdas distintas y sin los íconos de estado). El detalle sigue en el SAP.
 
 Otras fuentes:
 
@@ -69,6 +82,8 @@ Detalle completo y evidencia: [`movimientos_historial.md`](../archivo/movimiento
 | R07 | No inferir la fecha, hora, zona ni parámetros de extracción desde el nombre, los metadatos o la fecha de modificación del archivo. | M03b; diagnóstico |
 | R08 | No aplicar el descarte de filas ni la clasificación del ETL anterior mientras Operaciones no confirme roles, estados, filtros y equivalencia con ZLP70. | M04; `lt22.py` |
 | R09 | Un archivo diferente crea otro origen. Dos cargas del mismo contenido dejan un origen y dos eventos. | M03a |
+| R10 | Usar la hoja `LT22` solo como control: comparar conteos por centro con el archivo `MOVIMIENTOS` del corte. No reemplaza el detalle, no interpreta sus columnas y no produce indicadores. Una diferencia se reporta, no se resuelve por suposición. | M05; evidencia 03-12; D06 |
+| R11 | La consulta web de movimientos es de solo lectura: muestra archivos archivados, conteos por centro, filas e íconos; no clasifica ni produce indicadores. Exige el permiso `ver_movimientos`. | M06; decisión del 10-dic-2026 |
 
 ## 6. Datos y validaciones
 
@@ -81,13 +96,17 @@ Detalle completo y evidencia: [`movimientos_historial.md`](../archivo/movimiento
 - **Importación:** la hora del comando es la de importación, no la de
   extracción SAP.
 - **Íconos:** se guardan por fila y columna con `descripcion` y `nombre`.
+- **Hoja LT22:** fila de encabezado 1 y 69 columnas; se lee desde INGESTA y
+  se compara por conteos de centro; no se clasifica.
 
 ## 7. Enfoque técnico
 
 Leer los tres XLSX recibidos, conservar sus celdas e íconos, archivar los bytes
 por huella y registrar cada intento de carga. No clasifica movimientos, no
 aplica filtros y no produce indicadores. La clasificación se planificará cuando
-Operaciones confirme las reglas.
+Operaciones confirme las reglas. La hoja `LT22` del libro archivado se lee solo
+como control y se compara por conteos con el archivo `MOVIMIENTOS`; no se
+clasifica.
 
 ### 7.1 Módulos y responsabilidades
 
@@ -98,7 +117,11 @@ Operaciones confirme las reglas.
 | `models.ArchivoMovimientos` | Guardar bytes, huella, columnas y filas. | Guardar reglas de negocio. |
 | `models.CargaMovimientos` | Registrar cada intento de carga y si es repetición. | Deducir la hora de extracción. |
 | `management/commands/guardar_movimientos.py` | Archivar un archivo real y registrar el intento. | Vincular el archivo a una fecha operativa. |
-| `test_movimientos.py`, `test_archivo_movimientos.py` | Verificar lectura, errores, archivo e idempotencia. | — |
+| `src/honda_operacion/ingesta.py` | Archivar el libro y entregar la hoja `LT22` con su huella. | Clasificar ni conciliar indicadores. |
+| `management/commands/comparar_movimientos.py` | Comparar conteos de `LT22` con el archivo `MOVIMIENTOS` del corte. | Clasificar, filtrar o producir indicadores. |
+| `src/honda_operacion/consulta_movimientos.py` | Consulta web de solo lectura de los archivos archivados, conteos y detalle. | Clasificar ni producir indicadores. |
+| `templates/movimientos.html` | Pantalla de archivos, conteos y detalle. | Mostrar indicadores. |
+| `test_movimientos.py`, `test_archivo_movimientos.py`, `test_consulta_movimientos.py` | Verificar lectura, errores, archivo, idempotencia, control LT22 y consulta web. | — |
 
 ### 7.2 Modelo de datos y migraciones
 
@@ -106,9 +129,12 @@ Operaciones confirme las reglas.
 | --- | --- | --- |
 | `ArchivoMovimientos` | `nombre`, `sha256`, `columnas`, `contenido`, `filas`, `registrado_en` | `sha256` único; un origen por contenido. |
 | `CargaMovimientos` | `archivo`, `nombre_recibido`, `registrada_en`, `repetida` | Cada intento aceptado es un evento; no elimina eventos anteriores. |
+| `HojaOrigen` (INGESTA) | Archivo, nombre, fila de encabezado, huella, filas, columnas y estado. | Una hoja vigente por corte; historial de versiones. |
 
-La migración `0005` agrega ambas tablas. No se enlazan por una fecha inferida a
-los cierres de productividad.
+La migración `0005` agrega `ArchivoMovimientos` y `CargaMovimientos`; INGESTA
+agrega `HojaOrigen` en una migración posterior. No se enlazan por una fecha
+inferida a los cierres de productividad. La consulta web no agrega modelos: lee
+`ArchivoMovimientos` y `CargaMovimientos`.
 
 ### 7.3 Entradas, salidas y errores
 
@@ -117,6 +143,8 @@ los cierres de productividad.
 | `MOVIMIENTOS*.XLSX` | `Sheet1`, encabezados del esquema, dibujo de estados, parejas A+B completas y únicas | Filas con valores de texto, archivo, fila y huella; íconos por celda | Identifica archivo y celda; no archiva |
 | Comando `guardar_movimientos` | Archivo legible y huella calculable | Origen y evento de carga | Falla sin agregar eventos |
 | Repetición | Misma huella | Un origen y un evento nuevo con `repetida=True` | — |
+| Hoja `LT22` | Hoja vigente del corte, encabezado y huella | Conteos por centro y diferencias contra `MOVIMIENTOS` | Falta la hoja o el encabezado; no compara |
+| Consulta web | Sesión y `ver_movimientos` | Archivos, conteos por centro y detalle | `403` sin permiso |
 
 ### 7.4 Reutilización del ETL anterior
 
@@ -125,6 +153,7 @@ los cierres de productividad.
 | Lectura de movimientos | `src/etl/jobs/lt22.py` recibe un CSV de 33 columnas | La aplicación lee XLSX de 33 y 69 columnas; el paquete anterior no trae lector de Excel ni un manifiesto que pruebe que estos archivos corresponden a ese CSV. | Diferencia documentada; no se puede contrastar con el mismo caso. |
 | Renombrado y descarte de campos | `lt22.py` renombra, descarta columnas y elimina filas sin fecha de confirmación | La aplicación conserva todas las columnas y filas originales. | Diferencia aprobada para preservar el origen; filtros pendientes (D03). |
 | Clasificación de almacenes | `lt22.py` clasifica pares de tipos de almacén en `tipo_movimiento` | La aplicación no clasifica hasta que Operaciones confirme la equivalencia con ZLP70. | Bloqueada (D04). |
+| Hoja `LT22` como control | `lt22.py` lee un CSV de 33 columnas; no hay antecedente de una hoja de control | La aplicación no clasifica; solo cuenta y contrasta | D06; M05 |
 | Persistencia | `lt22.py` escribe `tbl_lt22` | La aplicación archiva bytes y JSON; la tabla de indicadores no existe todavía. | Decisión de secuencia. |
 
 La lectura de XLSX reutiliza `leer_hoja` de
@@ -133,10 +162,15 @@ La lectura de XLSX reutiliza `leer_hoja` de
 
 ### 7.5 Seguridad y permisos
 
-- El comando es local y no crea una superficie web.
+- El comando es local; la única superficie web de MOVIMIENTOS es la consulta de
+  solo lectura de M06.
 - Los bytes originales se guardan en SQLite, que está fuera de Git.
 - No se copian credenciales ni datos del ETL anterior.
 - La hora registrada es la de importación; no se presenta como extracción SAP.
+- La hoja `LT22` se lee desde INGESTA; la consulta del libro es de solo lectura y
+  MOVIMIENTOS agrega su propia consulta web.
+- La consulta web exige `ver_movimientos`; no permite editar, clasificar ni
+  producir indicadores.
 
 ### 7.6 Estrategia de pruebas
 
@@ -144,6 +178,8 @@ La lectura de XLSX reutiliza `leer_hoja` de
 | --- | --- | --- |
 | Lectura | `.venv/bin/python src/manage.py test honda_operacion.test_movimientos` | 3 pruebas: tres formatos, encabezado alterado, clave vacía o repetida. |
 | Archivo | `.venv/bin/python src/manage.py test honda_operacion.test_archivo_movimientos` | 2 pruebas: idempotencia por huella y conservación de bytes/celdas. |
+| Control LT22 | `.venv/bin/python src/manage.py test honda_operacion.test_movimientos` | Comparación por centro del 03-12; hoja faltante; sin clasificación. |
+| Consulta web | `.venv/bin/python src/manage.py test honda_operacion.test_consulta_movimientos` | 200/403; listado, conteos y detalle sin indicadores. |
 | Lectura manual | `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX` | Conteos, centros e íconos sin escribir en la base. |
 | Archivo real | `.venv/bin/python src/manage.py guardar_movimientos data/MOVIMIENTOS.XLSX` | Agrega un evento al historial; no repetir en el piloto sin decisión. |
 
@@ -156,6 +192,7 @@ La lectura de XLSX reutiliza `leer_hoja` de
 | Estados y anulaciones incluidos | Indicador incorrecto | D03 bloquea M04 |
 | Equivalencia de categorías con ZLP70 | Conciliación inválida | D04 bloquea M04 |
 | Clave orden+posición entre archivos | Duplicados o uniones incorrectas | D05 bloquea M04 |
+| Diferencias `LT22` vs `MOVIMIENTOS` | No se puede usar como detalle | D06 abierta |
 
 ### 7.8 Trazabilidad
 
@@ -166,6 +203,8 @@ La lectura de XLSX reutiliza `leer_hoja` de
 | C04 | `guardar_movimientos`, modelos | `test_archivo_movimientos`; dos cargas, un origen y dos eventos |
 | C05 | `ArchivoMovimientos` | Pendiente de D01; no hay prueba de extracción |
 | C06 | Clasificación futura | Pendiente de D02–D05 |
+| C07 | `comparar_movimientos` | `test_movimientos`; control LT22 del 03-12 |
+| C08 | `consulta_movimientos.py` | `test_consulta_movimientos`; 200/403 |
 
 ## 8. Criterios de aceptación
 
@@ -177,6 +216,8 @@ La lectura de XLSX reutiliza `leer_hoja` de
 | C04 | Dos cargas del mismo archivo dejan un origen y dos eventos; los bytes recuperados conservan la huella y una fila conserva su celda e ícono. | M03a | M03a |
 | C05 | Un corte identificado muestra fecha, hora, zona, parámetros y fuente; no se usa una fecha de creación como extracción. | M03b | M03b (bloqueada) |
 | C06 | La clasificación y la conciliación reproducen un caso de control aprobado por Operaciones. | M04 | M04 (bloqueada) |
+| C07 | La hoja `LT22` del 03-12 se compara por centro con `MOVIMIENTOS-3`: los conteos y las diferencias son visibles; no se clasifica ni se produce indicador. | M05 | M05 |
+| C08 | La consulta de movimientos muestra los archivos archivados, los conteos por centro y el detalle de filas e íconos; 403 sin permiso; no clasifica ni produce indicador. | M06 | M06 |
 
 ## 9. Dudas abiertas
 
@@ -187,6 +228,7 @@ La lectura de XLSX reutiliza `leer_hoja` de
 | D03 | ¿Qué estados y anulaciones se incluyen en cada indicador? ¿Sigue vigente el descarte de fecha de confirmación vacía del ETL anterior? | Confirmación de Operaciones | M04 |
 | D04 | ¿Cómo se traducen `ABASTECIMIENTO`, `PICKING` y `PICKING KITS` del ETL anterior a las actividades de ZLP70? | Regla de Operaciones | M04 |
 | D05 | ¿La pareja orden+posición identifica una operación entre archivos o debe incluir centro, almacén u otro atributo? | Confirmación de Operaciones | M04 |
+| D06 | ¿Qué explica las diferencias entre la hoja `LT22` y el archivo `MOVIMIENTOS` del mismo corte? | Hora, parámetros o consulta de extracción; confirmación de Operaciones | M05 como control; no como detalle |
 
 ## 10. Historial de cambios
 
@@ -194,3 +236,4 @@ La lectura de XLSX reutiliza `leer_hoja` de
 | --- | --- | --- | --- |
 | 2026-12-07 | 0.1 | Migración desde `specs/movimientos.md` a la estructura SDD. Se conserva el original en `historial.md`. | Daniel |
 | 2026-12-07 | 0.3 | Fusión del plan técnico en la spec; simplificación del proceso. Sin cambio de reglas. | Daniel |
+| 2026-12-10 | 0.4 | Hoja `LT22` como control, consulta web de solo lectura (M05/M06) y conciliación por centro. Aprobada por Daniel el 10-dic-2026. | OpenCode |

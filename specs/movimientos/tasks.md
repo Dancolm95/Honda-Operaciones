@@ -1,10 +1,11 @@
 # Tareas — MOVIMIENTOS
 
-**Spec:** [`spec.md`](spec.md), versión 0.3, borrador con alcance aprobado el
-7 de diciembre de 2026; el enfoque técnico está en
+**Spec:** [`spec.md`](spec.md), versión 0.4, aprobada el 10 de diciembre de
+2026 para M05/M06; el enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
-**Estado del corte:** M01, M02, M02b y M03a verificadas. M03b y M04 bloqueadas
-por datos y reglas de Operaciones.
+**Estado del corte:** M01, M02, M02b y M03a verificadas. M05 pendiente de
+INGESTA; M06 pendiente del permiso de consulta. M03b y M04 bloqueadas por datos
+y reglas de Operaciones.
 
 Los IDs se conservan desde el
 [`movimientos_historial.md`](../archivo/movimientos_historial.md). La evidencia
@@ -20,6 +21,8 @@ detallada está en ese documento.
 | M03a | Archivar origen e historial | M02, M02b, P05–P07, confirmación de Daniel | Dos cargas del mismo archivo dejan un origen y dos eventos; bytes y celda/ícono se recuperan; otro archivo crea otro origen. | [x] Verificado en base temporal y piloto. `test_archivo_movimientos` (2 pruebas). |
 | M03b | Identificar y consultar cortes | M03a, datos de extracción confirmados | Un corte muestra fecha, hora, zona, parámetros y fuente; una fecha de creación no se usa como extracción. | [ ] Bloqueada por D01. |
 | M04 | Clasificar y conciliar | `lt22.py`, diagnóstico, reglas de Operaciones | Reproducir un caso de control aprobado por centro y usuario, sin usar la coincidencia 902→301 como prueba única. | [ ] Bloqueada por D02–D05. |
+| M05 | LT22 como control de movimientos | I02, spec v0.4 | Comparar conteos por centro LT22 vs MOVIMIENTOS del 03-12; mostrar diferencias; no clasificar ni producir indicador. | [ ] Pendiente. |
+| M06 | Consulta web de movimientos | M03a, spec v0.4 | Lista archivos archivados, conteos por centro, búsqueda y detalle; 403 sin permiso; no clasifica ni produce indicador. | [ ] Pendiente. |
 
 ## Evidencia de M01–M03a
 
@@ -38,6 +41,41 @@ detallada está en ese documento.
   el piloto se aplicó la migración `0005` y se archivaron los tres originales:
   392, 1866 y 1773 filas; cargas 1, 2 y 3. Los dos cierres y cinco reportes de
   productividad siguieron registrados.
+
+## Tareas abiertas
+
+### M05 — LT22 como control de movimientos
+
+- [ ] Pendiente
+- **Fuente:** `spec.md` R10, C07 y D06; INGESTA I02.
+- **Alcance:** leer la hoja `LT22` vigente del corte, comparar conteos por
+  centro con el archivo `MOVIMIENTOS` y mostrar las diferencias. No clasifica
+  ni produce indicadores.
+- **No incluye:** usar `LT22` como detalle, interpretar sus columnas ni
+  reemplazar los íconos del SAP.
+- **Depende de:** I02 de INGESTA y la aprobación de la spec v0.4.
+- **Hecho cuando:** el 03-12 compara las 1.773 filas de datos de `LT22` contra
+  `MOVIMIENTOS-3` por centro; las diferencias son visibles; no hay
+  clasificación ni indicador.
+- **Evidencia:** pendiente.
+- **Bloqueo:** ninguno técnico; D06 limita la interpretación a control.
+
+### M06 — Consulta web de movimientos
+
+- [ ] Pendiente
+- **Fuente:** `spec.md` R11 y C08; M03a; permiso `ver_movimientos`.
+- **Alcance:** pantalla de solo lectura que lista los archivos archivados, sus
+  conteos por centro, búsqueda por orden o posición y detalle de filas e
+  íconos. Declara el permiso `ver_movimientos` en `ArchivoMovimientos` y lo
+  otorga al grupo. No clasifica ni produce indicadores.
+- **No incluye:** clasificación, filtros de estado, extracción o edición.
+- **Depende de:** M03a y la aprobación de la spec v0.4.
+- **Hecho cuando:** responde 200 con permiso y 403 sin permiso; lista los tres
+  archivos con sus conteos por centro; permite buscar y abrir una fila; no hay
+  indicador.
+- **Evidencia:** pendiente.
+- **Bloqueo:** D01 no impide listar archivos; la fecha de extracción sigue sin
+  identificarse.
 
 ## Tareas bloqueadas
 
