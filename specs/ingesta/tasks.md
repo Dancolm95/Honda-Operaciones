@@ -354,6 +354,44 @@ La carga es manual por corte; no hay vigilancia de carpetas.
     la fila 2. ZLP_75 conservó la fila 1 y continuó en la 3, con la
     numeración original. Pasaron las **78 pruebas** de
     `.venv/bin/python src/manage.py test honda_operacion`.
+  - Daniel aprobó el 10-dic-2026 mostrar LT22 del 02-12 y 03-12 con el
+    encabezado del extracto MOVIMIENTOS de 69 columnas. La consulta usa el
+    esquema validado de `movimientos_esquemas.json` en las dos vigencias
+    identificadas por corte y SHA-256 de hoja. Los valores mantienen sus
+    coordenadas y el XLSX archivado conserva sus propios encabezados.
+  - En ambos cortes, el primer par de confirmación (`R` y `S`) trae fecha
+    vacía y hora `0` en todas las filas. La consulta distingue ese primer
+    par del segundo (`U` y `V`), que trae la fecha y la hora registradas.
+    La fecha se muestra como DD/MM/AAAA. La hora se muestra como HH:MM:SS
+    con redondeo decimal al segundo, la precisión observada en ambos
+    cortes. En LT22 del 03-12, `U2` muestra `03/12/2026` para `46359` y
+    `V44` muestra `16:00:59` para `0.66734953703704003`. Se puede abrir
+    la celda para ver el serial completo y buscar por cualquiera de las
+    dos representaciones. Las horas de creación e inicio y fin de la orden
+    también se muestran como HH:MM:SS.
+  - Las fechas de inicio y fin de la orden (`AV` y `AW`) se muestran como
+    DD/MM/AAAA en ambos cortes. En la fila 82 del 02-12 se ven
+    `01/12/2026` y `02/12/2026`, con `46357` y `46358` disponibles al
+    abrir las celdas. En la fila 7 del 03-12 se ven `01/12/2026` y
+    `03/12/2026`, con `46357` y `46359` originales. La prueba cubre
+    búsqueda por fecha y serial, y conserva los vacíos de ambos cortes.
+  - La columna «Fecha-Confirmación» (`AT`), después de «Confirmación»,
+    muestra `02/12/2026` y `03/12/2026` en los cortes respectivos. Se
+    conservan los seriales `46358` y `46359`, visibles al abrir la celda.
+    La prueba de ambos cortes comprueba también que «Confirmación» (`AS`)
+    conserva su valor y su presentación originales.
+  - `lt22.py::limpiar_transformar_datos` del ETL anterior convertía fechas
+    y horas de CSV que ya llegaban en texto de calendario o reloj. En este
+    caso se conservan los seriales XLSX y se calcula la presentación
+    únicamente para la consulta.
+  - `.venv/bin/python src/manage.py test honda_operacion.test_ingesta.ConsultaWebLibroTests`
+    pasó **12 pruebas**. `.venv/bin/python src/manage.py test honda_operacion`
+    pasó **83 pruebas**. Se cotejaron los 69 encabezados de ambos extractos,
+    los valores por coordenada, la conservación de los bytes y el alcance
+    de la autorización. `manage.py check` en configuración normal y de
+    ensayo pasó sin incidencias. `manage.py makemigrations --check --dry-run`
+    pasó sin cambios. Todas las comprobaciones de Django usaron SQLite
+    en memoria. La huella del piloto fue la misma antes y después.
 - **Bloqueo:** ninguno técnico; D06 decide quién recibe el permiso.
 
 ### I04 — Versionado y correcciones por hoja

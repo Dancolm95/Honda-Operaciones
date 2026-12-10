@@ -60,14 +60,18 @@
         {% if consulta %}<a href="{% querystring filtros q=None %}">Limpiar búsqueda</a>{% endif %}
       </form>
 
-      <div class="tabla" role="region" aria-label="Filas en crudo" tabindex="0">
+      {% if encabezados_movimientos %}
+        <p><small>Encabezados del extracto MOVIMIENTOS de 69 columnas. Abre una fecha u hora para ver su valor original.</small></p>
+      {% endif %}
+      <div class="tabla" role="region" aria-label="{{ titulo_filas }}" tabindex="0">
         <table class="filas-crudas">
-          <caption>Filas en crudo</caption>
+          <caption>{{ titulo_filas }}</caption>
           <thead><tr>
             <th scope="col">Fila</th>
-            {% for encabezado in encabezados %}
+            {% for encabezado, nota in encabezados %}
               <th scope="col"{% if not encabezado %} aria-label="Sin encabezado"{% endif %}>
                 <span class="original">{{ encabezado }}</span>
+                {% if nota %}<br><small>{{ nota }}</small>{% endif %}
               </th>
             {% endfor %}
           </tr></thead>
@@ -75,7 +79,18 @@
             {% for numero, valores in filas %}
               <tr>
                 <th scope="row">{{ numero }}</th>
-                {% for valor in valores %}<td class="original">{{ valor }}</td>{% endfor %}
+                {% for valor, formato in valores %}
+                  {% if formato %}
+                    <td>
+                      <details>
+                        <summary>{{ formato }}</summary>
+                        <p>Valor original <code class="original">{{ valor }}</code></p>
+                      </details>
+                    </td>
+                  {% else %}
+                    <td class="original">{{ valor }}</td>
+                  {% endif %}
+                {% endfor %}
               </tr>
             {% empty %}
               <tr><td colspan="{{ encabezados|length|add:1 }}">{% if consulta %}No se encontraron filas con esa búsqueda.{% else %}No hay filas de datos.{% endif %}</td></tr>

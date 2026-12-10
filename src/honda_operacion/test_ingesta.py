@@ -24,6 +24,7 @@ from django.utils import timezone
 from .acceso import OPERADOR, ROL, permisos_productividad
 from .ingesta import archivar_libro, registrar_hojas, MAX_ARCHIVO, MAX_DESCOMPRIMIDO
 from .models import ArchivoOrigen, CargaOrigen, ContratoHoja, HojaOrigen, HojaVigente
+from .movimientos import nombre_columna
 from .productividad import leer_hoja
 
 
@@ -650,7 +651,7 @@ class ConsultaWebLibroTests(TestCase):
         self.assertContains(detalle, "Encabezado en fila 2")
         self.assertContains(detalle, "101 filas · 30 columnas")
         self.assertContains(detalle, carga_03.archivo.sha256)
-        self.assertIn(detalle.context["hoja"].encabezados["A"], detalle.context["encabezados"])
+        self.assertIn((detalle.context["hoja"].encabezados["A"], None), detalle.context["encabezados"])
         self.assertEqual([numero for numero, _ in detalle.context["filas"][:2]], [1, 3])
 
     def test_lrf1_muestra_encabezados_una_vez_y_busca_solo_en_datos(self):
@@ -691,6 +692,109 @@ class ConsultaWebLibroTests(TestCase):
         self.assertNotContains(ultima, ">Siguiente</a>")
         self.assertEqual(ultima.context["filas"][-1][0], 1774)
 
+    def test_lt22_de_ambos_cortes_usa_encabezados_movimientos_en_las_mismas_coordenadas(self):
+        casos = (
+            (LIBRO_02, CORTE, "MOVIMIENTOS-2.XLSX", "08:47:17"),
+            (LIBRO_03, date(2026, 12, 3), "MOVIMIENTOS-3.XLSX", "10:18:13"),
+        )
+        columnas = [nombre_columna(indice) for indice in range(1, 70)]
+        for libro, corte, movimientos, hora in casos:
+            with self.subTest(corte=corte):
+                carga = self.guardar(libro, corte)
+                respuesta = self.client.get(self.url, {"hoja": "LT22", "corte": corte.isoformat()})
+                originales = leer_hoja(libro, "LT22")
+                encabezados_sap = leer_hoja(DATA / movimientos, "Sheet1")[1]
+
+                self.assertContains(respuesta, "Encabezados del extracto MOVIMIENTOS de 69 columnas")
+                self.assertEqual([nombre for nombre, _ in respuesta.context["encabezados"]],
+                                 [encabezados_sap[columna] for columna in columnas])
+                for numero, celdas in respuesta.context["filas"]:
+                    self.assertEqual([valor for valor, _ in celdas],
+                                     [originales[numero].get(columna, "") for columna in columnas])
+                celdas = dict(zip(columnas, respuesta.context["filas"][0][1]))
+                self.assertEqual(celdas["R"], ("", None))
+                self.assertEqual(celdas["S"], ("0", None))
+                self.assertEqual(celdas["U"], (originales[2]["U"], corte.strftime("%d/%m/%Y")))
+                self.assertEqual(celdas["V"], (originales[2]["V"], hora))
+                self.assertEqual(celdas["P"], ("UN", None))
+                self.assertEqual(celdas["AS"], (originales[2].get("AS", ""), None))
+                self.assertEqual(celdas["AT"], (originales[2]["AT"], corte.strftime("%d/%m/%Y")))
+                self.assertEqual(celdas["BG"], (originales[2]["BG"], None))
+                self.assertEqual(celdas["BI"], (originales[2]["BI"], None))
+                self.assertEqual(respuesta.context["hoja"].encabezados, originales[1])
+                carga.archivo.refresh_from_db()
+                self.assertEqual(bytes(carga.archivo.contenido), libro.read_bytes())
+
+    def test_lt22_distingue_los_campos_de_confirmacion_y_muestra_la_fecha_legible(self):
+        self.guardar()
+        for consulta in ("03/12/2026", "46359"):
+            with self.subTest(consulta=consulta):
+                respuesta = self.client.get(self.url, {"hoja": "LT22", "q": consulta})
+                self.assertContains(respuesta, "Primer campo · 0 en el archivo")
+                self.assertContains(respuesta, "Segundo campo · hora registrada")
+                self.assertContains(
+                    respuesta,
+                    '<details><summary>03/12/2026</summary>'
+                    '<p>Valor original <code class="original">46359</code></p></details>',
+                    html=True,
+                )
+                self.assertEqual(respuesta.context["filas"][0][0], 2)
+
+    def test_lt22_muestra_hora_legible_y_busca_por_hora_o_valor_original(self):
+        self.guardar()
+        hora = "16:00:59"
+        original = "0.66734953703704003"
+        for consulta in (hora, original):
+            with self.subTest(consulta=consulta):
+                respuesta = self.client.get(self.url, {"hoja": "LT22", "q": consulta})
+                self.assertIn(44, [numero for numero, _ in respuesta.context["filas"]])
+                self.assertContains(
+                    respuesta,
+                    f'<details><summary>{hora}</summary>'
+                    f'<p>Valor original <code class="original">{original}</code></p></details>',
+                    html=True,
+                )
+
+    def test_lt22_muestra_fechas_de_inicio_y_fin_sin_completar_vacios(self):
+        casos = (
+            (LIBRO_02, CORTE, 82, "46358", "02/12/2026", 2),
+            (LIBRO_03, date(2026, 12, 3), 7, "46359", "03/12/2026", 612),
+        )
+        columnas = [nombre_columna(indice) for indice in range(1, 70)]
+        for libro, corte, fila, serial_fin, fecha_fin, fila_vacia in casos:
+            self.guardar(libro, corte)
+            filtro = {"hoja": "LT22", "corte": corte.isoformat()}
+            for consulta in ("46357", "01/12/2026"):
+                with self.subTest(corte=corte, consulta=consulta):
+                    respuesta = self.client.get(self.url, {**filtro, "q": consulta})
+                    self.assertContains(
+                        respuesta,
+                        '<details><summary>01/12/2026</summary>'
+                        '<p>Valor original <code class="original">46357</code></p></details>',
+                        html=True,
+                    )
+                    celdas = dict(zip(columnas, dict(respuesta.context["filas"])[fila]))
+                    self.assertEqual(celdas["AV"], ("46357", "01/12/2026"))
+                    self.assertEqual(celdas["AW"], (serial_fin, fecha_fin))
+            pagina = (fila_vacia - 2) // 50 + 1
+            respuesta = self.client.get(self.url, {**filtro, "pagina": pagina})
+            celdas_vacias = dict(zip(columnas, dict(respuesta.context["filas"])[fila_vacia]))
+            self.assertEqual(celdas_vacias["AV"], ("", None))
+            self.assertEqual(celdas_vacias["AW"], ("", None))
+
+    def test_lt22_conserva_la_presentacion_original_fuera_de_las_hojas_aprobadas(self):
+        otro_corte = date(2026, 12, 4)
+        self.guardar(corte=otro_corte)
+        modificado = editar_hojas({"LT22": lambda xml: poner_celda(xml, "V2", "0.5", "n")})
+        self.guardar(contenido=modificado)
+        for corte, valor in ((otro_corte, "0.42931712962962998"), (date(2026, 12, 3), "0.5")):
+            with self.subTest(corte=corte):
+                respuesta = self.client.get(self.url, {"hoja": "LT22", "corte": corte.isoformat()})
+                self.assertFalse(respuesta.context["encabezados_movimientos"])
+                self.assertContains(respuesta, "Filas en crudo")
+                self.assertEqual(respuesta.context["encabezados"][21], ("Lote", None))
+                self.assertEqual(respuesta.context["filas"][0][1][21], (valor, None))
+
     def test_busca_en_toda_la_hoja_y_muestra_textos_escapados_y_crudos(self):
         def cruda(xml):
             xml.find("m:sheetData", NS).clear()
@@ -709,9 +813,10 @@ class ConsultaWebLibroTests(TestCase):
         self.guardar(contenido=editar_hojas({"Base": cruda}))
         filtro = {"corte": "2026-12-03", "hoja": "Base"}
         respuesta = self.client.get(self.url, {**filtro, "q": " 000123 "})
-        self.assertEqual(respuesta.context["filas"], [
-            (2, [" 000123 ", "45200", "#REF!", "", "SP", "SPT", "<b>Prueba</b>"]),
-        ])
+        numero, celdas = respuesta.context["filas"][0]
+        self.assertEqual(numero, 2)
+        self.assertEqual([valor for valor, _ in celdas],
+                         [" 000123 ", "45200", "#REF!", "", "SP", "SPT", "<b>Prueba</b>"])
         self.assertContains(respuesta, '<td class="original"> 000123 </td>')
         self.assertContains(respuesta, "&lt;b&gt;Prueba&lt;/b&gt;")
         self.assertNotContains(respuesta, "<b>Prueba</b>")
