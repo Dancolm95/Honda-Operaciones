@@ -58,3 +58,29 @@ class CargaMovimientos(models.Model):
 
     class Meta:
         ordering = ["-pk"]
+
+
+class ArchivoOrigen(models.Model):
+    nombre = models.CharField(max_length=255)
+    sha256 = models.CharField(max_length=64, unique=True)
+    contenido = models.BinaryField()
+    recibido_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        permissions = [
+            ("archivar_libro", "Puede archivar el libro de un corte"),
+            ("ver_ingesta", "Puede consultar los libros archivados"),
+        ]
+
+
+class CargaOrigen(models.Model):
+    archivo = models.ForeignKey(
+        ArchivoOrigen, on_delete=models.PROTECT, related_name="cargas"
+    )
+    corte = models.DateField()
+    nombre_recibido = models.CharField(max_length=255)
+    registrada_en = models.DateTimeField(auto_now_add=True)
+    repetida = models.BooleanField()
+
+    class Meta:
+        ordering = ["-pk"]

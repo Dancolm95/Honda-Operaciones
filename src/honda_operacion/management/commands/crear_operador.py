@@ -5,6 +5,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from honda_operacion.acceso import OPERADOR, PERMISOS, ROL
+from honda_operacion.models import ArchivoOrigen
 
 
 class Command(BaseCommand):
@@ -22,6 +23,13 @@ class Command(BaseCommand):
         )
         if permisos.count() != len(PERMISOS):
             raise CommandError("Faltan permisos. Ejecuta migrate antes de crear la cuenta.")
+        permisos_ingesta = Permission.objects.filter(
+            content_type__app_label="honda_operacion",
+            content_type__model="archivoorigen",
+            codename__in=[codigo for codigo, _ in ArchivoOrigen._meta.permissions],
+        )
+        if permisos_ingesta.count() != len(ArchivoOrigen._meta.permissions):
+            raise CommandError("Faltan permisos de ingesta. Ejecuta migrate antes de crear la cuenta.")
         usuario = get_user_model()(username=OPERADOR)
         usuario.set_unusable_password()
         try:
@@ -30,5 +38,6 @@ class Command(BaseCommand):
             raise CommandError(" ".join(error.messages)) from error
         usuario.save()
         grupo.permissions.set(permisos)
+        grupo.permissions.add(*permisos_ingesta)
         usuario.groups.add(grupo)
         self.stdout.write(f"Cuenta creada. Para habilitar el ingreso, usa changepassword {usuario.username}.")

@@ -2,14 +2,15 @@
 
 **Spec:** [`spec.md`](spec.md), versión 0.1, aprobada el 10 de diciembre de
 2026; el enfoque técnico está en [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
-**Estado:** I01, I02, I03a, I03b e I04 pendientes. La spec está aprobada.
+**Estado:** I01 implementada, pendiente de revisión; I02, I03a, I03b e I04
+pendientes. La spec está aprobada.
 La carga es manual por corte; no hay vigilancia de carpetas.
 
 ## Resumen
 
 | ID | Resultado | Depende de | Hecho cuando | Estado / evidencia |
 | --- | --- | --- | --- | --- |
-| I01 | Archivar el libro del corte | — | 02-12 y 03-12 archivados por SHA-256; dos cargas del mismo archivo dejan un origen y dos eventos; bytes y hash recuperables. | [ ] Pendiente. |
+| I01 | Archivar el libro del corte | — | 02-12 y 03-12 archivados por SHA-256; dos cargas del mismo archivo dejan un origen y dos eventos; bytes y hash recuperables. | [x] Implementada el 10-dic-2026; evidencia abajo. Pendiente de revisión. |
 | I02 | Registrar hojas y contratos | I01 | El 03-12 registra 10 hojas con fila de encabezado, rango, huella y estado; hoja desconocida o encabezado distinto se reporta sin bloquear las demás. | [ ] Pendiente. |
 | I03a | Carga y vista previa del libro | I02 | Subir el libro del 03-12 desde la web, ver las 10 hojas detectadas con estado y corregir errores de archivo o encabezado sin guardar. | [ ] Pendiente. |
 | I03b | Consulta del libro | I03a | Elegir corte y hoja, filtrar, buscar y abrir filas en crudo; 403 sin permiso; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y tableros como `por_confirmar`; sin totales. | [ ] Pendiente. |
@@ -19,7 +20,7 @@ La carga es manual por corte; no hay vigilancia de carpetas.
 
 ### I01 — Archivar el libro del corte
 
-- [ ] Pendiente
+- [x] Implementada el 10-dic-2026; pendiente de revisión de OpenCode.
 - **Fuente:** `spec.md` R01, R02 y R09; M03a; confirmación de Daniel del
   10-dic-2026.
 - **Alcance:** modelos `ArchivoOrigen` y `CargaOrigen`; comando
@@ -33,7 +34,61 @@ La carga es manual por corte; no hay vigilancia de carpetas.
 - **Hecho cuando:** los libros del 02-12 y 03-12 se archivan; dos cargas del
   mismo archivo dejan un origen y dos eventos; un archivo distinto crea otro
   origen; bytes y hash se recuperan.
-- **Evidencia:** pendiente.
+- **Evidencia (10-dic-2026):**
+  - Rama `task/ingesta-I01`, creada desde `main` con
+    `git status --porcelain` vacío. Solo se implementa I01.
+  - Modelos `ArchivoOrigen` (SHA-256 único, bytes y recepción) y `CargaOrigen`
+    (corte explícito, nombre recibido, hora e indicador de repetición), con
+    transacción conjunta. Migración `0006_archivoorigen_cargaorigen` posterior
+    a `0005`; declara ambos permisos y los otorga al grupo administrador
+    existente. `crear_operador` también los otorga en instalaciones nuevas.
+  - Servicio `ingesta.archivar_libro` y comando `archivar_libro ARCHIVO
+    --fecha AAAA-MM-DD`: validan extensión, límite de 20 MiB, límite de
+    100 MiB descomprimido, integridad ZIP y metadatos XLSX. No interpretan
+    celdas, registran hojas, validan contratos ni calculan indicadores.
+  - Reutilización revisada: `usuarios.py::main` y `lt22.py::main` del ETL
+    anterior cargan CSV, transforman e insertan datos; no tienen archivo por
+    contenido ni historial de intentos. Se aplica la diferencia aprobada en
+    `spec.md` §7.4 y el patrón de M03a
+    (`guardar_movimientos.Command.handle`: `get_or_create` por SHA-256 y un
+    evento por carga). Ambos conservan un origen ante una repetición y crean
+    otro ante contenido distinto, verificado con archivos reales en sus
+    respectivas pruebas de regresión.
+  - Integración real en `productividad_piloto.sqlite3`, justificada por el
+    «Hecho cuando» de I01: respaldo SQLite previo en
+    `database/respaldo_pre_ingesta_I01.sqlite3` (fuera de Git);
+    `.venv/bin/python src/manage.py migrate --noinput` aplicó `0006` con éxito.
+    Se ejecutaron, en orden:
+
+    ```bash
+    .venv/bin/python src/manage.py archivar_libro 'data/Seguimiento 02-12-2026.xlsx' --fecha 2026-12-02
+    .venv/bin/python src/manage.py archivar_libro 'data/Seguimiento 02-12-2026.xlsx' --fecha 2026-12-02
+    .venv/bin/python src/manage.py archivar_libro 'data/Seguimiento 03-12-2026.xlsx' --fecha 2026-12-03
+    ```
+
+    Resultado: archivo 1/cargas 1 y 2 (`repetida=False, True`), corte
+    `2026-12-02`; archivo 2/carga 3 (`False`), corte `2026-12-03`.
+    Una consulta con `manage.py shell` confirmó 2 orígenes y 3 eventos,
+    bytes recuperados idénticos a ambos archivos y SHA-256 recalculados:
+    902.398 bytes / `892b042d4051592391593705b48b3791f8b5224879152c7b2ec79ebfccd73bfd`
+    y 787.905 bytes / `aeb255044e7b50507804ca96c500bd62c05ad39bd76fd1b163a9a617208d91e8`.
+    También confirmó `user.has_perm` para ambos permisos y comparó las cinco
+    tablas previas de productividad/movimientos contra el respaldo: idénticas.
+  - `.venv/bin/python src/manage.py test honda_operacion.test_ingesta`:
+    **12 pruebas OK**, con ambos libros reales, repetición, cambio de nombre
+    y corte, fecha ausente/inválida, XLSX ilegible o dañado, ambos límites de
+    tamaño, rollback, unicidad de hash, permisos independientes y migración
+    sobre un grupo existente conservando sus permisos previos.
+  - `.venv/bin/python src/manage.py test honda_operacion`:
+    **47 pruebas OK**, incluidas las 35 previas.
+  - `.venv/bin/python src/manage.py makemigrations --check --dry-run`:
+    sin cambios pendientes. `manage.py check` y
+    `manage.py check --settings=honda_operacion.settings_ensayo`:
+    sin incidencias (ambos con `.venv/bin/python src/manage.py`).
+  - `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`:
+    OK; 392/1.866/1.773 filas y 33/69/69 columnas, respectivamente.
+  - No verificado en esta tarea: hojas, contratos, interfaz web y versionado
+    por hoja (I02–I04). La spec y `memory.md` no se modifican.
 - **Bloqueo:** ninguno.
 
 ### I02 — Registrar hojas y contratos
