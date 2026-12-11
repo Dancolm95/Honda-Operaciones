@@ -8,7 +8,10 @@ se realizó. Falta el detalle documental del recorrido para su cierre formal.
 P15.3 queda cancelada por decisión del 10-dic-2026: la prioridad es la
 entrega funcional visible. La presentación de incidencias con Operaciones sigue
 pendiente. P16 y P17 van después del bloque visible de INGESTA, MOVIMIENTOS y PANEL;
-dependen de INGESTA y de la aprobación de R09 v0.4.
+dependen de INGESTA y de la aprobación de R09 v0.4. Además, la decisión de
+fuente, frecuencia y captura registrada en
+[`../brechas_diagnostico.md`](../brechas_diagnostico.md) condiciona su alcance:
+si el origen aceptado deja de ser el libro, P16 y P17 deben redefinirse.
 
 Los IDs se conservan desde el
 [`productividad_historial.md`](../archivo/productividad_historial.md). La
@@ -114,7 +117,10 @@ criterio verificable.
   fila SAP conserva archivo, hoja y huella; los totales 1388/1054 y 1324/901
   siguen iguales.
 - **Evidencia:** pendiente.
-- **Bloqueo:** ninguno, una vez aprobadas las specs.
+- **Bloqueo:** decisión de fuente, frecuencia y captura (D-A de
+  [`../brechas_diagnostico.md`](../brechas_diagnostico.md)). Si el origen
+  aceptado no es el libro, el enlace a `Base`/`ZLP_70` y la procedencia deben
+  redefinirse.
 
 ### P17 — R09 por hoja
 
@@ -132,7 +138,9 @@ criterio verificable.
   modifica `LT22` o `LRF1` guarda el mismo cierre; una copia con `Base` o
   `ZLP_70` modificada se rechaza con revisión.
 - **Evidencia:** pendiente.
-- **Bloqueo:** aprobación de R09 v0.4.
+- **Bloqueo:** aprobación de R09 v0.4 y decisión de fuente, frecuencia y captura
+  (D-A de [`../brechas_diagnostico.md`](../brechas_diagnostico.md)). Con captura
+  horaria o con crudos, R09 debe reescribirse antes de implementar.
 
 ### P09.5 — Conservar la sesión local
 

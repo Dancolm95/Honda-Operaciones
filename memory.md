@@ -1,6 +1,6 @@
 # Memoria de continuidad
 
-**Última actualización:** 2026-12-10
+**Última actualización:** 2026-12-11
 
 Bitácora para retomar el trabajo. No sustituye `AGENTS.md`, las specs ni las
 tareas. Se actualiza solo después de un avance verificado o de un bloqueo
@@ -8,68 +8,118 @@ comprobado.
 
 ## Estado actual
 
-- El proceso SDD quedó simplificado a dos herramientas. OpenCode planifica,
-  redacta `spec.md` y `tasks.md`, revisa y reporta estado; Codex implementa una
-  sola tarea con pruebas y commit local. El handoff es `tasks.md`.
-- El plan técnico de PRODUCTIVIDAD y MOVIMIENTOS se fusionó en
-  `## 7. Enfoque técnico` de cada `spec.md` (v0.3). Los historiales quedaron en
-  `specs/archivo/` y la guía del ensayo en `specs/ensayo_productividad.md`.
-- La línea base del piloto quedó en Git con dos commits locales:
-  `8082015` (identidad visual y P13.2) y `d8a97cb` (MOVIMIENTOS M02–M03a).
-- Proceso versionado: `458b5c1` (AGENTS, diagnóstico y fuente del ETL),
-  `0692963` (primer proceso SDD y memoria) y `cf2db74` (migración de
-  PRODUCTIVIDAD y MOVIMIENTOS).
-- `AGENTS.md`, los ocho documentos de `docs/fase_1/` y el código fuente del ETL
-  anterior están versionados. El `.rar`, los datos y las credenciales siguen
+- **V01 (PANEL) está cerrada.** Se implementó en `6ac27a5` (10-dic-2026
+  16:51), se mergeó a `main` el 11-dic-2026 11:02 y se revisó formalmente ese
+  mismo día con veredicto `APROBADO`. La evidencia, el recorrido de C01–C05 y
+  la corrección documental B1 están en
+  [`specs/panel/tasks.md`](specs/panel/tasks.md#revisión-formal--11-dic-2026).
+- **Piloto verificado en solo lectura el 11-dic-2026.** `0008` está aplicada
+  desde el 10-dic-2026 16:43 (Lima); existe
+  `database/respaldo_pre_0008.sqlite3` (8.802.304 bytes, SHA-256
+  `79bd092423d4a490c8b7c6da63c63b6dff398c842cabc84c528923b11fa14536`,
+  última migración `0007`). El permiso `ver_movimientos` (id 65) está en el
+  grupo «Administrador de productividad» y `AlbertoMP-H` lo tiene efectivo.
+  El piloto conserva 2 orígenes, 5 eventos, 20 hojas, 20 vigencias, 3 archivos
+  de movimientos, 2 cierres y 5 reportes. Huella del piloto:
+  `b6b2d8a98068e4f67211161bbdd95c087e904e8c96c24a52a1ce5f92a9091a29`.
+- **Bloque funcional visible completo:** I01, I02, I03a, I03a.1, I03b, M06 y
+  V01 están verificados y mergeados. P01–P14 y P15.1 están verificadas; P15.2
+  solo espera el registro documental del recorrido con Alberto; P15.3 está
+  cancelada desde el 10-dic-2026.
+- **Suite y comprobaciones del 11-dic-2026:** 8 pruebas de
+  `test_panel` + migración de movimientos, 98 pruebas de la suite completa,
+  `manage.py check` local y de ensayo, `makemigrations --check --dry-run`,
+  `git diff --check 3b29a38 6ac27a5` y lectura de los tres archivos de
+  movimientos (392/1.866/1.773 filas). Todo pasó.
+- **Tabla de brechas:** [`specs/brechas_diagnostico.md`](specs/brechas_diagnostico.md).
+  Contrasta el diagnóstico de Operaciones con las specs, el código, Git y los
+  archivos del piloto. Es un análisis de planificación, no una spec aprobada.
+- **Hallazgos que afectan el orden:**
+  - La fuente para reconstruir el avance por corte u hora sigue sin decidirse.
+    Condiciona I03b.1, P16, P17 y las futuras specs de PENDIENTES, PACKING,
+    EXPORTACIÓN, ÁREAS y dashboards.
+  - La ingesta es parcial: el libro consolidado se archiva y `MOVIMIENTOS` lee
+    tres crudos, pero no se ingieren como conjunto los crudos de productividad,
+    pendientes, packing, exportación y áreas. En `data/` hay tres variantes de
+    crudos y libros del 02 y 03; la fecha de cada variante debe confirmarse y no
+    hay archivos horarios.
+  - `ZLP_75` y `ZLP_55` traen en la misma hoja una sección
+    `FINAL DIA ANTERIOR` y otra `ACTUAL`/`ACTUALIZADO`. Eso permite una base
+    diaria, no una serie horaria. Está verificado en el XLSX del 03-12.
+  - La administración mensual de usuarios, los dashboards con indicadores y la
+    regla N+1 no existen en ninguna spec. No se pueden implementar sin spec y
+    decisión de Operaciones.
+  - La consulta del libro pierde el formato declarado por el XLSX y trata cada
+    hoja como una sola tabla. Los detalles verificados están en
+    `specs/brechas_diagnostico.md` §4; son insumo para I03b.1, no un alcance
+    aprobado.
+- **I03b.1 no está definida.** INGESTA sigue en `spec.md` v0.2 aprobada; no se
+  redactó la v0.3 ni se registró alcance en `specs/ingesta/tasks.md`. La
+  revisión de I03b.1 no ha empezado.
+- **Proceso y adaptadores:** OpenCode planifica, redacta specs y revisa; Codex
+  implementa una tarea aprobada con pruebas y commit local. Adaptadores en
+  `.opencode/agents` (`planner`, `reviewer`), `.opencode/commands`
+  (`sdd-spec`, `sdd-review`, `sdd-status`), `.codex/agents/implementer.toml`,
+  `.agents/skills/sdd-implement` y `.codex/rules`.
+- **Git:** `main` está en `6ac27a5`; las ramas `task/*` de I01–I03b, M06 y V01
+  siguen locales. El `.rar`, los datos, las credenciales y las bases quedan
   fuera de Git.
-- PRODUCTIVIDAD tiene `spec.md` v0.4 aprobada (R09 por hoja y enlace con
-  INGESTA) y `tasks.md` con P16–P17. MOVIMIENTOS tiene `spec.md` v0.4 aprobada
-  para M05/M06 (`LT22` como control y consulta web) y `tasks.md`. Las versiones
-  v0.3 siguen registradas en el historial de cada spec.
-- P15.3 — Demostración del 18 quedó **cancelada** el 10-dic-2026 por decisión
-  del cliente. La prioridad es entregar funcionalidad visible, no una
-  simulación.
-- El 10-dic-2026 se redactaron y aprobaron los borradores de INGESTA y PANEL,
-  y el cambio de PRODUCTIVIDAD/MOVIMIENTOS. Orden visible: I01, I02, I03a,
-  I03a.1, I03b, M06, V01; después P16–P17, I04 y Pendientes/Packing.
-- I01, I02, I03a, I03b y M06 quedaron verificadas, aprobadas y mergeadas a
-  `main` el 10-dic-2026 (commits `e9e334b`, `8eb6ca8`, `7e86090`, `ff77873`,
-  `77d4ad6`, `7606429`, `b63f618` y `d49faba`). I03a.1 cargó el piloto por la
-  web: `0007`, 2 orígenes, 5 eventos, 20 hojas y 20 vigencias; 2.872/2.834
-  filas; los 2 cierres, 5 reportes y 3 movimientos siguen intactos. La consulta
-  del libro está en `spec.md` v0.2; M06 leyó los 3 archivos de movimientos sin
-  escribir. La suite completa tiene 91 pruebas. `0008` sigue pendiente en el
-  piloto.
-- Adaptadores: OpenCode en `.opencode/agents` (`planner`, `reviewer`) y
-  `.opencode/commands` (`sdd-spec`, `sdd-review`, `sdd-status`); Codex en
-  `.codex/agents/implementer.toml`, `.agents/skills/sdd-implement` y
-  `.codex/rules`. Las reglas de Codex se probaron con `codex execpolicy check`
-  (`git push` y `git add .` bloqueados; `git status` permitido).
-- La suite completa pasa: `.venv/bin/python src/manage.py test honda_operacion`
-  ejecuta 47 pruebas. `manage.py check` pasa en configuración local y de ensayo.
-- El 7-dic-2026 Daniel confirmó que, tras reiniciar Django en el puerto 8000,
-  la sesión de `AlbertoMP-H` siguió activa y `/cierres/` cargó sin nuevo
-  ingreso; P09.5 quedó cerrada.
+
+## Decisiones confirmadas
+
+| Fecha | Quién | Decisión | Registro |
+| --- | --- | --- | --- |
+| 2026-12-10 | Daniel | Aprobar INGESTA, PANEL, PRODUCTIVIDAD v0.4 y MOVIMIENTOS v0.4 para el bloque visible | Encabezados de cada `spec.md`; [`hoja_de_ruta.md`](specs/hoja_de_ruta.md) |
+| 2026-12-10 | Daniel | Cancelar la demostración del 18 y priorizar funcionalidad visible | `hoja_de_ruta.md`; `specs/productividad/tasks.md` P15.3 |
+| 2026-12-10 | Daniel | Mostrar `LT22` de ambos cortes con el encabezado del extracto MOVIMIENTOS de 69 columnas | `specs/ingesta/spec.md` v0.2; I03b |
+| 2026-12-10 | Daniel | Aprobar V01; su alcance incluye respaldo, `0008` y verificación del permiso en el piloto | `specs/panel/spec.md`; `specs/panel/tasks.md` |
+| 2026-12-11 | Revisor independiente | Cerrar V01 con veredicto `APROBADO` tras corregir B1 | `specs/panel/tasks.md` |
+
+No hay una decisión confirmada sobre la fuente, la frecuencia o el modo de
+captura. Las propuestas de `specs/brechas_diagnostico.md` no son aprobaciones.
+
+## Decisiones pendientes
+
+### D-A — Fuente, frecuencia y captura (principal)
+
+> ¿Qué fuente se acepta para reconstruir el avance por corte u hora: el libro
+> `Seguimiento` consolidado, los reportes crudos de SAP (`LT22`, `ZLP70`,
+> `LRF1`, `ZLP75`, `ZLP55`, `ZLP99`) o una combinación? ¿Con qué frecuencia se
+> captura cada fuente: un corte diario, varios cortes al día u hora por hora?
+> ¿La captura es manual o automática?
+
+Dependen de la respuesta: I03b.1, P16, P17, la posible spec v0.3 de INGESTA y
+las specs de PENDIENTES, PACKING, EXPORTACIÓN, ÁREAS y dashboards.
+
+### Otras decisiones registradas
+
+| Pregunta | Depende | Fuente |
+| --- | --- | --- |
+| ¿Qué asignaciones de `Base` rigen para períodos distintos del 2 y 3 de diciembre? ¿Cómo se registra una persona con dos códigos y una maestra revisada? | P04, P11 y el contenido de P16; no la mecánica de P16/P17 | PRODUCTIVIDAD D01, D04, D07 |
+| ¿Existen otros códigos de Kits además de `SPT09567` y cuál es el total de control aprobado? | Cierre operativo y futuros indicadores | PRODUCTIVIDAD D02, D05 |
+| ¿Qué transacción, variante, fecha, hora, zona y período corresponden a cada extracción SAP? | M03b y la trazabilidad temporal de cualquier fuente | MOVIMIENTOS D01; PRODUCTIVIDAD D03 |
+| ¿`ZLP_75` y `ZLP_55` equivalen a `RESUMEN EXPORTACION`? ¿Cuál es la fuente canónica de `LT22`, `LRF1` y `ZLP_99`? | EXPORTACIÓN, PENDIENTES, PACKING y conciliaciones | INGESTA D03, D05 |
+| ¿Desde cuándo rige N+1, cómo se cuentan fines de semana, feriados y horas de corte? | Spec de PENDIENTES/despacho | `docs/fase_1/07_hallazgos_y_preguntas_pendientes.md` |
+| ¿Qué reglas de roles, estados y equivalencia con `ZLP70` rigen para clasificar `LT22`? | M04; no bloquea M05 como control | MOVIMIENTOS D02–D05 |
 
 ## Próximo paso
 
-Aplicar `0008` al piloto con respaldo y verificar que `AlbertoMP-H` recibe
-`ver_movimientos`; después implementar V01 — Inicio con tarjetas. I03b y M06
-están verificadas y mergeadas. V01 agrega las tarjetas de Pendientes, Packing,
-Exportación y Áreas, y deja el inicio con datos reales y `por_confirmar`.
-P15.2 sigue pendiente solo de registro; P15.3 está cancelada. M03b y M04 siguen
-bloqueadas; M05 queda pendiente.
+**Confirmar con Operaciones la fuente y la frecuencia de captura antes de
+definir I03b.1.**
 
 ## Bloqueos conocidos
 
-- **P15.2:** pendiente la sesión con Alberto. Se hará una carga de repetición
-  idempotente, consulta y revisión de la corrección. La base no registra todavía
-  qué hizo Alberto.
+- **D-A:** sin fuente ni frecuencia acordadas no se define I03b.1 ni se inicia
+  P16/P17.
+- **P15.2:** falta el registro detallado del recorrido y las observaciones de
+  Alberto; la validación ocurrió, pero la base no registra qué hizo.
 - **M03b:** faltan fecha, hora, zona y parámetros de extracción SAP.
 - **M04:** faltan reglas de Operaciones sobre roles, estados, filtros y
-  equivalencia de categorías del ETL anterior con ZLP70.
-- **Productividad, otros cortes:** faltan la vigencia de las asignaciones de
-  `Base`, otras exclusiones de Kits y un total de control aprobado.
+  equivalencia de categorías del ETL anterior con `ZLP70`.
+- **Productividad, otros cortes:** faltan vigencia de `Base`, otras exclusiones
+  de Kits y un total de control aprobado.
+- **Specs inexistentes:** PENDIENTES/despacho (N+1), PACKING, EXPORTACIÓN,
+  ÁREAS y dashboard. No se implementan sin spec y decisión.
 
 ## Reglas de actualización
 
@@ -77,3 +127,4 @@ bloqueadas; M05 queda pendiente.
 - Enlazar la spec, tarea o commit de origen; no copiar requisitos completos.
 - No declarar una spec aprobada sin confirmación explícita del usuario.
 - No declarar una tarea cerrada si su «Hecho cuando» no se cumplió.
+- Distinguir lo verificado de lo reportado y lo propuesto de lo aprobado.

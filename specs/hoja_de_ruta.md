@@ -34,11 +34,39 @@ I03a, I03a.1, I03b, M06 y V01; P16–P17 van después. P15.3 queda cancelada. I0
 I02, I03a, I03b y M06 quedaron verificadas y mergeadas el 10-dic-2026
 (`e9e334b`, `8eb6ca8`, `7e86090`, `ff77873`, `77d4ad6`, `7606429`, `b63f618`
 y `d49faba`). I03a.1 cargó el piloto por la web: `0007`, 2 orígenes, 5 eventos,
-20 hojas y 20 vigencias. La consulta quedó en `spec.md` v0.2; `0008` sigue
-pendiente. El siguiente paso es V01.
+20 hojas y 20 vigencias. La consulta quedó en `spec.md` v0.2. La migración
+`0008` se aplicó al piloto el mismo día a las 16:43 (Lima), con respaldo
+`database/respaldo_pre_0008.sqlite3`; su estado se verificó el 11-dic. El
+siguiente paso fue V01.
 
 El calendario siguiente se conserva como referencia histórica; la fecha del 18
 ya no es una demostración.
+
+## Jueves 11 de diciembre
+
+V01 se mergeó a `main` en `6ac27a5` (fast-forward a las 11:02) y se revisó
+formalmente con veredicto `APROBADO`. La revisión encontró un bloqueo
+documental: la evidencia decía que `0008` seguía pendiente en el piloto. La
+lectura de solo lectura confirmó que `0008` está aplicada desde el 10-dic a las
+16:43 (Lima), con respaldo previo, y que `ver_movimientos` está en el grupo y en
+`AlbertoMP-H`. El piloto conserva 2 orígenes, 5 eventos, 20 hojas, 20 vigencias,
+3 archivos de movimientos, 2 cierres y 5 reportes. El acta corregida está en
+[`panel/tasks.md`](panel/tasks.md#revisión-formal--11-dic-2026). La suite pasó
+98 pruebas.
+
+Se contrastó el diagnóstico de Operaciones con las specs, el código y los
+archivos del piloto. El resultado está en
+[`brechas_diagnostico.md`](brechas_diagnostico.md). Lo esencial: los
+fundamentos de datos y trazabilidad están alineados; la ingesta de crudos, el
+avance por corte u hora y los deltas están cubiertos a medias; la administración
+mensual de usuarios, los dashboards con indicadores y la regla N+1 no existen.
+La prioridad es acordar con Operaciones la fuente, la frecuencia y el modo de
+captura. Esa decisión condiciona I03b.1, P16, P17 y las specs de Pendientes,
+Packing, Exportación, Áreas y dashboard. I03b.1 no se definió y la spec de
+INGESTA sigue en v0.2 aprobada. I04 y M05 no dependen de esa decisión.
+
+El siguiente paso es confirmar con Operaciones la fuente y la frecuencia de
+captura antes de definir I03b.1.
 
 ## Calendario original hasta la entrega
 

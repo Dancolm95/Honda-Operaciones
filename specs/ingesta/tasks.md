@@ -4,7 +4,9 @@
 2026; el enfoque técnico está en [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
 **Estado:** I01, I02 e I03a verificadas y mergeadas; I03a.1 hecha. I03b
 verificada y mergeada. I04 pendiente. La spec está aprobada (v0.2).
-La carga es manual por corte; no hay vigilancia de carpetas.
+La carga es manual por corte; no hay vigilancia de carpetas. I03b.1 no está
+definida: depende de la decisión de fuente, frecuencia y captura registrada en
+[`../brechas_diagnostico.md`](../brechas_diagnostico.md).
 
 ## Resumen
 
