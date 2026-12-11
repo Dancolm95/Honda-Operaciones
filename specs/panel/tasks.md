@@ -2,20 +2,23 @@
 
 **Spec:** [`spec.md`](spec.md), versión 0.1, aprobada el 10 de diciembre de
 2026; el enfoque técnico está en [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
-**Estado:** V01 implementada y verificada en SQLite temporal el 10-dic-2026.
-Revisión pendiente. El piloto aún necesita `0008` para la tarjeta de Movimientos.
+**Estado:** V01 implementada en `6ac27a5` (10-dic), mergeada a `main` el
+11-dic-2026 y revisada ese mismo día. El piloto tiene `0008` aplicada el
+10-dic-2026 y `ver_movimientos` verificado el 11-dic-2026. La revisión formal
+consta abajo.
 
 ## Resumen
 
 | ID | Resultado | Depende de | Hecho cuando | Estado / evidencia |
 | --- | --- | --- | --- | --- |
-| V01 | Inicio con tarjetas de todos los módulos | I03b, M06 | Tras el ingreso se ven las tarjetas de Productividad, Libro, Movimientos, Pendientes, Packing, Exportación y Áreas; con estado real, enlaces y `por_confirmar`. | [x] Implementada y verificada en SQLite temporal. Revisión pendiente. |
+| V01 | Inicio con tarjetas de todos los módulos | I03b, M06 | Tras el ingreso se ven las tarjetas de Productividad, Libro, Movimientos, Pendientes, Packing, Exportación y Áreas; con estado real, enlaces y `por_confirmar`. | [x] Commit del 10-dic-2026; mergeada a `main` y revisada el 11-dic-2026. Revisión APROBADO. Ver «Revisión formal». |
 
-## Tarea abierta
+## Tarea cerrada
 
 ### V01 — Inicio con tarjetas de todos los módulos
 
-- [x] Implementada y verificada en SQLite temporal. Revisión pendiente.
+- [x] Implementada el 10-dic-2026; revisada formalmente el 11-dic-2026
+  (APROBADO).
 - **Fuente:** `spec.md` R01–R08 y C01–C05; decisión de Daniel del
   10-dic-2026.
 - **Alcance:** extender la vista de inicio para mostrar tarjetas con datos
@@ -48,10 +51,77 @@ Revisión pendiente. El piloto aún necesita `0008` para la tarjeta de Movimient
     leyó los tres archivos y reportó 392, 1.866 y 1.773 filas, respectivamente.
   - `migrate honda_operacion 0008` se probó desde `0007` en un archivo SQLite
     temporal. El operador preexistente recibió `ver_movimientos`, vio las siete
-    tarjetas y obtuvo HTTP 200 en la consulta de Movimientos. Por indicación de
-    Daniel, el piloto quedó sin escrituras. El respaldo, la migración y la
-    verificación del permiso en el piloto siguen pendientes.
+    tarjetas y obtuvo HTTP 200 en la consulta de Movimientos. La única
+    escritura en el piloto fue la migración autorizada `0008`, aplicada el
+    10-dic-2026 a las 16:43 (Lima) con respaldo previo. El mensaje del commit
+    `6ac27a5` conserva la frase «Piloto sin escrituras», anterior a esa
+    migración, que ya no refleja el estado final del piloto.
 - **Bloqueo:** ninguno; aplican los valores por defecto de D01–D04.
+
+## Revisión formal — 11-dic-2026
+
+**Alcance revisado:** `6ac27a5` contra `3b29a38` (7 archivos, +379/−55), su
+«Hecho cuando», R01–R08 y C01–C05 de [`spec.md`](spec.md). `main`,
+`origin/main` y `task/panel-V01` apuntan al mismo commit.
+
+**Veredicto inicial:** `CAMBIOS NECESARIOS`, con un solo bloqueo documental
+(B1). No hubo defectos de código, pruebas ni datos.
+
+**B1 — evidencia desactualizada del piloto.** El encabezado y la evidencia de
+V01 decían que `0008` seguía pendiente en el piloto. La lectura de
+`productividad_piloto.sqlite3` en modo `ro` mostró lo contrario:
+
+| Comprobación | Resultado |
+| --- | --- |
+| Última migración aplicada | `honda_operacion 0008_permiso_movimientos`, 2026-12-10 21:43:43 UTC (16:43 Lima) |
+| Respaldo previo | `database/respaldo_pre_0008.sqlite3`, 8.802.304 bytes, SHA-256 `79bd092423d4a490c8b7c6da63c63b6dff398c842cabc84c528923b11fa14536`; última migración `0007` |
+| Permiso | `auth_permission` id 65 `ver_movimientos`; el grupo «Administrador de productividad» tiene 5 permisos, incluidos `ver_ingesta` y `ver_movimientos` |
+| Usuario | `AlbertoMP-H` pertenece al grupo; `has_perm('honda_operacion.ver_movimientos')` es verdadero |
+| Datos | 2 orígenes, 5 eventos, 20 hojas, 20 vigencias, 3 archivos de movimientos, 2 cierres y 5 reportes; sin cambios frente al respaldo salvo los permisos |
+| Huella del piloto | `b6b2d8a98068e4f67211161bbdd95c087e904e8c96c24a52a1ce5f92a9091a29`, estable durante la revisión |
+
+B1 quedó corregido en esta misma sección: el estado real es `0008` aplicada y
+permiso verificado. El mensaje del commit no se reescribe.
+
+**Verificaciones ejecutadas:**
+
+- `.venv/bin/python src/manage.py test honda_operacion.test_panel honda_operacion.test_consulta_movimientos.MigracionMovimientosTests`:
+  **8 pruebas OK**.
+- `.venv/bin/python src/manage.py test honda_operacion`: **98 pruebas OK**.
+- `.venv/bin/python src/manage.py check` y `--settings=honda_operacion.settings_ensayo`:
+  sin incidencias. `makemigrations --check --dry-run`: sin cambios.
+- `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`:
+  392 / 1.866 / 1.773 filas.
+- `git diff --check 3b29a38 6ac27a5`: sin errores. Árbol limpio al inicio y al
+  cierre de la revisión.
+- Render sobre una copia del piloto: 7 tarjetas en orden, datos reales, 4
+  `por_confirmar`, 0 «Sin cargar», 7 enlaces con HTTP 200 y las rutas
+  `/cierres/`, `/ingesta/` y `/movimientos/` con HTTP 200.
+- **No verificado:** la experiencia de ingreso en el piloto en vivo y la
+  apariencia/foco en navegador. Se comprobó con `test_client` y sobre una copia
+  para no escribir sesiones en el piloto.
+
+**Recorrido del «Hecho cuando»:** siete tarjetas (C01), estados reales o «Sin
+cargar» (C02), sesión y permisos (C03), `por_confirmar` sin totales (C04) y
+reutilización visual sin cálculos (C05) cumplen. Un usuario con solo
+`archivar_libro` ve el enlace de carga sin tarjetas; es el comportamiento fijado
+por las pruebas y D03 sigue abierta.
+
+**Sugerencias no bloqueantes:**
+
+- `spec.md` §4 y §7.2 citan `ArchivoOrigen`/`HojaOrigen`, pero `panel.py` lee
+  `CargaOrigen`/`HojaVigente`. Conviene precisar la traza en una revisión futura.
+- `database/ensayo_p13/ensayo.sqlite3` está en `0004`; si se usa para una
+  demostración, requiere migrar. Está fuera del alcance de V01.
+- Un corte con `CargaOrigen` y sin `HojaVigente` mostraría «Hojas vigentes 0»;
+  no ocurre en el piloto. Confirmar si ese estado es el deseado.
+- `test_panel` no cubre un usuario con `ver_ingesta` y `ver_movimientos`
+  simultáneos; no lo exigen C01–C05.
+
+**Veredicto final:** `APROBADO` (11-dic-2026). El revisor confirmó que B1 quedó
+resuelto, que la corrección no contradice la evidencia y que V01 puede cerrarse.
+No se reejecutó la suite porque el único cambio fue este `tasks.md`; el código
+sigue en `6ac27a5`, al que apuntan `main`, `origin/main` y `task/panel-V01`.
 
 ## Reglas de cierre
 
