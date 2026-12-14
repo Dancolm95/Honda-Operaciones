@@ -25,7 +25,7 @@ from .acceso import OPERADOR, ROL, permisos_productividad
 from .ingesta import archivar_libro, registrar_hojas, MAX_ARCHIVO, MAX_DESCOMPRIMIDO
 from .models import ArchivoOrigen, CargaOrigen, ContratoHoja, HojaOrigen, HojaVigente
 from .movimientos import indice_columna, nombre_columna
-from .productividad import leer_hoja
+from .productividad import leer_combinadas, leer_hoja
 
 
 DATA = settings.BASE_DIR / "data"
@@ -657,7 +657,7 @@ class ConsultaWebLibroTests(TestCase):
         self.assertContains(detalle, "101 filas · 30 columnas")
         self.assertContains(detalle, carga_03.archivo.sha256)
         self.assertIn((detalle.context["hoja"].encabezados["A"], None), detalle.context["encabezados"])
-        self.assertEqual([numero for numero, _ in detalle.context["filas"][:2]], [1, 3])
+        self.assertEqual([numero for numero, _ in detalle.context["filas"][:2]], [3, 4])
 
     def test_lrf1_muestra_encabezados_una_vez_y_busca_solo_en_datos(self):
         self.guardar()
@@ -668,9 +668,85 @@ class ConsultaWebLibroTests(TestCase):
         self.assertNotContains(respuesta, "Columna A")
         self.assertNotContains(respuesta, "Columna B")
         self.assertNotContains(respuesta, '<th scope="row">1</th>', html=True)
+        self.assertNotContains(respuesta, '<select class="rango-bloque"')
         self.assertEqual(respuesta.context["filas"][0][0], 2)
         buscada = self.client.get(self.url, {**filtro, "q": "Número de orden de transporte"})
         self.assertContains(buscada, "No se encontraron filas con esa búsqueda.")
+
+    def test_combinadas_se_leen_del_archivo_o_de_sus_bytes(self):
+        self.assertEqual(leer_combinadas(LIBRO_03, "ZLP_55"), ("A1:S1", "A124:S124"))
+        self.assertEqual(leer_combinadas("archivado.xlsx", "ZLP_75", contenido=LIBRO_03.read_bytes()),
+                         ("A1:AD1", "A47:AD47"))
+        self.assertEqual(leer_combinadas(LIBRO_03, "LRF1"), ())
+
+    def test_resumenes_del_03_12_separan_titulos_encabezados_y_datos(self):
+        self.guardar()
+        casos = {
+            "ZLP_55": (("filas 1–78", "FINAL DIA ANTERIOR", 3, 78),
+                       ("filas 124–201 · se omiten 79–123", "ACTUALIZADO", 126, 201)),
+            "ZLP_75": (("filas 1–46", "FINAL DIA ANTERIOR", 3, 46),
+                       ("filas 47–101", "ACTUAL", 49, 101)),
+        }
+        for hoja, bloques in casos.items():
+            filtro = {"hoja": hoja}
+            for indice, (rotulo, titulo, desde, hasta) in enumerate(bloques, 1):
+                with self.subTest(hoja=hoja, bloque=indice):
+                    parametros = filtro if indice == 1 else {**filtro, "bloque": indice}
+                    respuesta = self.client.get(self.url, parametros)
+                    self.assertContains(respuesta,
+                                        f'<option value="{indice}" selected>Bloque {indice} · {rotulo}</option>',
+                                        html=True)
+                    self.assertContains(respuesta, f"<caption>{titulo}</caption>", html=True)
+                    self.assertEqual(respuesta.context["pagina"].paginator.object_list,
+                                     list(range(desde, hasta + 1)))
+                    self.assertEqual([nombre for nombre, _ in respuesta.context["encabezados"]],
+                                     list(respuesta.context["hoja"].encabezados.values()))
+
+        filtro = {"hoja": "ZLP_55", "bloque": 2}
+        segunda = self.client.get(self.url, {**filtro, "pagina": 2})
+        self.assertEqual([numero for numero, _ in segunda.context["filas"]], list(range(176, 202)))
+        self.assertContains(segunda, 'href="?corte=2026-12-03&amp;hoja=ZLP_55&amp;bloque=2&amp;pagina=1"')
+        self.assertNotContains(segunda, 'name="pagina"')
+        for bloque, fila in ((1, 32), (2, 126)):
+            buscada = self.client.get(self.url, {**filtro, "bloque": bloque, "q": "447-a-433"})
+            self.assertEqual([numero for numero, _ in buscada.context["filas"]], [fila])
+        titulo = self.client.get(self.url, {**filtro, "q": "ACTUALIZADO"})
+        self.assertContains(titulo, "No se encontraron filas con esa búsqueda.")
+
+    def test_bloques_de_los_tableros_por_corte_y_letras_de_columnas(self):
+        self.guardar(LIBRO_02, CORTE)
+        self.guardar()
+        casos = (
+            ("2026-12-03", "Local", ((1, 12), (14, 27), (48, 61), (69, 69))),
+            ("2026-12-03", "Hub", ((1, 11), (13, 25))),
+            ("2026-12-03", "Recepcion", ((1, 81), (83, 89))),
+            ("2026-12-02", "Hub", ((1, 11), (13, 24))),
+            ("2026-12-02", "Recepcion", ((1, 79),)),
+        )
+        columnas_local = {2: ["E", "F", "H", "I", "J", "K", "L", "M"], 3: ["E", "F"], 4: ["E", "F"]}
+        for corte, hoja, bloques in casos:
+            for indice, (desde, hasta) in enumerate(bloques, 1):
+                with self.subTest(corte=corte, hoja=hoja, bloque=indice):
+                    respuesta = self.client.get(self.url, {"corte": corte, "hoja": hoja, "bloque": indice})
+                    self.assertEqual(respuesta.status_code, 200)
+                    opciones = respuesta.context["opciones_bloques"]
+                    if len(bloques) > 1:
+                        self.assertEqual(len(opciones), len(bloques))
+                        rotulo = f"filas {desde}–{hasta}" if desde != hasta else f"fila {desde}"
+                        self.assertIn(rotulo, opciones[indice - 1][1])
+                    else:
+                        self.assertNotContains(respuesta, '<select class="rango-bloque"')
+                    self.assertEqual(respuesta.context["pagina"].paginator.object_list,
+                                     list(range(desde + (indice == 1), hasta + 1)))
+                    encabezados = [nombre for nombre, _ in respuesta.context["encabezados"]]
+                    if hoja == "Local":
+                        if indice == 1:
+                            self.assertEqual(encabezados[0], "PLAN")
+                            self.assertContains(respuesta, "<summary>20:00:00</summary>", html=True)
+                        else:
+                            self.assertEqual(encabezados, columnas_local[indice])
+                    if hoja == "Hub" and indice == 1:
+                        self.assertContains(respuesta, '<td class="original">#REF!</td>', html=True)
 
     def test_formatos_declarados_de_los_dos_libros_reales(self):
         self.guardar(LIBRO_02, CORTE)
@@ -792,6 +868,7 @@ class ConsultaWebLibroTests(TestCase):
         self.assertContains(primera, "Página 1 de 36")
         self.assertContains(primera, "Rango A1:BQ1774")
         self.assertContains(primera, 'href="/static/ingesta.css"')
+        self.assertContains(primera, "Desplaza la tabla horizontalmente si hay más columnas.")
         self.assertContains(primera, "<summary>Huellas del archivo y la hoja</summary>", html=True)
         self.assertContains(
             primera,
@@ -824,6 +901,7 @@ class ConsultaWebLibroTests(TestCase):
                 encabezados_sap = leer_hoja(DATA / movimientos, "Sheet1")[1]
 
                 self.assertContains(respuesta, "Encabezados del extracto MOVIMIENTOS de 69 columnas")
+                self.assertNotContains(respuesta, '<select class="rango-bloque"')
                 self.assertEqual([nombre for nombre, _ in respuesta.context["encabezados"]],
                                  [encabezados_sap[columna] for columna in columnas])
                 for numero, celdas in respuesta.context["filas"]:
@@ -913,7 +991,7 @@ class ConsultaWebLibroTests(TestCase):
                 self.assertEqual(respuesta.context["encabezados"][21], ("Lote", None))
                 self.assertEqual(respuesta.context["filas"][0][1][21], (valor, None))
 
-    def test_busca_en_toda_la_hoja_y_muestra_textos_escapados_y_crudos(self):
+    def test_enlaza_bloque_con_resultados_y_preserva_textos_escapados_y_crudos(self):
         def cruda(xml):
             xml.find("m:sheetData", NS).clear()
             for celda, valor in (("A1", "Usuario"), ("B1", "AREA"), ("C1", "Personal"),
@@ -925,6 +1003,7 @@ class ConsultaWebLibroTests(TestCase):
             poner_celda(xml, "D2", "", "n")
             formula = xml.find("m:sheetData/m:row/m:c[@r='D2']", NS)
             ET.SubElement(formula, f"{{{NS['m']}}}f").text = "SUM(A3:A4)"
+            poner_celda(xml, "A9", " ")
             for fila in range(10, 62):
                 poner_celda(xml, f"A{fila}", "Clave &")
 
@@ -940,10 +1019,16 @@ class ConsultaWebLibroTests(TestCase):
         self.assertNotContains(respuesta, "<b>Prueba</b>")
         self.assertNotContains(respuesta, "SUM(A3:A4)")
         consulta = {**filtro, "q": "CLAVE &"}
-        primera = self.client.get(self.url, consulta)
+        sin_resultados = self.client.get(self.url, {**consulta, "pagina": 2})
+        self.assertEqual(sin_resultados.context["bloque_elegido"], 1)
+        self.assertEqual(sin_resultados.context["filas"], [])
+        self.assertContains(sin_resultados, 'href="?corte=2026-12-03&amp;hoja=Base&amp;q=CLAVE+%26&amp;bloque=2"')
+        self.assertContains(sin_resultados, '<input type="hidden" name="q" value="CLAVE &amp;">', html=True)
+        self.assertContains(sin_resultados, "Bloque 2 · filas 9–61 · se omiten 3–8")
+        primera = self.client.get(self.url, {**consulta, "bloque": 2})
         self.assertContains(primera, "Página 1 de 2")
-        self.assertContains(primera, 'q=CLAVE+%26&amp;pagina=2')
-        segunda = self.client.get(self.url, {**consulta, "pagina": 2})
+        self.assertContains(primera, 'q=CLAVE+%26&amp;bloque=2&amp;pagina=2')
+        segunda = self.client.get(self.url, {**consulta, "bloque": 2, "pagina": 2})
         self.assertEqual([numero for numero, _ in segunda.context["filas"]], [60, 61])
         vacia = self.client.get(self.url, {**filtro, "q": "sin coincidencias"})
         self.assertContains(vacia, "No se encontraron filas con esa búsqueda.")
@@ -961,6 +1046,25 @@ class ConsultaWebLibroTests(TestCase):
         self.assertEqual(respuesta.context["hoja"].archivo_id, primera.archivo_id)
         self.assertTrue(all(consulta["sql"].startswith("SELECT") for consulta in [*catalogo, *detalle]))
 
+    def test_consulta_de_bloque_preserva_catalogo_bytes_y_huellas(self):
+        carga = self.guardar()
+        hoja = HojaOrigen.objects.get(archivo=carga.archivo, nombre="ZLP_55")
+        huella_hoja, huella_archivo = hoja.sha256, carga.archivo.sha256
+        filtro = {"hoja": "ZLP_55", "bloque": 2}
+        with CaptureQueriesContext(connection) as consultas:
+            respuesta = self.client.get(self.url, filtro)
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.context["bloque_elegido"], 2)
+        self.assertTrue(all(consulta["sql"].startswith("SELECT") for consulta in consultas))
+        hoja.refresh_from_db()
+        carga.archivo.refresh_from_db()
+        self.assertEqual((hoja.filas, hoja.rango), (263, "A1:S263"))
+        self.assertEqual(hoja.sha256, huella_hoja)
+        self.assertEqual(carga.archivo.sha256, huella_archivo)
+        self.assertEqual(bytes(carga.archivo.contenido), LIBRO_03.read_bytes())
+        self.client.force_login(self.otro)
+        self.assertEqual(self.client.get(self.url, filtro).status_code, 403)
+
     def test_cortes_vacios_o_filtros_no_disponibles(self):
         self.assertContains(self.client.get(self.url), "Aún no hay cortes archivados.")
         self.guardar(corte=CORTE, contenido=editar_hojas(renombrar={"ZLP_99": "Nueva & Local"}))
@@ -972,7 +1076,7 @@ class ConsultaWebLibroTests(TestCase):
         self.assertContains(detalle, "Sin fila de encabezado registrada")
         self.assertContains(detalle, "Por confirmar")
         self.assertNotContains(detalle, "Columna A")
-        self.assertContains(detalle, 'aria-label="Sin encabezado"')
+        self.assertEqual(detalle.context["encabezados"][0], ("A", None))
         self.assertEqual(detalle.context["filas"][0][0], 1)
         respuesta = self.client.get(self.url, {"hoja": "Nueva & Local", "corte": "2026-12-03"})
         self.assertContains(respuesta, "La hoja seleccionada no está disponible para este corte.")

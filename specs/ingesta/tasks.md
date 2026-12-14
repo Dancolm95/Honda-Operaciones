@@ -482,7 +482,7 @@ decide D-A.
 
 ### I03b.2 — Bloques y secciones de la hoja
 
-- [ ] Pendiente
+- [x] Implementada el 14-dic-2026 en `task/ingesta-I03b.2`.
 - **Fuente:** `spec.md` v0.4 (aprobada el 14-dic-2026) R07, R08, R13 y C11;
   decisión de Daniel del 14-dic-2026. La v0.4 no cambia R13 ni C11.
 - **Alcance:** detectar bloques por filas contiguas con datos; reconocer
@@ -518,7 +518,39 @@ decide D-A.
   coincidencias; `LRF1` y `LT22` conservan su presentación de una sola tabla y
   `LT22` mantiene C09 y el formato de I03b.1 (`Local!F2` = `20:00:00`); 200/403;
   sin totales ni escrituras; la suite completa pasa.
-- **Evidencia:** pendiente.
+- **Evidencia (14-dic-2026):**
+  - Rama creada desde `main` limpio (`c5a0261`).
+    `git merge-base --is-ancestor c7baba1 main` confirmó la dependencia.
+    `leer_combinadas` lee `mergeCells` del XLSX original y la consulta detecta
+    los bloques a partir de los valores, los títulos y los encabezados.
+  - Reutilización según `spec.md` §7.4. En ambos libros, el código de
+    `conversion_csv.py::convertir_excel_a_csv` exportaría la primera hoja
+    (`Base`). La consulta lee también las otras hojas archivadas, reconoce
+    sus combinadas y conserva las coordenadas, según la decisión de Daniel
+    del 14-dic-2026.
+  - `.venv/bin/python src/manage.py test honda_operacion.test_ingesta` pasó
+    **57 pruebas** en SQLite temporal. Se verificaron los rangos y las filas
+    de datos de ambos cortes, los títulos y los encabezados, los tramos
+    omitidos, el selector, la búsqueda dentro del bloque y el enlace cuando
+    hay coincidencias en otro, la paginación de 50 filas, C09, `Local!F2`,
+    `Hub!T2` y las respuestas 200/403.
+  - La consulta de un bloque de `ZLP_55` ejecutó solo `SELECT`. Tras la
+    consulta, `HojaOrigen.filas` y `rango` seguían en `263` y `A1:S263`.
+    El XLSX archivado coincidió byte por byte con el original y las huellas
+    del archivo y de la hoja se conservaron.
+  - `.venv/bin/python src/manage.py test honda_operacion` pasó **107 pruebas**
+    en SQLite temporal.
+  - `.venv/bin/python src/manage.py check` y
+    `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`
+    terminaron sin incidencias.
+  - `.venv/bin/python src/manage.py makemigrations --check --dry-run` terminó
+    sin cambios. `git diff --check` pasó.
+  - `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`
+    confirmó 392/1.866/1.773 filas y 33/69/69 columnas.
+  - **Límite de evidencia.** La integración se verificó con el cliente HTTP
+    de Django en SQLite temporal. El piloto se leyó para calcular su SHA-256,
+    idéntico antes y después de las comprobaciones
+    (`b6b2d8a98068e4f67211161bbdd95c087e904e8c96c24a52a1ce5f92a9091a29`).
 - **Bloqueo:** ninguno; requiere que I03b.1 esté mergeada (está en `main`,
   `c7baba1`).
 

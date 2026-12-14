@@ -51,9 +51,25 @@
     {% if error_lectura %}
       <p class="aviso">No se pudieron leer las filas de esta hoja en el archivo.</p>
     {% else %}
-      <form class="filtro buscar-filas" method="get" aria-label="Búsqueda en la hoja">
+      {% if opciones_bloques %}
+        <form class="filtro selector-bloques" method="get" aria-label="Selección de bloque">
+          <input type="hidden" name="corte" value="{{ corte|date:'Y-m-d' }}">
+          <input type="hidden" name="hoja" value="{{ hoja.nombre }}">
+          {% if consulta %}<input type="hidden" name="q" value="{{ consulta }}">{% endif %}
+          <label for="bloque">Bloque</label>
+          <select class="rango-bloque" name="bloque" id="bloque">
+            {% for numero, etiqueta in opciones_bloques %}
+              <option value="{{ numero }}"{% if numero == bloque_elegido %} selected{% endif %}>{{ etiqueta }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit">Ver bloque</button>
+        </form>
+      {% endif %}
+
+      <form class="filtro buscar-filas" method="get" aria-label="Búsqueda en {% if opciones_bloques %}el bloque{% else %}la hoja{% endif %}">
         <input type="hidden" name="corte" value="{{ corte|date:'Y-m-d' }}">
         <input type="hidden" name="hoja" value="{{ hoja.nombre }}">
+        {% if opciones_bloques %}<input type="hidden" name="bloque" value="{{ bloque_elegido }}">{% endif %}
         <label for="q">Buscar en las celdas</label>
         <input type="search" id="q" name="q" value="{{ consulta }}">
         <button type="submit">Buscar</button>
@@ -63,7 +79,18 @@
       {% if encabezados_movimientos %}
         <p><small>Encabezados del extracto MOVIMIENTOS de 69 columnas. Abre una fecha u hora para ver su valor original.</small></p>
       {% endif %}
-      <div class="tabla" role="region" aria-label="{{ titulo_filas }}" tabindex="0">
+      {% if otros_con_coincidencias %}
+        <p>Hay coincidencias en:</p>
+        <ul>
+          {% for numero, etiqueta in otros_con_coincidencias %}
+            <li><a href="{% querystring filtros bloque=numero %}">{{ etiqueta }}</a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      {% if encabezados %}
+        <p class="aviso-desplazamiento" id="aviso-desplazamiento">Desplaza la tabla horizontalmente si hay más columnas.</p>
+      {% endif %}
+      <div class="tabla" role="region" aria-label="{{ titulo_filas }}"{% if encabezados %} aria-describedby="aviso-desplazamiento"{% endif %} tabindex="0">
         <table class="filas-crudas">
           <caption>{{ titulo_filas }}</caption>
           <thead><tr>

@@ -10,14 +10,25 @@
   width: min(24rem, 100%);
 }
 
+.contenido-ingesta .rango-bloque {
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.contenido-ingesta .aviso-desplazamiento {
+  margin-bottom: 0;
+  color: var(--text-muted);
+}
+
 .contenido-ingesta .filas-crudas {
   table-layout: fixed;
 }
 
 .filas-crudas thead th {
-  width: 12rem;
+  width: 13rem;
   text-align: left;
   white-space: normal;
+  overflow-wrap: anywhere;
   text-transform: none;
   letter-spacing: normal;
 }
@@ -36,4 +47,5 @@
 
 .filas-crudas td {
   text-align: left;
+  overflow-wrap: anywhere;
 }

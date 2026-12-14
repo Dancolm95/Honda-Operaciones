@@ -1,8 +1,9 @@
 """Consulta de los cortes archivados y sus hojas vigentes."""
 
+from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_DOWN, ROUND_HALF_UP, localcontext
-from itertools import chain
+from itertools import chain, groupby
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -15,7 +16,7 @@ from django.views.decorators.http import require_safe
 from .acceso import PERMISO_VER_INGESTA
 from .models import ArchivoOrigen, CargaOrigen, HojaVigente
 from .movimientos import ESQUEMAS, indice_columna
-from .productividad import leer_hoja
+from .productividad import leer_combinadas, leer_hoja
 
 
 # La correspondencia se aprobó para estas hojas archivadas y sus cortes.
@@ -109,22 +110,110 @@ def formato_declarado(celda):
         return format(numero, FORMATOS_NUMERO[formato])
 
 
-def filas_para_consulta(hoja, corte, consulta, numero_pagina):
+@dataclass
+class Bloque:
+    inicio: int
+    fin: int
+    filas: list[int]
+    con_encabezados: bool
+    titulo: str | None
+
+
+def bloques_del_tramo(numeros, valores, encabezado, combinadas):
+    columnas = sorted({columna for numero in numeros for columna in valores[numero]}, key=indice_columna)
+    primera, ultima = columnas[0], columnas[-1]
+    inicio, datos, con_encabezados, titulo = numeros[0], [], False, None
+    for numero in numeros:
+        celdas = valores[numero]
+        es_titulo = len(celdas) == 1 and f"{primera}{numero}:{ultima}{numero}" in combinadas
+        es_encabezado = celdas == encabezado
+        # El encabezado que sigue a un título describe el mismo bloque.
+        if numero > inicio and (es_titulo or (es_encabezado and (datos or con_encabezados))):
+            yield Bloque(inicio, numero - 1, datos, con_encabezados, titulo)
+            inicio, datos, con_encabezados, titulo = numero, [], False, None
+        if es_titulo:
+            titulo = next(iter(celdas.values()))
+        elif es_encabezado:
+            con_encabezados = True
+        else:
+            datos.append(numero)
+    yield Bloque(inicio, numeros[-1], datos, con_encabezados, titulo)
+
+
+def detectar_bloques(filas, fila_encabezado, combinadas):
+    valores = {
+        numero: {columna: celda.valor for columna, celda in fila.items() if celda.valor != ""}
+        for numero, fila in filas.items()
+    }
+    encabezado = valores.get(fila_encabezado, {})
+    numeros = sorted(numero for numero, fila in valores.items() if fila)
+    # La diferencia entre el número de fila y su índice se mantiene en un tramo contiguo.
+    for _, tramo in groupby(enumerate(numeros), key=lambda par: par[1] - par[0]):
+        yield from bloques_del_tramo([numero for _, numero in tramo], valores, encabezado, combinadas)
+
+
+def opciones_bloques(bloques):
+    opciones = []
+    fin_anterior = None
+    for numero, bloque in enumerate(bloques, 1):
+        rango = f"fila {bloque.inicio}"
+        if bloque.inicio < bloque.fin:
+            rango = f"filas {bloque.inicio}–{bloque.fin}"
+        etiqueta = f"Bloque {numero} · {rango}"
+        if fin_anterior is not None and fin_anterior + 1 < bloque.inicio:
+            primera_omitida, ultima_omitida = fin_anterior + 1, bloque.inicio - 1
+            if primera_omitida == ultima_omitida:
+                etiqueta += f" · se omite {primera_omitida}"
+            else:
+                etiqueta += f" · se omiten {primera_omitida}–{ultima_omitida}"
+        opciones.append((numero, etiqueta))
+        fin_anterior = bloque.fin
+    return opciones
+
+
+def elegir_bloque(bloques, numero):
+    try:
+        indice = int(numero)
+    except (TypeError, ValueError):
+        indice = 0
+    if 1 <= indice <= len(bloques):
+        return indice
+    return next((i for i, bloque in enumerate(bloques, 1) if bloque.filas), 1 if bloques else 0)
+
+
+def coincide_fila(fila, formatos, termino):
+    return any(termino in valor.casefold() for valor in chain(
+        (celda.valor for celda in fila.values()), formatos.values(),
+    ))
+
+
+def filas_para_consulta(hoja, corte, consulta, numero_pagina, numero_bloque=None):
     archivo = hoja.archivo
-    filas = leer_hoja(
-        archivo.nombre, hoja.nombre, contenido=bytes(archivo.contenido), con_formatos=True,
-    )
-    columnas = sorted({columna for fila in filas.values() for columna in fila}, key=indice_columna)
-    usar_movimientos = hoja.nombre == "LT22" and HUELLAS_LT22.get(corte) == hoja.sha256
-    encabezados = ENCABEZADOS_MOVIMIENTOS if usar_movimientos else hoja.encabezados
+    contenido = bytes(archivo.contenido)
+    filas = leer_hoja(archivo.nombre, hoja.nombre, contenido=contenido, con_formatos=True)
+    combinadas = set(leer_combinadas(archivo.nombre, hoja.nombre, contenido=contenido))
+    bloques = list(detectar_bloques(filas, hoja.fila_encabezado, combinadas))
+    elegido = elegir_bloque(bloques, numero_bloque)
+    bloque = bloques[elegido - 1] if elegido else None
+    numeros = bloque.filas if bloque else []
+    opciones = opciones_bloques(bloques) if len(bloques) > 1 else []
+
+    lt22_aprobada = hoja.nombre == "LT22" and HUELLAS_LT22.get(corte) == hoja.sha256
+    usar_movimientos = bool(lt22_aprobada and bloque and bloque.con_encabezados)
+    if bloque and bloque.con_encabezados:
+        encabezados = ENCABEZADOS_MOVIMIENTOS if usar_movimientos else hoja.encabezados
+        usadas = {columna for numero in numeros for columna in filas[numero]} | encabezados.keys()
+    else:
+        usadas = {columna for numero in numeros for columna, celda in filas[numero].items() if celda.valor != ""}
+        encabezados = {columna: columna for columna in usadas}
+    columnas = sorted(usadas, key=indice_columna)
+
     notas = NOTAS_CONFIRMACION_LT22 if usar_movimientos else {}
-    formatos_lt22 = FORMATOS_LT22 if usar_movimientos else {}
+    formatos_lt22 = FORMATOS_LT22 if lt22_aprobada else {}
     formatos_por_fila = {}
-    for numero, celdas in filas.items():
-        if numero == hoja.fila_encabezado:
-            continue
+    for numero in chain.from_iterable(bloque.filas for bloque in bloques):
         formatos = {}
-        for columna, celda in celdas.items():
+        for columna, celda in filas[numero].items():
             if columna in formatos_lt22:
                 texto = formatos_lt22[columna](celda.valor)
             else:
@@ -135,16 +224,17 @@ def filas_para_consulta(hoja, corte, consulta, numero_pagina):
 
     termino = consulta.casefold()
     coincidencias = [
-        numero for numero, celdas in sorted(filas.items())
-        if numero != hoja.fila_encabezado and (
-            not termino or any(
-                termino in valor.casefold()
-                for valor in chain(
-                    (celda.valor for celda in celdas.values()), formatos_por_fila[numero].values(),
-                )
-            )
-        )
+        numero for numero in numeros
+        if not termino or coincide_fila(filas[numero], formatos_por_fila[numero], termino)
     ]
+    otros_con_coincidencias = []
+    if termino and not coincidencias:
+        otros_con_coincidencias = [
+            (indice, etiqueta) for indice, etiqueta in opciones if indice != elegido and any(
+                coincide_fila(filas[numero], formatos_por_fila[numero], termino)
+                for numero in bloques[indice - 1].filas
+            )
+        ]
     pagina = Paginator(coincidencias, 50).get_page(numero_pagina)
     filas_pagina = []
     for numero in pagina:
@@ -156,9 +246,14 @@ def filas_para_consulta(hoja, corte, consulta, numero_pagina):
         filas_pagina.append((numero, celdas))
     return {
         "pagina": pagina,
+        "bloque_elegido": elegido,
+        "opciones_bloques": opciones,
+        "otros_con_coincidencias": otros_con_coincidencias,
         "encabezados_movimientos": usar_movimientos,
         "encabezados": [(encabezados.get(columna, ""), notas.get(columna)) for columna in columnas],
-        "titulo_filas": "Filas del archivo" if usar_movimientos else "Filas en crudo",
+        "titulo_filas": bloque.titulo if bloque and bloque.titulo else (
+            "Filas del archivo" if usar_movimientos else "Filas en crudo"
+        ),
         "filas": filas_pagina,
     }
 
@@ -203,7 +298,11 @@ def consultar_ingesta(request):
             filtros["q"] = consulta
         contexto["consulta"] = consulta
         try:
-            contexto.update(filas_para_consulta(seleccion, corte, consulta, request.GET.get("pagina")))
+            contexto.update(filas_para_consulta(
+                seleccion, corte, consulta, request.GET.get("pagina"), request.GET.get("bloque"),
+            ))
+            if contexto["opciones_bloques"]:
+                filtros["bloque"] = contexto["bloque_elegido"]
         except ValueError:
             contexto["error_lectura"] = True
 

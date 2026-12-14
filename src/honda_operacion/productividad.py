@@ -77,6 +77,35 @@ def leer_hoja(archivo, nombre_hoja, *, contenido=None, con_formatos=False):
         raise ValueError(f"{archivo}: no se pudo leer la hoja {nombre_hoja}. Revisa el XLSX.") from error
 
 
+def _xml_hoja(libro, archivo, nombre_hoja):
+    libro_xml = ET.fromstring(libro.read("xl/workbook.xml"))
+    relaciones_xml = ET.fromstring(libro.read("xl/_rels/workbook.xml.rels"))
+    destinos = {nodo.get("Id"): nodo.get("Target") for nodo in relaciones_xml}
+    hojas = libro_xml.findall("m:sheets/m:sheet", NS)
+    hoja = next((nodo for nodo in hojas if nodo.get("name") == nombre_hoja), None)
+    if hoja is None:
+        raise ValueError(f"{archivo}: falta la hoja {nombre_hoja!r}")
+
+    relacion = hoja.get(f"{{{REL_NS}}}id")
+    destino = destinos[relacion]
+    if not destino:
+        raise ValueError(f"{archivo}: falta la ruta de la hoja {nombre_hoja}.")
+    ruta = posixpath.normpath(posixpath.join("xl", destino.lstrip("/")))
+    if destino.startswith("/"):
+        ruta = destino.lstrip("/")
+    return ET.fromstring(libro.read(ruta))
+
+
+def leer_combinadas(archivo, nombre_hoja, *, contenido=None):
+    """Lee las referencias de las celdas combinadas de una hoja XLSX."""
+    try:
+        with ZipFile(archivo if contenido is None else BytesIO(contenido)) as libro:
+            raiz = _xml_hoja(libro, archivo, nombre_hoja)
+            return tuple(nodo.attrib["ref"] for nodo in raiz.findall("m:mergeCells/m:mergeCell", NS))
+    except (BadZipFile, ET.ParseError, LookupError, RuntimeError, EOFError, zlib.error) as error:
+        raise ValueError(f"{archivo}: no se pudo leer la hoja {nombre_hoja}. Revisa el XLSX.") from error
+
+
 def _formatos_xlsx(libro):
     if "xl/styles.xml" not in libro.namelist():
         return {}
@@ -100,22 +129,7 @@ def _leer_hoja(archivo, nombre_hoja, *, contenido=None, con_formatos=False):
             raiz = ET.fromstring(libro.read("xl/sharedStrings.xml"))
             cadenas = ["".join(nodo.itertext()) for nodo in raiz.findall(f"{{{MAIN_NS}}}si")]
 
-        libro_xml = ET.fromstring(libro.read("xl/workbook.xml"))
-        relaciones_xml = ET.fromstring(libro.read("xl/_rels/workbook.xml.rels"))
-        destinos = {nodo.get("Id"): nodo.get("Target") for nodo in relaciones_xml}
-        hojas = libro_xml.findall("m:sheets/m:sheet", NS)
-        hoja = next((nodo for nodo in hojas if nodo.get("name") == nombre_hoja), None)
-        if hoja is None:
-            raise ValueError(f"{archivo}: falta la hoja {nombre_hoja!r}")
-
-        relacion = hoja.get(f"{{{REL_NS}}}id")
-        destino = destinos[relacion]
-        if not destino:
-            raise ValueError(f"{archivo}: falta la ruta de la hoja {nombre_hoja}.")
-        ruta = posixpath.normpath(posixpath.join("xl", destino.lstrip("/")))
-        if destino.startswith("/"):
-            ruta = destino.lstrip("/")
-        raiz = ET.fromstring(libro.read(ruta))
+        raiz = _xml_hoja(libro, archivo, nombre_hoja)
 
         formatos = _formatos_xlsx(libro) if con_formatos else {}
         filas = defaultdict(dict)
