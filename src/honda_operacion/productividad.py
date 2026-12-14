@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import posixpath
 import re
+from typing import NamedTuple
 from zipfile import BadZipFile, ZipFile
 import zlib
 import xml.etree.ElementTree as ET
@@ -61,14 +62,37 @@ def entradas_corte(opciones):
     return fecha, seguimiento, reportes
 
 
-def leer_hoja(archivo, nombre_hoja, *, contenido=None):
+class CeldaXlsx(NamedTuple):
+    valor: str
+    tipo: str
+    num_fmt_id: int | None
+    codigo_formato: str | None
+
+
+def leer_hoja(archivo, nombre_hoja, *, contenido=None, con_formatos=False):
+    """Devuelve valores crudos o celdas con el tipo y formato declarados."""
     try:
-        return _leer_hoja(archivo, nombre_hoja, contenido=contenido)
+        return _leer_hoja(archivo, nombre_hoja, contenido=contenido, con_formatos=con_formatos)
     except (BadZipFile, ET.ParseError, LookupError, RuntimeError, EOFError, zlib.error) as error:
         raise ValueError(f"{archivo}: no se pudo leer la hoja {nombre_hoja}. Revisa el XLSX.") from error
 
 
-def _leer_hoja(archivo, nombre_hoja, *, contenido=None):
+def _formatos_xlsx(libro):
+    if "xl/styles.xml" not in libro.namelist():
+        return {}
+    estilos = ET.fromstring(libro.read("xl/styles.xml"))
+    personalizados = {
+        int(formato.attrib["numFmtId"]): formato.get("formatCode")
+        for formato in estilos.findall("m:numFmts/m:numFmt", NS)
+    }
+    formatos = {}
+    for indice, estilo in enumerate(estilos.findall("m:cellXfs/m:xf", NS)):
+        num_fmt_id = int(estilo.get("numFmtId", "0"))
+        formatos[indice] = (num_fmt_id, personalizados.get(num_fmt_id))
+    return formatos
+
+
+def _leer_hoja(archivo, nombre_hoja, *, contenido=None, con_formatos=False):
     """Lee valores y coordenadas de un XLSX, incluidos encabezados SAP con row r=0."""
     with ZipFile(archivo if contenido is None else BytesIO(contenido)) as libro:
         cadenas = []
@@ -93,6 +117,7 @@ def _leer_hoja(archivo, nombre_hoja, *, contenido=None):
             ruta = destino.lstrip("/")
         raiz = ET.fromstring(libro.read(ruta))
 
+        formatos = _formatos_xlsx(libro) if con_formatos else {}
         filas = defaultdict(dict)
         for celda in raiz.findall(".//m:sheetData/m:row/m:c", NS):
             referencia = celda.get("r", "")
@@ -101,13 +126,14 @@ def _leer_hoja(archivo, nombre_hoja, *, contenido=None):
                 raise ValueError(f"{archivo}: referencia de celda inválida {referencia!r}")
 
             columna, numero_fila = coincidencia.groups()
+            tipo = celda.get("t", "n")
             valor_xml = celda.find("m:v", NS)
-            if celda.get("t") == "inlineStr":
+            if tipo == "inlineStr":
                 texto = celda.find("m:is", NS)
                 valor = "".join(texto.itertext()) if texto is not None else ""
             elif valor_xml is None:
                 valor = ""
-            elif celda.get("t") == "s":
+            elif tipo == "s":
                 indice = valor_xml.text or ""
                 if not indice.isdecimal() or int(indice) >= len(cadenas):
                     raise ValueError(f"{archivo}, {nombre_hoja}!{referencia}: texto inválido")
@@ -115,6 +141,11 @@ def _leer_hoja(archivo, nombre_hoja, *, contenido=None):
             else:
                 valor = valor_xml.text or ""
 
+            if con_formatos:
+                estilo = celda.get("s", "0")
+                indice = int(estilo) if estilo.isdecimal() else None
+                num_fmt_id, codigo = formatos.get(indice, (None, None))
+                valor = CeldaXlsx(valor, tipo, num_fmt_id, codigo)
             filas[int(numero_fila)][columna] = valor
 
     return filas

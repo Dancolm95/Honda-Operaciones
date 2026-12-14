@@ -411,7 +411,7 @@ ingesta de crudos y el avance por hora.
 
 ### I03b.1 — Formato legible por el estilo declarado
 
-- [ ] Pendiente
+- [x] Implementada el 14-dic-2026 en `task/ingesta-I03b.1`.
 - **Fuente:** `spec.md` v0.3 (aprobada el 14-dic-2026) R07, R08, R12 y C10;
   decisión de Daniel del 14-dic-2026: corregir la consulta antes de P16 y usar
   el formato que declara el propio XLSX.
@@ -433,7 +433,36 @@ ingesta de crudos y el avance por hora.
   texto, `#REF!`, `@09@` y vacíos quedan en crudo; el valor original sigue
   disponible; `LT22` mantiene C09; responde 200 con permiso y 403 sin permiso;
   la suite completa pasa.
-- **Evidencia:** pendiente.
+- **Evidencia (14-dic-2026):**
+  - Rama creada desde `main` limpio (`a756b70`). La variante opcional de
+    `leer_hoja` devuelve el tipo y el `numFmtId` por celda, con el código
+    personalizado cuando está definido. La consulta conserva el valor original
+    en el detalle y permite buscar por la representación o por el valor crudo.
+  - En los dos XLSX archivados, `Local!F2` declara `numFmtId=20`. Daniel
+    confirmó el 14-dic-2026 que debe verse `20:00:00`, conforme a `HH:MM:SS`.
+    Los valores de ejemplo de `ZLP_55` y `ZLP_75` corresponden al 03-12. Las
+    pruebas cotejan también los valores propios del 02-12 y conservan sus vacíos.
+  - Reutilización según `spec.md` §7.4. Para ambos XLSX, el código de
+    `conversion_csv.py::convertir_excel_a_csv` exportaría la primera hoja
+    (`Base`) a CSV. La consulta abre las hojas archivadas por nombre y muestra
+    el formato por coordenada según la decisión de Daniel del 14-dic-2026.
+  - `.venv/bin/python src/manage.py test honda_operacion.test_ingesta` pasó
+    **53 pruebas** en SQLite temporal. Se verificaron los dos libros reales,
+    los valores crudos, la búsqueda por ambas formas, el formato personalizado
+    164, la precedencia de C09 en LT22 y las respuestas 200 y 403.
+  - `.venv/bin/python src/manage.py test honda_operacion` pasó **103 pruebas**
+    en SQLite temporal.
+  - `.venv/bin/python src/manage.py check` y
+    `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`
+    terminaron sin incidencias.
+  - `.venv/bin/python src/manage.py makemigrations --check --dry-run` terminó
+    sin cambios. `git diff --check` pasó.
+  - `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`
+    confirmó 392/1.866/1.773 filas y 33/69/69 columnas.
+  - **Límite de evidencia.** La consulta se verificó en SQLite temporal. La
+    integración en el piloto queda sin verificar. La huella SHA-256 del piloto
+    fue idéntica antes y después de las comprobaciones
+    (`b6b2d8a98068e4f67211161bbdd95c087e904e8c96c24a52a1ce5f92a9091a29`).
 - **Bloqueo:** ninguno.
 
 ### I03b.2 — Bloques y secciones de la hoja

@@ -24,7 +24,7 @@ from django.utils import timezone
 from .acceso import OPERADOR, ROL, permisos_productividad
 from .ingesta import archivar_libro, registrar_hojas, MAX_ARCHIVO, MAX_DESCOMPRIMIDO
 from .models import ArchivoOrigen, CargaOrigen, ContratoHoja, HojaOrigen, HojaVigente
-from .movimientos import nombre_columna
+from .movimientos import indice_columna, nombre_columna
 from .productividad import leer_hoja
 
 
@@ -48,13 +48,18 @@ NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 RELACION = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 
 
-def editar_hojas(cambios=None, renombrar=None, quitar=()):
+def editar_hojas(cambios=None, renombrar=None, quitar=(), *, estilos=None):
     salida = BytesIO()
     with ZipFile(LIBRO_03) as origen, ZipFile(salida, "w", ZIP_DEFLATED) as destino:
         libro = ET.fromstring(origen.read("xl/workbook.xml"))
         relaciones = ET.fromstring(origen.read("xl/_rels/workbook.xml.rels"))
         rutas = {relacion.get("Id"): relacion.get("Target") for relacion in relaciones}
         partes = {}
+        if estilos is not None:
+            ruta_estilos = "xl/styles.xml"
+            xml = ET.fromstring(origen.read(ruta_estilos))
+            estilos(xml)
+            partes[ruta_estilos] = ET.tostring(xml, encoding="utf-8")
         hojas = libro.find("m:sheets", NS)
         for hoja in list(hojas):
             nombre = hoja.get("name")
@@ -666,6 +671,119 @@ class ConsultaWebLibroTests(TestCase):
         self.assertEqual(respuesta.context["filas"][0][0], 2)
         buscada = self.client.get(self.url, {**filtro, "q": "Número de orden de transporte"})
         self.assertContains(buscada, "No se encontraron filas con esa búsqueda.")
+
+    def test_formatos_declarados_de_los_dos_libros_reales(self):
+        self.guardar(LIBRO_02, CORTE)
+        self.guardar()
+        casos = {
+            "2026-12-02": {
+                "ZLP_55": (3, {"M": None, "N": None, "K": "0.00%", "R": "0.00%"}),
+                "ZLP_75": (3, {"G": "51.18", "AA": "1555"}),
+                "Local": (2, {"F": "20:00:00", "I": "99%"}),
+            },
+            "2026-12-03": {
+                "ZLP_55": (3, {"M": "02/12/2026", "N": "02/12/2026", "K": "100.00%", "R": "100.00%"}),
+                "ZLP_75": (3, {"G": "71.20", "AA": "2163"}),
+                "Local": (2, {"F": "20:00:00", "I": "80%"}),
+            },
+        }
+        for corte, hojas in casos.items():
+            libro = LIBRO_02 if corte == "2026-12-02" else LIBRO_03
+            detalle = {**hojas, "LRF1": (2, {"E": "26/11/2026", "F": "09:13:45"})}
+            for nombre, (fila, esperados) in detalle.items():
+                with self.subTest(corte=corte, hoja=nombre):
+                    originales = leer_hoja(libro, nombre)[fila]
+                    respuesta = self.client.get(self.url, {"hoja": nombre, "corte": corte})
+                    self.assertEqual(respuesta.status_code, 200)
+                    celdas = dict(respuesta.context["filas"])[fila]
+                    for columna, representacion in esperados.items():
+                        self.assertEqual(celdas[indice_columna(columna) - 1],
+                                         (originales[columna], representacion), columna)
+
+    def test_lectura_opcional_expone_num_fmt_id_y_codigo_personalizado(self):
+        crudas = leer_hoja(LIBRO_03, "LRF1")
+        con_formatos = leer_hoja(LIBRO_03, "LRF1", con_formatos=True)
+        self.assertEqual(crudas, {
+            numero: {columna: celda.valor for columna, celda in fila.items()}
+            for numero, fila in con_formatos.items()
+        })
+        self.assertEqual(con_formatos[2]["E"].num_fmt_id, 14)
+        self.assertEqual(con_formatos[2]["F"].num_fmt_id, 164)
+        self.assertEqual(con_formatos[2]["F"].codigo_formato, r"[$-F400]h:mm:ss\ AM/PM")
+
+    def test_busca_por_el_formato_declarado_o_el_original_del_detalle(self):
+        self.guardar()
+        fecha, original = "26/11/2026", "46352"
+        for consulta in (fecha, original):
+            with self.subTest(consulta=consulta):
+                respuesta = self.client.get(self.url, {"hoja": "LRF1", "q": consulta})
+                self.assertEqual(respuesta.context["filas"][0][0], 2)
+                self.assertContains(
+                    respuesta,
+                    f'<details><summary>{fecha}</summary>'
+                    f'<p>Valor original <code class="original">{original}</code></p></details>',
+                    html=True,
+                )
+        self.client.force_login(self.otro)
+        self.assertEqual(self.client.get(self.url, {"hoja": "LRF1", "q": fecha}).status_code, 403)
+
+    def test_conserva_valores_no_convertibles_aunque_tengan_estilo(self):
+        indices = {}
+
+        def estilos(xml):
+            personalizados = xml.find("m:numFmts", NS)
+            personalizados.set("count", str(len(personalizados) + 1))
+            ET.SubElement(personalizados, f"{{{NS['m']}}}numFmt", numFmtId="165", formatCode="0.000")
+            formatos = xml.find("m:cellXfs", NS)
+            formatos.set("count", str(len(formatos) + 1))
+            ET.SubElement(formatos, f"{{{NS['m']}}}xf", numFmtId="165")
+            indices.update((int(xf.get("numFmtId")), str(i)) for i, xf in enumerate(formatos))
+
+        casos = (
+            ("46352", "n", None, None), ("0.5", "n", 0, None), ("00123", "n", 49, None),
+            ("12.3456", "n", 165, None), ("46352", "inlineStr", 14, None),
+            ("26/11/2026", "inlineStr", 14, None), ("09:13", "inlineStr", 164, None),
+            ("#REF!", "e", 1, None), ("@09@", "inlineStr", 9, None),
+            ("@0A@", "inlineStr", 20, None), ("", "n", 14, None),
+            ("60", "n", 14, None), ("61", "n", 14, "01/03/1900"),
+            ("0.125", "n", 9, "13%"), ("2.345", "n", 2, "2.35"),
+        )
+
+        def cruda(xml):
+            fila = xml.find("m:sheetData/m:row[@r='2']", NS)
+            fila.clear()
+            fila.set("r", "2")
+            for indice, (valor, tipo, formato, _) in enumerate(casos, 1):
+                referencia = f"{nombre_columna(indice)}2"
+                poner_celda(xml, referencia, valor, tipo)
+                if formato is not None:
+                    celda = xml.find(f"m:sheetData/m:row/m:c[@r='{referencia}']", NS)
+                    celda.set("s", indices[formato])
+
+        self.guardar(contenido=editar_hojas({"Base": cruda}, estilos=estilos))
+        respuesta = self.client.get(self.url, {"hoja": "Base"})
+        self.assertEqual(respuesta.status_code, 200)
+        celdas = dict(respuesta.context["filas"])[2]
+        self.assertEqual(celdas[:len(casos)], [(valor, mostrado) for valor, _, _, mostrado in casos])
+
+    def test_lt22_prioriza_c09_y_aplica_el_estilo_declarado_en_otras_columnas(self):
+        indices = {}
+
+        def estilos(xml):
+            indices.update((xf.get("numFmtId"), str(i))
+                           for i, xf in enumerate(xml.findall("m:cellXfs/m:xf", NS)))
+
+        def cambiar_estilos(xml):
+            fila = xml.find("m:sheetData/m:row[@r='2']", NS)
+            fila.find("m:c[@r='U2']", NS).set("s", indices["10"])
+            fila.find("m:c[@r='H2']", NS).set("s", indices["2"])
+
+        self.guardar(contenido=editar_hojas({"LT22": cambiar_estilos}, estilos=estilos))
+        respuesta = self.client.get(self.url, {"hoja": "LT22"})
+        self.assertTrue(respuesta.context["encabezados_movimientos"])
+        celdas = dict(respuesta.context["filas"])[2]
+        self.assertEqual(celdas[indice_columna("U") - 1], ("46359", "03/12/2026"))
+        self.assertEqual(celdas[indice_columna("H") - 1], ("35", "35.00"))
 
     def test_pagina_las_filas_reales_sin_renumerar_posiciones(self):
         self.guardar()
