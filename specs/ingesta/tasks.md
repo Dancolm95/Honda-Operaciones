@@ -4,8 +4,8 @@
 2026; el enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
 **Estado:** I01, I02 e I03a verificadas y mergeadas; I03a.1 hecha. I03b
-verificada y mergeada. I03b.1 registra evidencia de implementación (pendiente de
-confirmar su merge). I03b.2 **aprobada y pendiente de implementación**. I03b.3
+verificada y mergeada. I03b.1 está implementada y en `main` (`c7baba1`); falta
+su revisión formal. I03b.2 **aprobada y pendiente de implementación**. I03b.3
 **aprobada y pendiente de implementación, después del merge de I03b.2**. I04
 pendiente. La carga es manual por corte; no hay vigilancia de carpetas.
 
@@ -32,8 +32,8 @@ decide D-A.
 | I03a | Carga y vista previa del libro | I02 | Subir el libro desde la web y ver las 10 hojas con estado, conteos e incidencias; un archivo inválido no guarda. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commit `7e86090`. |
 | I03a.1 | Preparar el piloto | I03a | `0007` aplicada y 02-12/03-12 cargados por la web; 2 orígenes, 5 eventos, 20 hojas y 20 vigencias; datos previos intactos. | [x] Hecha el 10-dic-2026; evidencia abajo. |
 | I03b | Consulta del libro | I03a, I03a.1 | Elegir corte y hoja, filtrar, buscar y abrir filas en crudo; 403 sin permiso; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y tableros como `por_confirmar`; sin totales. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commits `ff77873`, `77d4ad6`, `7606429`, `b63f618`. |
-| I03b.1 | Formato legible por el estilo declarado | I03b | `ZLP_55!M3/N3` = `02/12/2026` y `K3/R3` = `100.00%`; `LRF1!E2` = `26/11/2026` y `F2` = `09:13:45`; `ZLP_75!G3` = `71.20` y `AA3` entero; un número sin formato de fecha no se convierte; valor original disponible; LT22 conserva C09. | [ ] Pendiente de implementación; spec v0.3 aprobada el 14-dic-2026. La v0.4 reemplaza «valor original disponible» por una sola representación, sin desplegable (I03b.3). |
-| I03b.2 | Bloques y secciones de la hoja | I03b (recomendado tras I03b.1) | `ZLP_55` y `ZLP_75` por bloques, sin títulos ni encabezados repetidos como datos; `Local`, `Hub` y `Recepcion` por bloques; búsqueda y paginación por bloque; sin encabezados inventados. | [ ] Pendiente de implementación; spec v0.3 aprobada el 14-dic-2026. |
+| I03b.1 | Formato legible por el estilo declarado | I03b | `ZLP_55!M3/N3` = `02/12/2026` y `K3/R3` = `100.00%`; `LRF1!E2` = `26/11/2026` y `F2` = `09:13:45`; `ZLP_75!G3` = `71.20` y `AA3` entero; un número sin formato de fecha no se convierte; valor original disponible; LT22 conserva C09. | [ ] Implementada en `c7baba1` y en `main`; falta revisión formal. La v0.4 reemplaza «valor original disponible» por una sola representación, sin desplegable (I03b.3). |
+| I03b.2 | Bloques y secciones de la hoja | I03b, I03b.1 en `main` (`c7baba1`) | `ZLP_55` y `ZLP_75` por bloques, sin títulos ni encabezados repetidos como datos; `Local` (4 bloques), `Hub` y `Recepcion` por bloques; búsqueda y paginación por bloque; sin encabezados inventados. | [ ] Pendiente de implementación; spec v0.4 aprobada el 14-dic-2026. |
 | I03b.3 | Una sola representación por celda | I03b.1, I03b.2 y spec v0.4 | La tabla muestra solo el texto formateado, sin flecha ni desplegable de «Valor original», en `ZLP_55`, `LRF1`, `ZLP_75`, `Local` y `LT22`; la búsqueda encuentra la fila por el valor original o el formateado; sin formato reconocido se ve en crudo; sin escrituras. | [ ] Pendiente de implementación; spec v0.4 aprobada el 14-dic-2026. Se implementa tras el merge de I03b.2. |
 | I04 | Versionado y correcciones por hoja | I02 | Repetir el mismo archivo no duplica; una hoja cambiada crea versión nueva y la anterior sigue consultable. | [ ] Pendiente. |
 
@@ -475,39 +475,52 @@ decide D-A.
     (`b6b2d8a98068e4f67211161bbdd95c087e904e8c96c24a52a1ce5f92a9091a29`).
 - **Nota del 14-dic-2026:** esta evidencia se conserva íntegra. La spec v0.4
   reemplaza el desplegable «Valor original» que implementó esta tarea; ese
-  cambio se registra en I03b.3. El resumen de este archivo y `memory.md` daban
-  I03b.1 por pendiente mientras este detalle registra evidencia de
-  implementación: falta que Daniel confirme el merge antes de cerrarla.
+  cambio se registra en I03b.3. El 14-dic-2026 se verificó en Git que `c7baba1`
+  es ancestro de `main`: el merge está hecho y falta la revisión formal antes de
+  cerrar la tarea.
 - **Bloqueo:** ninguno.
 
 ### I03b.2 — Bloques y secciones de la hoja
 
 - [ ] Pendiente
-- **Fuente:** `spec.md` v0.3 (aprobada el 14-dic-2026) R07, R08, R13 y C11;
-  decisión de Daniel del 14-dic-2026.
+- **Fuente:** `spec.md` v0.4 (aprobada el 14-dic-2026) R07, R08, R13 y C11;
+  decisión de Daniel del 14-dic-2026. La v0.4 no cambia R13 ni C11.
 - **Alcance:** detectar bloques por filas contiguas con datos; reconocer
   títulos (fila combinada en todo el ancho usado) y encabezados repetidos
   (fila igual al encabezado registrado) sin tratarlos como datos; selector de
-  bloque cuando hay más de uno; búsqueda y paginación dentro del bloque
+  bloque (`bloque`, 1-based) cuando hay más de uno, con el rango de cada bloque
+  y el tramo omitido antes de él; búsqueda y paginación dentro del bloque
   seleccionado; conservar los números de fila originales; omitir filas vacías
-  de borde y señalar los tramos vacíos internos sin mostrarlos como filas; usar
-  letras de columna cuando el bloque no tenga el encabezado registrado; ajustar
-  ancho de columna y aviso de desplazamiento horizontal en `ingesta.css`.
+  de borde y señalar los tramos vacíos entre bloques sin mostrarlos como filas;
+  usar letras de columna cuando el bloque no tenga el encabezado registrado;
+  ajustar ancho de columna y aviso de desplazamiento horizontal en
+  `ingesta.css`. Para leer los títulos combinados hace falta exponer
+  `mergeCells` desde `productividad.py` sin cambiar el contrato por defecto de
+  `leer_hoja`. La búsqueda se aplica al bloque seleccionado; si no hay
+  coincidencias en él pero sí en otro, se muestra un enlace a ese bloque sin
+  cambiar la selección automáticamente.
 - **No incluye:** indicadores, totales, interpretación de títulos o íconos;
   cambios a la carga, al versionado de hojas o al catálogo (`HojaOrigen.filas`
-  y `rango` no cambian).
-- **Depende de:** I03b (verificada y mergeada). La spec v0.3 ya está aprobada.
-  Se recomienda después de I03b.1 para no tocar la misma consulta en paralelo.
-- **Hecho cuando:** en el 03-12, `ZLP_55` muestra dos bloques (`FINAL DIA
-  ANTERIOR`, datos 3–78; `ACTUALIZADO`, datos 126–201) sin las filas 1, 124 ni
-  125 como datos; `ZLP_75` muestra dos bloques (datos 3–46 y 49–101); `Local`
-  muestra bloques 1–27, 47–64 y 69; `Hub` 1–11 y 13–25; `Recepcion` 1–81 y
-  83–89; un bloque sin encabezado registrado usa letras de columna; los tramos
-  vacíos largos no se muestran como filas; búsqueda y paginación respetan el
-  bloque; `LRF1` y `LT22` conservan su presentación de una sola tabla; 200/403;
+  y `rango` no cambian); cambios a la representación de celdas ni al
+  desplegable «Valor original» de I03b.1 (eso es I03b.3).
+- **Depende de:** I03b (verificada y mergeada) e I03b.1 (en `main`,
+  `c7baba1`). La spec v0.4 ya está aprobada.
+- **Hecho cuando:** en el 03-12, `ZLP_55` muestra dos bloques (1–78, `FINAL DIA
+  ANTERIOR`, datos 3–78; y 124–201, `ACTUALIZADO`, datos 126–201) sin las filas
+  1, 2, 124 ni 125 como datos; `ZLP_75` muestra dos bloques (1–46 con datos
+  3–46 y 47–101 con título 47 `ACTUAL`, encabezado repetido 48 y datos
+  49–101); `Local` muestra cuatro bloques: 1–12, 14–27, 48–61 y 69, con el
+  bloque 1 usando el encabezado registrado y los demás letras de columna; `Hub`
+  1–11 y 13–25; `Recepcion` 1–81 y 83–89; en el 02-12 `Recepcion` es un solo
+  bloque (1–79) y `Hub` termina en 24; un bloque sin encabezado registrado usa
+  letras de columna; los tramos vacíos entre bloques no se muestran como filas;
+  búsqueda y paginación respetan el bloque, con enlace al bloque que sí tenga
+  coincidencias; `LRF1` y `LT22` conservan su presentación de una sola tabla y
+  `LT22` mantiene C09 y el formato de I03b.1 (`Local!F2` = `20:00:00`); 200/403;
   sin totales ni escrituras; la suite completa pasa.
 - **Evidencia:** pendiente.
-- **Bloqueo:** ninguno; requiere que I03b.1 esté mergeada.
+- **Bloqueo:** ninguno; requiere que I03b.1 esté mergeada (está en `main`,
+  `c7baba1`).
 
 ### I03b.3 — Una sola representación por celda
 
@@ -561,8 +574,9 @@ decide D-A.
 
 ## Reglas de cierre
 
-- I03b.1 e I03b.2 están aprobadas (spec v0.3, 14-dic-2026). I03b.2 se
-  implementa después del merge de I03b.1. I04 sigue con la v0.2 aprobada.
+- I03b.1 e I03b.2 están aprobadas (spec v0.3 y v0.4, 14-dic-2026). I03b.1 está
+  en `main` (`c7baba1`); I03b.2 se implementa sobre esa base. I04 sigue con la
+  v0.2 aprobada.
 - I03b.3 está aprobada por la v0.4 (14-dic-2026): se implementa después del
   merge de I03b.2, no en paralelo.
 - I03b.3 no publica totales ni expone el valor original en la consulta; el

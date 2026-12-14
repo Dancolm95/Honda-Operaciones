@@ -62,16 +62,15 @@ comprobado.
   también en `LT22`, con búsqueda por el valor original o el formateado. Redacté
   la v0.4 (R07, R08, R12, C09 y C10), registré I03b.3 y **Daniel aprobó la v0.4
   el mismo 14-dic-2026**. I03b.3 se implementa después del merge de I03b.2.
-  `tasks.md` registra evidencia de implementación de I03b.1, mientras el resumen
-  de ese archivo y esta memoria lo daban por pendiente: falta confirmar el
-  merge. No hay cambios de código ni de datos: solo documentación.
+  I03b.1 se implementó en `c7baba1`, que ya está en `main`; falta su revisión
+  formal. No hay cambios de código ni de datos: solo documentación.
 - **Proceso y adaptadores:** OpenCode planifica, redacta specs y revisa; Codex
   implementa una tarea aprobada con pruebas y commit local. Adaptadores en
   `.opencode/agents` (`planner`, `reviewer`), `.opencode/commands`
   (`sdd-spec`, `sdd-review`, `sdd-status`), `.codex/agents/implementer.toml`,
   `.agents/skills/sdd-implement` y `.codex/rules`.
-- **Git:** `main` está en `6ac27a5`; las ramas `task/*` de I01–I03b, M06 y V01
-  siguen locales. El `.rar`, los datos, las credenciales y las bases quedan
+- **Git:** `main` está en `a289a3b`; las ramas `task/*` de I01–I03b.1, M06 y
+  V01 siguen locales. El `.rar`, los datos, las credenciales y las bases quedan
   fuera de Git.
 
 ## Decisiones confirmadas
@@ -87,6 +86,7 @@ comprobado.
 | 2026-12-14 | Daniel | Aprobar INGESTA v0.3 y habilitar I03b.1 e I03b.2 | Encabezado de `specs/ingesta/spec.md`; historial de cambios |
 | 2026-12-14 | Daniel | Mostrar una sola representación por celda en la consulta del libro, sin desplegable de «Valor original», también en `LT22`, y buscar por el valor original o el formateado | `specs/ingesta/spec.md` v0.4 (aprobada); `specs/ingesta/tasks.md` I03b.3 |
 | 2026-12-14 | Daniel | Aprobar INGESTA v0.4 y habilitar I03b.3 | Encabezado de `specs/ingesta/spec.md`; historial de cambios |
+| 2026-12-14 | Daniel | Corregir en I03b.2 los bloques de `Local` a los tramos reales (1–12, 14–27, 48–61, 69) y buscar dentro del bloque seleccionado, con enlace al bloque que sí tenga coincidencias | `specs/ingesta/tasks.md` I03b.2 |
 
 No hay una decisión confirmada sobre la fuente, la frecuencia o el modo de
 captura. Las propuestas de `specs/brechas_diagnostico.md` no son aprobaciones.
@@ -118,18 +118,19 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 
 ## Próximo paso
 
-**Confirmar el merge de I03b.1** (su detalle registra evidencia, pero el resumen
-y esta memoria lo daban por pendiente). Después, **lanzar Codex con I03b.2**
-(aprobada por la v0.3) y, al mergearla, **I03b.3** (aprobada por la v0.4 el
-14-dic-2026). D-A sigue pendiente para la ingesta de crudos y el avance por hora,
-y condiciona el contenido de P16/P17; no bloquea estas tareas.
+**Lanzar Codex con I03b.2** sobre `main` (`a289a3b`, con I03b.1 en `c7baba1`)
+y, al mergearla, **I03b.3** (aprobada por la v0.4 el 14-dic-2026). D-A sigue
+pendiente para la ingesta de crudos y el avance por hora, y condiciona el
+contenido de P16/P17; no bloquea estas tareas.
 
 ## Bloqueos conocidos
 
 - **D-A:** sin fuente ni frecuencia acordadas no se define la ingesta de crudos
   ni el avance por hora, y P16/P17 siguen condicionadas en su contenido. No
   bloquea I03b.1, I03b.2 ni I03b.3.
-- **I03b.2:** aprobada por la v0.3; espera el merge de I03b.1.
+- **I03b.2:** aprobada por la v0.3; sin bloqueo. Se implementa sobre `main` con
+  I03b.1 ya mergeada. Sus valores esperados de `Local` se corrigieron el
+  14-dic-2026 a los bloques reales del 03-12.
 - **I03b.3:** aprobada por la v0.4 (14-dic-2026); espera el merge de I03b.2.
   No se implementa antes.
 - **P15.2:** falta el registro detallado del recorrido y las observaciones de
