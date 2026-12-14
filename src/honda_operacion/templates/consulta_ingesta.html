@@ -77,7 +77,7 @@
       </form>
 
       {% if encabezados_movimientos %}
-        <p><small>Encabezados del extracto MOVIMIENTOS de 69 columnas. Abre una fecha u hora para ver su valor original.</small></p>
+        <p><small>Encabezados del extracto MOVIMIENTOS de 69 columnas.</small></p>
       {% endif %}
       {% if otros_con_coincidencias %}
         <p>Hay coincidencias en:</p>
@@ -108,12 +108,7 @@
                 <th scope="row">{{ numero }}</th>
                 {% for valor, formato in valores %}
                   {% if formato %}
-                    <td>
-                      <details>
-                        <summary>{{ formato }}</summary>
-                        <p>Valor original <code class="original">{{ valor }}</code></p>
-                      </details>
-                    </td>
+                    <td>{{ formato }}</td>
                   {% else %}
                     <td class="original">{{ valor }}</td>
                   {% endif %}

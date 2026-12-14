@@ -557,7 +557,7 @@ decide D-A.
 
 ### I03b.3 — Una sola representación por celda
 
-- [ ] Pendiente
+- [x] Implementada el 14-dic-2026 en `task/ingesta-I03b.3`.
 - **Fuente:** `spec.md` v0.4 (aprobada el 14-dic-2026) R07, R08, R12, C09 y
   C10; pedido de Daniel del 14-dic-2026.
 - **Alcance:** en la tabla de la consulta y en la de `LT22`, mostrar una sola
@@ -587,7 +587,41 @@ decide D-A.
   crudo; el HTML no contiene el control de «Valor original»; responde 200 con
   permiso y 403 sin permiso; el XLSX archivado conserva bytes y huellas; no hay
   escrituras; la suite completa pasa.
-- **Evidencia:** pendiente.
+- **Evidencia (14-dic-2026):**
+  - Rama creada desde `main` limpio (`35c2852`).
+    `git merge-base --is-ancestor 20367dc main` confirmó la dependencia.
+    La plantilla muestra solo el texto formateado en las celdas convertibles
+    y el valor crudo en las demás. LT22 conserva los 69 encabezados y el
+    desplegable de huellas sigue disponible en la consulta.
+  - Reutilización según `spec.md` §7.4. Para los libros de ambos cortes,
+    `conversion_csv.py::convertir_excel_a_csv` habría exportado `Base`, la
+    primera hoja. La consulta sigue leyendo el XLSX archivado y presenta una
+    representación por celda según la aprobación de Daniel del 14-dic-2026.
+  - `.venv/bin/python src/manage.py test honda_operacion.test_ingesta` pasó
+    **57 pruebas** en SQLite en memoria. Se cotejaron en el HTML las fechas,
+    horas, enteros, decimales, porcentajes y valores crudos, con un único
+    desplegable para las huellas. En LT22, cada par de búsquedas por serial y
+    por texto devolvió las mismas filas. Las pruebas también confirmaron los
+    bloques, la paginación, los permisos 200/403 y consultas SQL de solo lectura.
+  - La verificación de los libros archivados confirmó que los bytes y las
+    huellas se conservaron y que `HojaOrigen.filas` y `rango` mantuvieron sus
+    valores tras consultar un bloque.
+  - `.venv/bin/python src/manage.py test honda_operacion` pasó **107 pruebas**
+    en SQLite en memoria. `.venv/bin/python src/manage.py check` y
+    `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`
+    terminaron sin incidencias. `.venv/bin/python src/manage.py makemigrations --check --dry-run`
+    terminó sin cambios. `git diff --check` pasó.
+  - `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`
+    confirmó 392/1.866/1.773 filas y 33/69/69 columnas.
+  - **Límite de evidencia.** La integración se verificó con el cliente HTTP
+    de Django en SQLite en memoria. Entre la lectura inicial y el primer
+    cierre de pruebas, `shasum -a 256 productividad_piloto.sqlite3` pasó de
+    `b6b2d8a98068e4f67211161bbdd95c087e904e8c96c24a52a1ce5f92a9091a29` a
+    `ce2eb0d6db20405c98bf3fdea6a87fbba22106a34509f527b1947155881a7943`.
+    El origen de esa variación quedó sin identificar. Se repitieron todas las
+    comprobaciones y la segunda huella se mantuvo idéntica antes y después.
+    Una auditoría adicional de `makemigrations` con el piloto abierto en modo
+    de solo lectura registró dos `SELECT` y cero escrituras.
 - **Bloqueo:** ninguno; I03b.2 ya está mergeada. La spec v0.4 está aprobada.
 
 ### I04 — Versionado y correcciones por hoja

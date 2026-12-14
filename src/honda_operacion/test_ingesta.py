@@ -608,6 +608,23 @@ class ConsultaWebLibroTests(TestCase):
         registrar_hojas(carga)
         return carga
 
+    def comprobar_celdas_visibles(self, respuesta, fila, esperadas):
+        self.assertNotContains(respuesta, "Valor original")
+        self.assertContains(respuesta, "<details", count=1)
+        self.assertContains(respuesta, '<details class="huellas">')
+        self.assertContains(respuesta, "<summary>Huellas del archivo y la hoja</summary>")
+
+        html = respuesta.content.decode(respuesta.charset)
+        _, marca_fila, resto = html.partition(f'<th scope="row">{fila}</th>')
+        self.assertTrue(marca_fila, f"La fila {fila} no aparece en la tabla")
+        celdas_html = resto.partition("</tr>")[0]
+        celdas = ET.fromstring(f"<tr>{celdas_html}</tr>").findall("td")
+        for columna, (valor, formato) in esperadas.items():
+            celda = celdas[indice_columna(columna) - 1]
+            self.assertEqual(list(celda), [], columna)
+            self.assertEqual(celda.attrib, {} if formato else {"class": "original"}, columna)
+            self.assertEqual(celda.text or "", formato or valor, columna)
+
     def test_permiso_independiente_en_inicio_catalogo_y_filas(self):
         inicio = reverse("inicio")
         acceso = self.client.get(inicio)
@@ -742,10 +759,11 @@ class ConsultaWebLibroTests(TestCase):
                     if hoja == "Local":
                         if indice == 1:
                             self.assertEqual(encabezados[0], "PLAN")
-                            self.assertContains(respuesta, "<summary>20:00:00</summary>", html=True)
+                            self.assertContains(respuesta, "<td>20:00:00</td>", html=True)
                         else:
                             self.assertEqual(encabezados, columnas_local[indice])
                     if hoja == "Hub" and indice == 1:
+                        self.assertEqual(dict(respuesta.context["filas"])[2][-1], ("#REF!", None))
                         self.assertContains(respuesta, '<td class="original">#REF!</td>', html=True)
 
     def test_formatos_declarados_de_los_dos_libros_reales(self):
@@ -775,6 +793,10 @@ class ConsultaWebLibroTests(TestCase):
                     for columna, representacion in esperados.items():
                         self.assertEqual(celdas[indice_columna(columna) - 1],
                                          (originales[columna], representacion), columna)
+                    visibles = {columna: (originales[columna], formato) for columna, formato in esperados.items()}
+                    if nombre == "ZLP_75":
+                        visibles["H"] = ("@09@", None)
+                    self.comprobar_celdas_visibles(respuesta, fila, visibles)
 
     def test_lectura_opcional_expone_num_fmt_id_y_codigo_personalizado(self):
         crudas = leer_hoja(LIBRO_03, "LRF1")
@@ -787,19 +809,14 @@ class ConsultaWebLibroTests(TestCase):
         self.assertEqual(con_formatos[2]["F"].num_fmt_id, 164)
         self.assertEqual(con_formatos[2]["F"].codigo_formato, r"[$-F400]h:mm:ss\ AM/PM")
 
-    def test_busca_por_el_formato_declarado_o_el_original_del_detalle(self):
+    def test_busca_por_el_valor_formateado_o_el_original(self):
         self.guardar()
         fecha, original = "26/11/2026", "46352"
         for consulta in (fecha, original):
             with self.subTest(consulta=consulta):
                 respuesta = self.client.get(self.url, {"hoja": "LRF1", "q": consulta})
                 self.assertEqual(respuesta.context["filas"][0][0], 2)
-                self.assertContains(
-                    respuesta,
-                    f'<details><summary>{fecha}</summary>'
-                    f'<p>Valor original <code class="original">{original}</code></p></details>',
-                    html=True,
-                )
+                self.comprobar_celdas_visibles(respuesta, 2, {"E": (original, fecha)})
         self.client.force_login(self.otro)
         self.assertEqual(self.client.get(self.url, {"hoja": "LRF1", "q": fecha}).status_code, 403)
 
@@ -841,6 +858,10 @@ class ConsultaWebLibroTests(TestCase):
         self.assertEqual(respuesta.status_code, 200)
         celdas = dict(respuesta.context["filas"])[2]
         self.assertEqual(celdas[:len(casos)], [(valor, mostrado) for valor, _, _, mostrado in casos])
+        self.comprobar_celdas_visibles(respuesta, 2, {
+            nombre_columna(indice): (valor, mostrado)
+            for indice, (valor, _, _, mostrado) in enumerate(casos, 1)
+        })
 
     def test_lt22_prioriza_c09_y_aplica_el_estilo_declarado_en_otras_columnas(self):
         indices = {}
@@ -900,7 +921,8 @@ class ConsultaWebLibroTests(TestCase):
                 originales = leer_hoja(libro, "LT22")
                 encabezados_sap = leer_hoja(DATA / movimientos, "Sheet1")[1]
 
-                self.assertContains(respuesta, "Encabezados del extracto MOVIMIENTOS de 69 columnas")
+                self.assertContains(respuesta, "<small>Encabezados del extracto MOVIMIENTOS de 69 columnas.</small>",
+                                    html=True)
                 self.assertNotContains(respuesta, '<select class="rango-bloque"')
                 self.assertEqual([nombre for nombre, _ in respuesta.context["encabezados"]],
                                  [encabezados_sap[columna] for columna in columnas])
@@ -917,24 +939,24 @@ class ConsultaWebLibroTests(TestCase):
                 self.assertEqual(celdas["AT"], (originales[2]["AT"], corte.strftime("%d/%m/%Y")))
                 self.assertEqual(celdas["BG"], (originales[2]["BG"], None))
                 self.assertEqual(celdas["BI"], (originales[2]["BI"], None))
+                self.comprobar_celdas_visibles(respuesta, 2, {"Q": ("", None), "W": (originales[2]["W"], None)})
                 self.assertEqual(respuesta.context["hoja"].encabezados, originales[1])
                 carga.archivo.refresh_from_db()
                 self.assertEqual(bytes(carga.archivo.contenido), libro.read_bytes())
 
     def test_lt22_distingue_los_campos_de_confirmacion_y_muestra_la_fecha_legible(self):
         self.guardar()
-        for consulta in ("03/12/2026", "46359"):
+        fecha, original = "03/12/2026", "46359"
+        resultados = []
+        for consulta in (fecha, original):
             with self.subTest(consulta=consulta):
                 respuesta = self.client.get(self.url, {"hoja": "LT22", "q": consulta})
                 self.assertContains(respuesta, "Primer campo · 0 en el archivo")
                 self.assertContains(respuesta, "Segundo campo · hora registrada")
-                self.assertContains(
-                    respuesta,
-                    '<details><summary>03/12/2026</summary>'
-                    '<p>Valor original <code class="original">46359</code></p></details>',
-                    html=True,
-                )
+                self.comprobar_celdas_visibles(respuesta, 2, {"U": (original, fecha), "AT": (original, fecha)})
                 self.assertEqual(respuesta.context["filas"][0][0], 2)
+                resultados.append(respuesta.context["pagina"].paginator.object_list)
+        self.assertEqual(resultados[0], resultados[1])
 
     def test_lt22_muestra_hora_legible_y_busca_por_hora_o_valor_original(self):
         self.guardar()
@@ -943,13 +965,8 @@ class ConsultaWebLibroTests(TestCase):
         for consulta in (hora, original):
             with self.subTest(consulta=consulta):
                 respuesta = self.client.get(self.url, {"hoja": "LT22", "q": consulta})
-                self.assertIn(44, [numero for numero, _ in respuesta.context["filas"]])
-                self.assertContains(
-                    respuesta,
-                    f'<details><summary>{hora}</summary>'
-                    f'<p>Valor original <code class="original">{original}</code></p></details>',
-                    html=True,
-                )
+                self.assertEqual(respuesta.context["pagina"].paginator.object_list, [44])
+                self.comprobar_celdas_visibles(respuesta, 44, {"V": (original, hora)})
 
     def test_lt22_muestra_fechas_de_inicio_y_fin_sin_completar_vacios(self):
         casos = (
@@ -963,20 +980,16 @@ class ConsultaWebLibroTests(TestCase):
             for consulta in ("46357", "01/12/2026"):
                 with self.subTest(corte=corte, consulta=consulta):
                     respuesta = self.client.get(self.url, {**filtro, "q": consulta})
-                    self.assertContains(
-                        respuesta,
-                        '<details><summary>01/12/2026</summary>'
-                        '<p>Valor original <code class="original">46357</code></p></details>',
-                        html=True,
-                    )
                     celdas = dict(zip(columnas, dict(respuesta.context["filas"])[fila]))
                     self.assertEqual(celdas["AV"], ("46357", "01/12/2026"))
                     self.assertEqual(celdas["AW"], (serial_fin, fecha_fin))
+                    self.comprobar_celdas_visibles(respuesta, fila, {"AV": celdas["AV"], "AW": celdas["AW"]})
             pagina = (fila_vacia - 2) // 50 + 1
             respuesta = self.client.get(self.url, {**filtro, "pagina": pagina})
             celdas_vacias = dict(zip(columnas, dict(respuesta.context["filas"])[fila_vacia]))
             self.assertEqual(celdas_vacias["AV"], ("", None))
             self.assertEqual(celdas_vacias["AW"], ("", None))
+            self.comprobar_celdas_visibles(respuesta, fila_vacia, {"AV": ("", None), "AW": ("", None)})
 
     def test_lt22_conserva_la_presentacion_original_fuera_de_las_hojas_aprobadas(self):
         otro_corte = date(2026, 12, 4)
