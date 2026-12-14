@@ -5,9 +5,9 @@
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
 **Estado:** I01, I02 e I03a verificadas y mergeadas; I03a.1 hecha. I03b
 verificada y mergeada. I03b.1 está implementada y en `main` (`c7baba1`); falta
-su revisión formal. I03b.2 **aprobada y pendiente de implementación**. I03b.3
-**aprobada y pendiente de implementación, después del merge de I03b.2**. I04
-pendiente. La carga es manual por corte; no hay vigilancia de carpetas.
+su revisión formal. I03b.2 está implementada y mergeada en `main` (`20367dc`).
+I03b.3 **aprobada y pendiente de implementación**. I04 pendiente. La carga es
+manual por corte; no hay vigilancia de carpetas.
 
 **Impacto de la v0.3:** cambia R07 y R08 y agrega R12, R13, C10, C11, D08 y
 D09. Solo afecta la presentación de la consulta del libro; no cambia modelos,
@@ -33,8 +33,8 @@ decide D-A.
 | I03a.1 | Preparar el piloto | I03a | `0007` aplicada y 02-12/03-12 cargados por la web; 2 orígenes, 5 eventos, 20 hojas y 20 vigencias; datos previos intactos. | [x] Hecha el 10-dic-2026; evidencia abajo. |
 | I03b | Consulta del libro | I03a, I03a.1 | Elegir corte y hoja, filtrar, buscar y abrir filas en crudo; 403 sin permiso; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y tableros como `por_confirmar`; sin totales. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commits `ff77873`, `77d4ad6`, `7606429`, `b63f618`. |
 | I03b.1 | Formato legible por el estilo declarado | I03b | `ZLP_55!M3/N3` = `02/12/2026` y `K3/R3` = `100.00%`; `LRF1!E2` = `26/11/2026` y `F2` = `09:13:45`; `ZLP_75!G3` = `71.20` y `AA3` entero; un número sin formato de fecha no se convierte; valor original disponible; LT22 conserva C09. | [ ] Implementada en `c7baba1` y en `main`; falta revisión formal. La v0.4 reemplaza «valor original disponible» por una sola representación, sin desplegable (I03b.3). |
-| I03b.2 | Bloques y secciones de la hoja | I03b, I03b.1 en `main` (`c7baba1`) | `ZLP_55` y `ZLP_75` por bloques, sin títulos ni encabezados repetidos como datos; `Local` (4 bloques), `Hub` y `Recepcion` por bloques; búsqueda y paginación por bloque; sin encabezados inventados. | [ ] Pendiente de implementación; spec v0.4 aprobada el 14-dic-2026. |
-| I03b.3 | Una sola representación por celda | I03b.1, I03b.2 y spec v0.4 | La tabla muestra solo el texto formateado, sin flecha ni desplegable de «Valor original», en `ZLP_55`, `LRF1`, `ZLP_75`, `Local` y `LT22`; la búsqueda encuentra la fila por el valor original o el formateado; sin formato reconocido se ve en crudo; sin escrituras. | [ ] Pendiente de implementación; spec v0.4 aprobada el 14-dic-2026. Se implementa tras el merge de I03b.2. |
+| I03b.2 | Bloques y secciones de la hoja | I03b, I03b.1 en `main` (`c7baba1`) | `ZLP_55` y `ZLP_75` por bloques, sin títulos ni encabezados repetidos como datos; `Local` (4 bloques), `Hub` y `Recepcion` por bloques; búsqueda y paginación por bloque; sin encabezados inventados. | [x] Implementada el 14-dic-2026 y mergeada en `main` (`20367dc`); evidencia abajo. |
+| I03b.3 | Una sola representación por celda | I03b.1, I03b.2 en `main` (`20367dc`) y spec v0.4 | La tabla muestra solo el texto formateado, sin flecha ni desplegable de «Valor original», en `ZLP_55`, `LRF1`, `ZLP_75`, `Local` y `LT22`; la búsqueda encuentra la fila por el valor original o el formateado; sin formato reconocido se ve en crudo; sin escrituras. | [ ] Pendiente de implementación; spec v0.4 aprobada el 14-dic-2026. Sin bloqueo: I03b.2 ya está mergeada. |
 | I04 | Versionado y correcciones por hoja | I02 | Repetir el mismo archivo no duplica; una hoja cambiada crea versión nueva y la anterior sigue consultable. | [ ] Pendiente. |
 
 ## Tareas abiertas
@@ -482,7 +482,8 @@ decide D-A.
 
 ### I03b.2 — Bloques y secciones de la hoja
 
-- [x] Implementada el 14-dic-2026 en `task/ingesta-I03b.2`.
+- [x] Implementada el 14-dic-2026 en `task/ingesta-I03b.2` y mergeada en
+  `main` (`20367dc`).
 - **Fuente:** `spec.md` v0.4 (aprobada el 14-dic-2026) R07, R08, R13 y C11;
   decisión de Daniel del 14-dic-2026. La v0.4 no cambia R13 ni C11.
 - **Alcance:** detectar bloques por filas contiguas con datos; reconocer
@@ -570,10 +571,11 @@ decide D-A.
   catálogo (`HojaOrigen.filas` y `rango`) ni versionado por hoja; bloques ni
   secciones (I03b.2); escritura al piloto; cambios a PRODUCTIVIDAD o
   MOVIMIENTOS; una pantalla nueva para ver el valor original.
-- **Depende de:** I03b.1 (con evidencia de implementación) y de la spec v0.4,
-  aprobada el 14-dic-2026. Toca `consulta_ingesta.py` y
-  `templates/consulta_ingesta.html`, los mismos archivos que I03b.2: se
-  implementa después de su merge para no editar la misma consulta en paralelo.
+- **Depende de:** I03b.1 (implementada en `c7baba1`), I03b.2 mergeada en
+  `main` (`20367dc`) y la spec v0.4, aprobada el 14-dic-2026. Toca
+  `templates/consulta_ingesta.html`; `coincide_fila` ya busca por el valor
+  original y el formateado. `templates/detalle_movimiento.html` queda fuera:
+  es de MOVIMIENTOS.
 - **Hecho cuando:** en base temporal y con los libros del 02-12 y 03-12,
   `ZLP_55!M3` y `N3` muestran `02/12/2026`, `K3` y `R3` `100.00%`; `LRF1!E2`
   muestra `26/11/2026` y `F2` `09:13:45`; `ZLP_75!G3` muestra `71.20` y `AA3`
@@ -586,8 +588,7 @@ decide D-A.
   permiso y 403 sin permiso; el XLSX archivado conserva bytes y huellas; no hay
   escrituras; la suite completa pasa.
 - **Evidencia:** pendiente.
-- **Bloqueo:** ninguno; requiere que I03b.2 esté mergeada. La spec v0.4 ya está
-  aprobada.
+- **Bloqueo:** ninguno; I03b.2 ya está mergeada. La spec v0.4 está aprobada.
 
 ### I04 — Versionado y correcciones por hoja
 
@@ -607,8 +608,8 @@ decide D-A.
 ## Reglas de cierre
 
 - I03b.1 e I03b.2 están aprobadas (spec v0.3 y v0.4, 14-dic-2026). I03b.1 está
-  en `main` (`c7baba1`); I03b.2 se implementa sobre esa base. I04 sigue con la
-  v0.2 aprobada.
+  en `main` (`c7baba1`) e I03b.2 en `main` (`20367dc`). I03b.3 se implementa
+  ahora, sobre esa base. I04 sigue con la v0.2 aprobada.
 - I03b.3 está aprobada por la v0.4 (14-dic-2026): se implementa después del
   merge de I03b.2, no en paralelo.
 - I03b.3 no publica totales ni expone el valor original en la consulta; el

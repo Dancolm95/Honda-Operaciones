@@ -54,22 +54,21 @@ comprobado.
   - La consulta del libro pierde el formato declarado por el XLSX y trata cada
     hoja como una sola tabla. Los detalles verificados están en
     `specs/brechas_diagnostico.md` §4.
-- **INGESTA v0.4 aprobada; I03b.2 e I03b.3 pendientes.** El 14-dic-2026
+- **INGESTA v0.4 aprobada; I03b.3 pendiente de implementación.** El 14-dic-2026
   Daniel decidió corregir la consulta antes de P16 con el alcance completo y el
   formato declarado por el XLSX; redacté la v0.3 (R12, R13, C10, C11, D08 y D09)
   y Daniel la aprobó ese mismo día. Después pidió simplificar la consulta: una
   sola representación por celda, en texto y sin desplegable de «Valor original»,
   también en `LT22`, con búsqueda por el valor original o el formateado. Redacté
   la v0.4 (R07, R08, R12, C09 y C10), registré I03b.3 y **Daniel aprobó la v0.4
-  el mismo 14-dic-2026**. I03b.3 se implementa después del merge de I03b.2.
-  I03b.1 se implementó en `c7baba1`, que ya está en `main`; falta su revisión
-  formal. No hay cambios de código ni de datos: solo documentación.
+  el mismo 14-dic-2026**. I03b.1 se mergeó en `c7baba1` y I03b.2 en `20367dc`;
+  falta la revisión formal de ambas. I03b.3 es la siguiente y no tiene bloqueo.
 - **Proceso y adaptadores:** OpenCode planifica, redacta specs y revisa; Codex
   implementa una tarea aprobada con pruebas y commit local. Adaptadores en
   `.opencode/agents` (`planner`, `reviewer`), `.opencode/commands`
   (`sdd-spec`, `sdd-review`, `sdd-status`), `.codex/agents/implementer.toml`,
   `.agents/skills/sdd-implement` y `.codex/rules`.
-- **Git:** `main` está en `a289a3b`; las ramas `task/*` de I01–I03b.1, M06 y
+- **Git:** `main` está en `20367dc`; las ramas `task/*` de I01–I03b.2, M06 y
   V01 siguen locales. El `.rar`, los datos, las credenciales y las bases quedan
   fuera de Git.
 
@@ -118,21 +117,21 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 
 ## Próximo paso
 
-**Lanzar Codex con I03b.2** sobre `main` (`a289a3b`, con I03b.1 en `c7baba1`)
-y, al mergearla, **I03b.3** (aprobada por la v0.4 el 14-dic-2026). D-A sigue
-pendiente para la ingesta de crudos y el avance por hora, y condiciona el
-contenido de P16/P17; no bloquea estas tareas.
+**Lanzar Codex con I03b.3** sobre `main` (`20367dc`, con I03b.2 ya mergeada) y
+llevar su rama a merge. Después quedan I04 y las decisiones de Operaciones.
+D-A sigue pendiente para la ingesta de crudos y el avance por hora, y condiciona
+el contenido de P16/P17; no bloquea I03b.3.
 
 ## Bloqueos conocidos
 
 - **D-A:** sin fuente ni frecuencia acordadas no se define la ingesta de crudos
   ni el avance por hora, y P16/P17 siguen condicionadas en su contenido. No
   bloquea I03b.1, I03b.2 ni I03b.3.
-- **I03b.2:** aprobada por la v0.3; sin bloqueo. Se implementa sobre `main` con
-  I03b.1 ya mergeada. Sus valores esperados de `Local` se corrigieron el
+- **I03b.2:** implementada y mergeada en `main` (`20367dc`); sin bloqueo. Falta
+  su revisión formal. Sus valores esperados de `Local` se corrigieron el
   14-dic-2026 a los bloques reales del 03-12.
-- **I03b.3:** aprobada por la v0.4 (14-dic-2026); espera el merge de I03b.2.
-  No se implementa antes.
+- **I03b.3:** aprobada por la v0.4 (14-dic-2026); sin bloqueo, lista para
+  implementar sobre `main` (`20367dc`).
 - **P15.2:** falta el registro detallado del recorrido y las observaciones de
   Alberto; la validación ocurrió, pero la base no registra qué hizo.
 - **M03b:** faltan fecha, hora, zona y parámetros de extracción SAP.
