@@ -1,12 +1,18 @@
 # Tareas — INGESTA
 
-**Spec:** [`spec.md`](spec.md), versión 0.2, aprobada el 10 de diciembre de
-2026; el enfoque técnico está en [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
+**Spec:** [`spec.md`](spec.md), versión 0.3, aprobada el 14 de diciembre de
+2026; el enfoque técnico está en
+[`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
 **Estado:** I01, I02 e I03a verificadas y mergeadas; I03a.1 hecha. I03b
-verificada y mergeada. I04 pendiente. La spec está aprobada (v0.2).
-La carga es manual por corte; no hay vigilancia de carpetas. I03b.1 no está
-definida: depende de la decisión de fuente, frecuencia y captura registrada en
-[`../brechas_diagnostico.md`](../brechas_diagnostico.md).
+verificada y mergeada. I03b.1 e I03b.2 **aprobadas y pendientes de
+implementación**. I04 pendiente. La carga es manual por corte; no hay
+vigilancia de carpetas.
+
+**Impacto de la v0.3:** cambia R07 y R08 y agrega R12, R13, C10, C11, D08 y
+D09. Solo afecta la presentación de la consulta del libro; no cambia modelos,
+migraciones, carga, datos, huellas ni los módulos PRODUCTIVIDAD y MOVIMIENTOS.
+No decide D-A: la fuente, la frecuencia y la captura siguen abiertas para la
+ingesta de crudos y el avance por hora.
 
 ## Resumen
 
@@ -17,6 +23,8 @@ definida: depende de la decisión de fuente, frecuencia y captura registrada en
 | I03a | Carga y vista previa del libro | I02 | Subir el libro desde la web y ver las 10 hojas con estado, conteos e incidencias; un archivo inválido no guarda. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commit `7e86090`. |
 | I03a.1 | Preparar el piloto | I03a | `0007` aplicada y 02-12/03-12 cargados por la web; 2 orígenes, 5 eventos, 20 hojas y 20 vigencias; datos previos intactos. | [x] Hecha el 10-dic-2026; evidencia abajo. |
 | I03b | Consulta del libro | I03a, I03a.1 | Elegir corte y hoja, filtrar, buscar y abrir filas en crudo; 403 sin permiso; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y tableros como `por_confirmar`; sin totales. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commits `ff77873`, `77d4ad6`, `7606429`, `b63f618`. |
+| I03b.1 | Formato legible por el estilo declarado | I03b | `ZLP_55!M3/N3` = `02/12/2026` y `K3/R3` = `100.00%`; `LRF1!E2` = `26/11/2026` y `F2` = `09:13:45`; `ZLP_75!G3` = `71.20` y `AA3` entero; un número sin formato de fecha no se convierte; valor original disponible; LT22 conserva C09. | [ ] Pendiente de implementación; spec v0.3 aprobada el 14-dic-2026. |
+| I03b.2 | Bloques y secciones de la hoja | I03b (recomendado tras I03b.1) | `ZLP_55` y `ZLP_75` por bloques, sin títulos ni encabezados repetidos como datos; `Local`, `Hub` y `Recepcion` por bloques; búsqueda y paginación por bloque; sin encabezados inventados. | [ ] Pendiente de implementación; spec v0.3 aprobada el 14-dic-2026. |
 | I04 | Versionado y correcciones por hoja | I02 | Repetir el mismo archivo no duplica; una hoja cambiada crea versión nueva y la anterior sigue consultable. | [ ] Pendiente. |
 
 ## Tareas abiertas
@@ -401,6 +409,62 @@ definida: depende de la decisión de fuente, frecuencia y captura registrada en
   en `spec.md` v0.2.
 - **Bloqueo:** ninguno técnico.
 
+### I03b.1 — Formato legible por el estilo declarado
+
+- [ ] Pendiente
+- **Fuente:** `spec.md` v0.3 (aprobada el 14-dic-2026) R07, R08, R12 y C10;
+  decisión de Daniel del 14-dic-2026: corregir la consulta antes de P16 y usar
+  el formato que declara el propio XLSX.
+- **Alcance:** leer `xl/styles.xml` (`cellXfs`, `numFmts`) y el atributo `s` de
+  cada celda en una variante de lectura que **no** cambie el contrato actual de
+  `leer_hoja`; aplicar en `consulta_ingesta.py` la representación legible de
+  fechas, horas, porcentajes, enteros y decimales según el formato declarado;
+  conservar el valor original en el detalle de la celda. En `LT22` se mantiene
+  la representación aprobada en v0.2.
+- **No incluye:** bloques ni secciones (I03b.2); cambios de paginación,
+  búsqueda o encabezados; escritura al piloto; cambios a PRODUCTIVIDAD o
+  MOVIMIENTOS.
+- **Depende de:** I03b (verificada y mergeada). La spec v0.3 ya está aprobada.
+- **Hecho cuando:** en base temporal, con los libros del 02-12 y 03-12,
+  `ZLP_55!M3` y `N3` muestran `02/12/2026` y `K3`/`R3` muestran `100.00%`;
+  `LRF1!E2` muestra `26/11/2026` y `F2` muestra `09:13:45`; `ZLP_75!G3` muestra
+  `71.20` y `AA3` entero; `Local!F2` muestra `20:00` e `I2` muestra `80%`; un
+  número sin formato de fecha u hora no se convierte; un formato desconocido,
+  texto, `#REF!`, `@09@` y vacíos quedan en crudo; el valor original sigue
+  disponible; `LT22` mantiene C09; responde 200 con permiso y 403 sin permiso;
+  la suite completa pasa.
+- **Evidencia:** pendiente.
+- **Bloqueo:** ninguno.
+
+### I03b.2 — Bloques y secciones de la hoja
+
+- [ ] Pendiente
+- **Fuente:** `spec.md` v0.3 (aprobada el 14-dic-2026) R07, R08, R13 y C11;
+  decisión de Daniel del 14-dic-2026.
+- **Alcance:** detectar bloques por filas contiguas con datos; reconocer
+  títulos (fila combinada en todo el ancho usado) y encabezados repetidos
+  (fila igual al encabezado registrado) sin tratarlos como datos; selector de
+  bloque cuando hay más de uno; búsqueda y paginación dentro del bloque
+  seleccionado; conservar los números de fila originales; omitir filas vacías
+  de borde y señalar los tramos vacíos internos sin mostrarlos como filas; usar
+  letras de columna cuando el bloque no tenga el encabezado registrado; ajustar
+  ancho de columna y aviso de desplazamiento horizontal en `ingesta.css`.
+- **No incluye:** indicadores, totales, interpretación de títulos o íconos;
+  cambios a la carga, al versionado de hojas o al catálogo (`HojaOrigen.filas`
+  y `rango` no cambian).
+- **Depende de:** I03b (verificada y mergeada). La spec v0.3 ya está aprobada.
+  Se recomienda después de I03b.1 para no tocar la misma consulta en paralelo.
+- **Hecho cuando:** en el 03-12, `ZLP_55` muestra dos bloques (`FINAL DIA
+  ANTERIOR`, datos 3–78; `ACTUALIZADO`, datos 126–201) sin las filas 1, 124 ni
+  125 como datos; `ZLP_75` muestra dos bloques (datos 3–46 y 49–101); `Local`
+  muestra bloques 1–27, 47–64 y 69; `Hub` 1–11 y 13–25; `Recepcion` 1–81 y
+  83–89; un bloque sin encabezado registrado usa letras de columna; los tramos
+  vacíos largos no se muestran como filas; búsqueda y paginación respetan el
+  bloque; `LRF1` y `LT22` conservan su presentación de una sola tabla; 200/403;
+  sin totales ni escrituras; la suite completa pasa.
+- **Evidencia:** pendiente.
+- **Bloqueo:** ninguno; requiere que I03b.1 esté mergeada.
+
 ### I04 — Versionado y correcciones por hoja
 
 - [ ] Pendiente
@@ -418,7 +482,12 @@ definida: depende de la decisión de fuente, frecuencia y captura registrada en
 
 ## Reglas de cierre
 
-- I01–I04 no se implementan antes de aprobar la spec.
+- I03b.1 e I03b.2 están aprobadas (spec v0.3, 14-dic-2026). I03b.2 se
+  implementa después del merge de I03b.1. I04 sigue con la v0.2 aprobada.
+- I03b.1 e I03b.2 no publican totales ni convierten `ZLP_75`/`ZLP_55`,
+  `Local`, `Hub` o `Recepcion` en indicadores.
 - La aprobación de Operaciones sobre `ZLP_75`/`ZLP_55` y los tableros se
   registra por separado; no habilita su publicación.
+- La corrección de la consulta no decide D-A ni autoriza la ingesta de crudos
+  o el avance por hora.
 - La suite completa debe seguir pasando en cada tarea.

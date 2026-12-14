@@ -66,7 +66,22 @@ Packing, Exportación, Áreas y dashboard. I03b.1 no se definió y la spec de
 INGESTA sigue en v0.2 aprobada. I04 y M05 no dependen de esa decisión.
 
 El siguiente paso es confirmar con Operaciones la fuente y la frecuencia de
-captura antes de definir I03b.1.
+captura antes de definir I03b.1. *(Superado el 14-dic-2026: ver la jornada
+siguiente.)*
+
+## Lunes 14 de diciembre
+
+Daniel decidió corregir la consulta del libro **antes de P16** y no esperar la
+decisión de fuente y frecuencia. El alcance es el completo: representación
+legible tomada del formato que declara el propio XLSX, separación en bloques y
+ajuste de lectura. La fuente del formato es el XLSX, sin mapas por hoja.
+
+INGESTA pasó a [`spec.md`](ingesta/spec.md) v0.3 (R12, R13, C10, C11, D08 y
+D09) y [`tasks.md`](ingesta/tasks.md) registra I03b.1 (formatos) e I03b.2
+(bloques y secciones). Daniel aprobó la v0.3 el mismo 14-dic-2026, así que ambas
+quedan habilitadas: I03b.1 primero y I03b.2 tras su merge. D-A sigue abierta para
+la ingesta de crudos y el avance por hora, y condiciona el contenido de P16/P17;
+no la presentación de la consulta.
 
 ## Calendario original hasta la entrega
 

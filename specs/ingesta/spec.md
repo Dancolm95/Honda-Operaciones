@@ -1,12 +1,20 @@
 # Especificación — INGESTA
 
 **ID:** INGESTA
-**Versión:** 0.2 (consulta de LT22 con encabezados MOVIMIENTOS y fechas/horas legibles)
+**Versión:** 0.3 (formato legible por estilo declarado y bloques de hoja)
 **Estado:** aprobada
 **Aprobación:** v0.1 aprobada por Daniel el 10 de diciembre de 2026 para el
-bloque funcional visible. La v0.2 documenta la decisión de Daniel del
-10-dic-2026 sobre LT22, registrada en I03b; se mantiene aprobada.
-**Última actualización:** 2026-12-10
+bloque funcional visible. La v0.2 aprobada documenta la decisión del 10-dic-2026
+sobre LT22. La v0.3 fue aprobada explícitamente por Daniel el 14-dic-2026:
+cambia R07 y R08 y agrega R12, R13, C10, C11, D08 y D09.
+**Última actualización:** 2026-12-14
+
+**Impacto de la v0.3.** Solo cambia la presentación de la consulta del libro
+(`/ingesta/`): no altera modelos, migraciones, carga, bytes, huellas ni el
+versionado por hoja, y no toca PRODUCTIVIDAD ni MOVIMIENTOS. Tampoco decide
+D-A (fuente, frecuencia y modo de captura); esa decisión sigue abierta para la
+ingesta de crudos y el avance por hora. Habilita I03b.1 e I03b.2; no publica
+indicadores ni cambia el estado `por_confirmar` de las hojas.
 
 ## 1. Objetivo
 
@@ -27,6 +35,10 @@ no clasifica movimientos y no sustituye los reportes SAP.
 - Contratos de hoja con encabezados requeridos, columnas clave, módulo y tipo.
 - Consulta del libro de solo lectura, con valores en crudo, filtros por corte y
   hoja, búsqueda y estado (`por_confirmar` cuando corresponda).
+- Representación legible de cada celda según el formato numérico que declara el
+  propio XLSX, con el valor original disponible.
+- Separación en bloques de las hojas que contienen varias tablas, títulos de
+  bloque o encabezados repetidos.
 - Versionado por hoja: una hoja cambiada crea una versión nueva; la anterior
   sigue consultable.
 - Permisos `archivar_libro` y `ver_ingesta`.
@@ -37,6 +49,8 @@ no clasifica movimientos y no sustituye los reportes SAP.
 - Reemplazar el detalle de los reportes SAP o sus íconos.
 - Importar automáticamente desde una carpeta o inferir la fecha del nombre.
 - Editar el libro, completar celdas o convertir fechas y fórmulas.
+- Interpretar `#REF!` o los códigos de ícono SAP (`@09@`, `@0A@`) como estados
+  o etiquetas de negocio.
 - Publicar `ZLP_75`, `ZLP_55`, `Local`, `Hub` o `Recepcion` como indicadores.
 
 ## 3. Actores y permisos
@@ -81,6 +95,9 @@ Otras fuentes:
 - [`docs/fase_1/05_calidad_de_datos.md`](../../docs/fase_1/05_calidad_de_datos.md)
 - `Proyecto_ETL_fuente/src/etl/jobs/usuarios.py` y `lt22.py`
 
+El formato de cada celda se toma del estilo declarado en el XLSX
+(`xl/styles.xml`: `cellXfs` y `numFmts`), no de una heurística sobre el valor.
+
 Los archivos de `data/` no se versionan. La especificación cita nombres,
 tamaños y huellas; el `.rar` original sigue siendo el artefacto canónico.
 
@@ -94,11 +111,13 @@ tamaños y huellas; el `.rar` original sigue siendo el artefacto canónico.
 | R04 | Validar cada hoja contra su contrato: fila de encabezado, encabezados requeridos y columnas clave. El error identifica hoja y celda; no bloquea las hojas de otros módulos. | M02; P01 |
 | R05 | La huella del libro completo es de archivo; la identidad y el versionado son por hoja. Una hoja cambiada crea una versión nueva y la anterior sigue consultable. | R09; M03a; decisión del 10-dic-2026 |
 | R06 | INGESTA no calcula indicadores, no clasifica ni reemplaza el detalle SAP. Cada módulo consume solo sus hojas de contrato; el detalle y los íconos siguen en el reporte SAP. | PRODUCTIVIDAD; MOVIMIENTOS R05 |
-| R07 | La consulta del libro es de solo lectura, muestra valores en crudo y el estado `por_confirmar`. No publica totales oficiales ni indicadores. Exige `ver_ingesta`. | Solicitud de Daniel del 10-dic-2026 |
-| R08 | Conservar textos, ceros iniciales, espacios y seriales en el origen. La consulta puede mostrar una representación legible de fechas y horas con el valor original disponible; no se interpreta `#REF!` ni se completan celdas, y el período se registra explícitamente. | AGENTS; diagnóstico; decisión de Daniel del 10-dic-2026 |
+| R07 | La consulta del libro es de solo lectura, muestra el valor original y el estado `por_confirmar`; puede mostrar una representación legible según R08 y R12. No publica totales oficiales ni indicadores. Exige `ver_ingesta`. | Solicitud de Daniel del 10-dic-2026; ajuste del 14-dic-2026 |
+| R08 | Conservar textos, ceros iniciales, espacios y seriales en el origen. La consulta muestra una representación legible de fechas, horas, porcentajes y decimales tomada del formato declarado por el XLSX (R12), con el valor original disponible; no se interpreta `#REF!` ni se completan celdas, y el período se registra explícitamente. | AGENTS; diagnóstico; decisión de Daniel del 14-dic-2026 |
 | R09 | La carga es manual por corte; no se vigilan carpetas ni se importa automáticamente. El libro no se edita en la aplicación. | Decisión del 10-dic-2026 |
 | R10 | No se elimina historia. Una corrección del libro crea una versión nueva; la anterior sigue consultable. | R08; M03a |
 | R11 | `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55`, `Local`, `Hub` y `Recepcion` quedan `por_confirmar` hasta que su spec o regla se apruebe; solo se ven en la consulta del libro. `LT22` queda habilitada como control de MOVIMIENTOS. | Decisión del 10-dic-2026 |
+| R12 | La representación legible de una celda usa el formato numérico que el propio XLSX declara en su estilo. No se deduce el tipo por el valor ni se crean mapas por suposición. Un formato no reconocido o un valor no convertible se muestran en crudo. El valor original sigue disponible en la consulta. | Decisión de Daniel del 14-dic-2026; hallazgos de la consulta |
+| R13 | Las hojas con varias tablas se muestran por bloques de filas contiguas con datos. Los títulos de bloque (fila combinada en todo el ancho usado) y los encabezados repetidos no se tratan como filas de datos. Un bloque sin el encabezado registrado se muestra con letras de columna de Excel; no se inventan encabezados. Las filas vacías de borde se omiten y los tramos vacíos internos se indican sin mostrarse como filas. | Decisión de Daniel del 14-dic-2026; ZLP_55, ZLP_75, Local, Hub y Recepcion |
 
 ## 6. Datos y validaciones
 
@@ -109,12 +128,49 @@ tamaños y huellas; el `.rar` original sigue siendo el artefacto canónico.
 - **Encabezados:** cada contrato declara la fila de encabezado y los campos
   requeridos. `ZLP_75` y `ZLP_55` usan la fila 2; las demás, la fila 1.
 - **Valores:** texto original; conservar ceros, espacios y seriales. La
-  consulta puede mostrar una representación legible de fechas y horas, con el
-  valor original disponible; no se altera el XLSX.
+  consulta puede mostrar una representación legible según R12, con el valor
+  original disponible; no se altera el XLSX.
+- **Formatos declarados:** la consulta lee el atributo `s` de cada celda y
+  `xl/styles.xml` (`cellXfs` → `numFmtId` y `numFmts` personalizados). La
+  representación se aplica así:
+
+  | `numFmtId` | Tipo declarado | Presentación |
+  | --- | --- | --- |
+  | 14, 16, 17 | Fecha | `DD/MM/AAAA` |
+  | 18, 19, 20, 21, 164 | Hora | `HH:MM:SS` (24 h, redondeo al segundo) |
+  | 9 | Porcentaje | `0%` |
+  | 10 | Porcentaje | `0.00%` |
+  | 1 | Entero | sin decimales |
+  | 2 | Decimal | `0.00` |
+  | 0, 49 (`@`) | General o texto | valor original |
+  | Otro | No reconocido | valor original |
+
+  La conversión de serial a fecha u hora solo se aplica cuando la celda declara
+  ese formato: un número sin él se muestra en crudo. Las fechas usan la base
+  1899-12-30; los seriales anteriores a 61 se muestran en crudo. La hora se
+  redondea al segundo y se muestra en 24 h. El porcentaje multiplica por 100
+  con los decimales declarados. Los números se redondean con los decimales
+  declarados. El separador decimal es `.`. Las fechas y horas que ya vienen en
+  texto no se reinterpretan.
+- **Códigos y errores:** `#REF!`, `@09@`, `@0A@` y similares se muestran como
+  texto del origen; no se interpretan ni se convierten en estados (D08).
+- **Bloques y secciones:** un bloque es un tramo máximo de filas contiguas con
+  al menos una celda no vacía. Un título de bloque es una fila combinada en todo
+  el ancho usado con un único valor (por ejemplo `A1:S1`). Un encabezado
+  repetido es una fila cuyos valores coinciden con la fila de encabezado
+  registrada. Ni el título ni el encabezado repetido son filas de datos; el
+  encabezado repetido abre un bloque nuevo con los mismos encabezados. Si el
+  primer encabezado del bloque no coincide con el registrado, el bloque usa las
+  letras de columna (`A`…`AD`) y todas sus filas se muestran como datos. Las
+  filas vacías de borde se omiten; los tramos vacíos internos se indican con el
+  rango omitido y no consumen página. Los conteos del catálogo
+  (`HojaOrigen.filas` y `rango`) no cambian.
 - **Consulta de LT22:** en los cortes 02-12 y 03-12, la consulta muestra los
   encabezados del extracto MOVIMIENTOS de 69 columnas y una representación
   legible de fechas/horas. El valor y los encabezados originales siguen
-  disponibles; la hoja se identifica por su huella aprobada.
+  disponibles; la hoja se identifica por su huella aprobada. Esa representación
+  tiene precedencia sobre R12; el formato declarado solo completa las columnas
+  que no cubre.
 - **Estados:** `archivada` (registrada, sin módulo), `por_confirmar` (sin regla
   aprobada) y `habilitada` (un módulo la consume).
 - **Errores:** archivo ilegible, hoja desconocida, hoja faltante, encabezado
@@ -132,14 +188,17 @@ una consulta del libro. No incorpora reglas de negocio ni indicadores.
 
 | Módulo | Responsabilidad | No hace |
 | --- | --- | --- |
-| `src/honda_operacion/ingesta.py` | Leer el libro, listar hojas, calcular huellas, validar contratos y servir la consulta del libro. | Calcular indicadores ni clasificar. |
+| `src/honda_operacion/ingesta.py` | Leer el libro, listar hojas, calcular huellas y validar contratos. | Calcular indicadores ni clasificar. |
+| `src/honda_operacion/productividad.py` | Leer valores; una variante para la consulta devuelve además el formato declarado por celda. | Cambiar el contrato actual de `leer_hoja` ni interpretar el tipo por el valor. |
+| `src/honda_operacion/consulta_ingesta.py` | Formatear celdas, detectar bloques, buscar y paginar. | Escribir, clasificar o calcular totales. |
 | `models.ArchivoOrigen` | Guardar nombre, SHA-256, bytes y fecha de recepción. | Interpretar hojas. |
 | `models.CargaOrigen` | Registrar cada intento, el corte y si es repetición. | Deducir la fecha del corte. |
 | `models.HojaOrigen` | Guardar nombre, fila de encabezado, rango, huella, encabezados y estado. | Publicar totales. |
 | `models.ContratoHoja` | Declarar módulo, tipo, fila de encabezado, encabezados requeridos y columnas clave. | Aprobar reglas de negocio. |
 | `models.HojaVigente` | Seleccionar la hoja vigente por corte y nombre. | Borrar versiones anteriores. |
 | `management/commands/archivar_libro.py` | Archivar un libro real y registrar sus hojas. | Importar datos a un módulo. |
-| `templates/ingesta.html` | Consulta del libro: cortes, archivos y hojas. | Mostrar indicadores. |
+| `templates/consulta_ingesta.html` | Consulta del libro: cortes, archivos, hojas y selector de bloque. | Mostrar indicadores ni inventar encabezados. |
+| `static/ingesta.css` | Ancho de columna, desplazamiento y separadores de bloque. | Duplicar la identidad visual. |
 | `test_ingesta.py` | Verificar archivo, hojas, contratos, versiones y consulta. | — |
 
 ### 7.2 Modelo de datos y migraciones
@@ -154,7 +213,9 @@ una consulta del libro. No incorpora reglas de negocio ni indicadores.
 
 Las migraciones nuevas siguen a `0005`; no se renumeran las existentes. Los
 permisos `archivar_libro` y `ver_ingesta` se declaran en el modelo y se
-otorgan al grupo del administrador local.
+otorgan al grupo del administrador local. La v0.3 no agrega modelos ni
+migraciones: la representación legible y los bloques se calculan al leer el
+XLSX archivado y no se persisten.
 
 ### 7.3 Entradas, salidas y errores
 
@@ -165,6 +226,8 @@ otorgan al grupo del administrador local.
 | Libro corregido | Misma fecha de corte, otra huella | Versiones nuevas de las hojas cambiadas | No sobrescribe la anterior |
 | Consulta del libro | Sesión y `ver_ingesta` | Hojas con conteos, encabezados, huella y estado | `403` sin permiso |
 | Consulta de LT22 | Sesión, `ver_ingesta` y huella de hoja aprobada | Encabezados MOVIMIENTOS y fechas/horas legibles; valor original disponible | Sin huella aprobada, usa los encabezados propios de la hoja |
+| Formato de celda | Estilo `s`, `cellXfs` y `numFmts` legibles | Representación legible; valor original disponible | Formato no reconocido o valor no convertible: se muestra en crudo |
+| Hoja con varios bloques | Filas contiguas, títulos combinados y encabezado repetido | Bloques con selector, búsqueda y paginación por bloque | Sin bloques con datos: «No hay filas de datos»; no se inventan filas ni encabezados |
 
 ### 7.4 Reutilización del ETL anterior
 
@@ -174,6 +237,7 @@ otorgan al grupo del administrador local.
 | Lectura de movimientos | `lt22.py` lee un CSV de 33 columnas | La aplicación lee la hoja `LT22` del libro y no la clasifica | D06; M05 |
 | Archivo de bytes | No existe en el ETL anterior | Se reutiliza el patrón de M03a: un origen por SHA-256 y un evento por intento | M03a |
 | Formato XLSX | El ETL anterior usa CSV | La aplicación lee XLSX y conserva coordenadas | Decisión de arquitectura |
+| Presentación legible y bloques | `conversion_csv.py::convertir_excel_a_csv` exporta la primera hoja a CSV, sin formatos de celda ni bloques | La consulta lee el XLSX archivado, aplica el formato declarado por celda y separa bloques | Decisión de Daniel del 14-dic-2026 |
 
 ### 7.5 Seguridad y permisos
 
@@ -191,6 +255,8 @@ otorgan al grupo del administrador local.
 | Hojas | El mismo comando | 10 hojas, fila de encabezado, huellas, desconocida y faltante. |
 | Versiones | El mismo comando | Hoja cambiada, versión nueva y anterior consultable. |
 | Consulta | El mismo comando | 200 con permiso, 403 sin permiso, estados `por_confirmar`. |
+| Formatos | El mismo comando | Fecha, hora, porcentaje, entero, decimal, formato desconocido, valor sin formato, `@09@`, `#REF!` y vacíos. |
+| Bloques | El mismo comando | ZLP_55, ZLP_75, Local, Hub y Recepcion; títulos y encabezados repetidos; bordes y tramos vacíos; búsqueda y paginación por bloque. |
 | Regresión | `.venv/bin/python src/manage.py test honda_operacion` | La suite completa sigue pasando. |
 
 ### 7.7 Riesgos y decisiones abiertas
@@ -203,6 +269,9 @@ otorgan al grupo del administrador local.
 | Duplicidad con `ArchivoMovimientos` | Dos modelos de archivo | Unificación futura |
 | `ZLP_75`/`ZLP_55` sin validar | No se publican | R11; Operaciones |
 | Datos personales en la vista | Acceso indebido | `ver_ingesta` |
+| Formatos personalizados no reconocidos | Se muestra el valor en crudo | R12 |
+| Bloques detectados por estructura | Un título no detectado se ve como fila; un encabezado no repetido usa letras de columna | R13; probar con los cortes 02-12 y 03-12 |
+| Códigos de ícono sin mapa | No se presentan como estado de negocio | D08 abierta |
 
 ### 7.8 Trazabilidad
 
@@ -212,8 +281,11 @@ otorgan al grupo del administrador local.
 | C03 | `CargaOrigen` | `test_ingesta`; dos cargas |
 | C04 | `HojaOrigen`, `HojaVigente` | `test_ingesta`; copia corregida |
 | C05 | `ContratoHoja` | `test_ingesta`; hoja desconocida/faltante |
-| C06, C07 | `templates/ingesta.html` | `test_ingesta`; 200/403 |
-| C08 | `ingesta.py` | Revisión; no hay cálculo |
+| C06, C07 | `templates/consulta_ingesta.html` | `test_ingesta`; 200/403 |
+| C08 | `ingesta.py`, `consulta_ingesta.py` | Revisión; no hay cálculo |
+| C09 | `consulta_ingesta.py`, `templates/consulta_ingesta.html` | `test_ingesta`; LT22 de ambos cortes |
+| C10 | `consulta_ingesta.py`, `templates/consulta_ingesta.html` | `test_ingesta`; formatos declarados y valor original |
+| C11 | `consulta_ingesta.py`, `templates/consulta_ingesta.html` | `test_ingesta`; bloques de ZLP_55, ZLP_75 y tableros |
 
 ## 8. Criterios de aceptación
 
@@ -226,8 +298,10 @@ otorgan al grupo del administrador local.
 | C05 | Una hoja desconocida o un encabezado distinto se reporta con hoja y celda; las demás hojas no se bloquean. | R03, R04 | I02 |
 | C06 | La consulta del libro muestra cortes, archivos y hojas con conteos, encabezados, huella, estado, filtros y búsqueda; 403 sin permiso; no muestra totales. | R07 | I03b |
 | C07 | `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55`, `Local`, `Hub` y `Recepcion` solo aparecen en la consulta del libro como `por_confirmar`. | R11 | I03b |
-| C08 | INGESTA no calcula indicadores, no clasifica y no reemplaza el detalle SAP. | R06 | I01–I04 |
+| C08 | INGESTA no calcula indicadores, no clasifica y no reemplaza el detalle SAP. | R06 | Todas las tareas |
 | C09 | En los cortes 02-12 y 03-12, la consulta de LT22 muestra los encabezados del extracto MOVIMIENTOS y fechas/horas legibles; conserva los valores originales y no altera el XLSX. | R08, R11 | I03b |
+| C10 | La consulta muestra fechas, horas, porcentajes y números según el formato declarado por el XLSX, conserva el valor original y no convierte valores sin formato; `@09@`, `@0A@` y `#REF!` quedan en crudo. | R08, R12 | I03b.1 |
+| C11 | `ZLP_55` y `ZLP_75` se ven por bloques, sin títulos ni encabezados repetidos como datos; `Local`, `Hub` y `Recepcion` se agrupan por bloques; la búsqueda y la paginación respetan el bloque; no se inventan encabezados. | R07, R13 | I03b.2 |
 
 ## 9. Dudas abiertas
 
@@ -240,6 +314,8 @@ otorgan al grupo del administrador local.
 | D05 | ¿Cuál es la fuente canónica de `LT22`, `LRF1` y `ZLP_99`? | Evidencia y confirmación | Conciliaciones |
 | D06 | ¿La consulta del libro es solo para el administrador? | Decisión de Daniel | Permisos |
 | D07 | ¿Cuántos cortes se conservan y por cuánto tiempo? | Decisión de Daniel | Retención |
+| D08 | ¿Qué significan los códigos de ícono SAP (`@09@`, `@0A@` y similares)? | Mapa aprobado por Operaciones | Mostrarlos como ícono o estado; no bloquea la consulta en crudo |
+| D09 | ¿El libro es la fuente aceptada para el avance por corte u hora, o se usan los crudos? ¿Con qué frecuencia y modo de captura? (D-A de `brechas_diagnostico.md`) | Decisión de Daniel/Operaciones | Ingesta de crudos, avance horario, specs de módulos y P16/P17; no bloquea I03b.1 ni I03b.2 |
 
 ## 10. Historial de cambios
 
@@ -248,3 +324,5 @@ otorgan al grupo del administrador local.
 | 2026-12-10 | 0.1 | Borrador inicial: archivo del libro, catálogo de hojas, consulta del libro y versionado por hoja. | OpenCode |
 | 2026-12-10 | 0.1 | Aprobación explícita de Daniel para el bloque funcional visible. | Daniel |
 | 2026-12-10 | 0.2 | Consulta de LT22 con encabezados MOVIMIENTOS y representación legible de fechas/horas; se conserva el valor original. Decisión de Daniel registrada en I03b. | OpenCode |
+| 2026-12-14 | 0.3 | Borrador: representación legible desde el formato declarado por el XLSX (R12) y bloques/secciones (R13); C10, C11 y D08/D09. | OpenCode |
+| 2026-12-14 | 0.3 | Aprobación explícita de Daniel para implementar I03b.1 e I03b.2. | Daniel |

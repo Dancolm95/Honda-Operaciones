@@ -143,11 +143,19 @@ el flujo de `AGENTS.md`, primero se acuerda D-A, después se redacta la spec
 v0.3 en borrador y solo su aprobación explícita habilita I03b.1. **En esta
 sesión no se redactó la v0.3 ni se definió el alcance de I03b.1.**
 
+**Actualización del 14-dic-2026:** Daniel decidió corregir la consulta antes de
+P16 con el alcance completo y el formato declarado por el XLSX. Se redactó
+[`ingesta/spec.md`](ingesta/spec.md) v0.3 (R12, R13, C10, C11, D08 y D09) e
+I03b.1/I03b.2 en [`ingesta/tasks.md`](ingesta/tasks.md). Daniel aprobó la v0.3
+ese mismo día: ambas tareas quedan habilitadas y pendientes de implementación.
+D-A sigue abierta para la ingesta de crudos y el avance por hora.
+
 ## 5. Orden de trabajo propuesto
 
 1. **Confirmar D-A con Operaciones** (fuente, frecuencia y modo de captura).
 2. Si se mantiene el libro: definir I03b.1 y ejecutarla antes de P16, porque es
    la base de las tarjetas de Pendientes, Packing, Exportación y Áreas.
+   *(Definida el 14-dic-2026 junto con I03b.2; ver `ingesta/tasks.md`.)*
 3. Si se aceptan los crudos: escribir primero la spec de ingesta de crudos y
    redefinir P16/P17; no implementarlos con el supuesto actual.
 4. I04 y M05 no dependen de D-A y pueden avanzar con el libro y los archivos
