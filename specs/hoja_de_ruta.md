@@ -83,6 +83,12 @@ quedan habilitadas: I03b.1 primero y I03b.2 tras su merge. D-A sigue abierta par
 la ingesta de crudos y el avance por hora, y condiciona el contenido de P16/P17;
 no la presentación de la consulta.
 
+El mismo 14-dic-2026 Daniel pidió simplificar la consulta: una sola
+representación por celda, sin desplegable de «Valor original», también en `LT22`,
+con búsqueda por el valor original o el formateado. La v0.4 de INGESTA fue
+**aprobada** el mismo día y registra I03b.3, que se implementa después del merge
+de I03b.2.
+
 ## Calendario original hasta la entrega
 
 La meta es el **viernes 18 de diciembre de 2026**. El plan reserva **54 horas en nueve jornadas de seis horas**, incluida la entrega. El 8 y el 9 son feriados nacionales en Perú y se dejan fuera del cálculo. Si decides trabajarlos, aportan hasta 12 horas de margen. [Calendario oficial de feriados](https://www.gob.pe/feriados)

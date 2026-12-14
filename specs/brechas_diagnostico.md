@@ -150,6 +150,13 @@ I03b.1/I03b.2 en [`ingesta/tasks.md`](ingesta/tasks.md). Daniel aprobó la v0.3
 ese mismo día: ambas tareas quedan habilitadas y pendientes de implementación.
 D-A sigue abierta para la ingesta de crudos y el avance por hora.
 
+El mismo 14-dic-2026 pidió simplificar la consulta: una sola representación por
+celda, en texto y sin desplegable de «Valor original», también en `LT22`, con
+búsqueda por el valor original o el formateado. La
+[`ingesta/spec.md`](ingesta/spec.md) v0.4 fue aprobada el mismo día y
+[`ingesta/tasks.md`](ingesta/tasks.md) registra I03b.3, que se implementa
+después del merge de I03b.2.
+
 ## 5. Orden de trabajo propuesto
 
 1. **Confirmar D-A con Operaciones** (fuente, frecuencia y modo de captura).

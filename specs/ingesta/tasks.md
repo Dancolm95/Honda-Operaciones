@@ -1,18 +1,27 @@
 # Tareas — INGESTA
 
-**Spec:** [`spec.md`](spec.md), versión 0.3, aprobada el 14 de diciembre de
+**Spec:** [`spec.md`](spec.md), versión 0.4 aprobada el 14 de diciembre de
 2026; el enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
 **Estado:** I01, I02 e I03a verificadas y mergeadas; I03a.1 hecha. I03b
-verificada y mergeada. I03b.1 e I03b.2 **aprobadas y pendientes de
-implementación**. I04 pendiente. La carga es manual por corte; no hay
-vigilancia de carpetas.
+verificada y mergeada. I03b.1 registra evidencia de implementación (pendiente de
+confirmar su merge). I03b.2 **aprobada y pendiente de implementación**. I03b.3
+**aprobada y pendiente de implementación, después del merge de I03b.2**. I04
+pendiente. La carga es manual por corte; no hay vigilancia de carpetas.
 
 **Impacto de la v0.3:** cambia R07 y R08 y agrega R12, R13, C10, C11, D08 y
 D09. Solo afecta la presentación de la consulta del libro; no cambia modelos,
 migraciones, carga, datos, huellas ni los módulos PRODUCTIVIDAD y MOVIMIENTOS.
 No decide D-A: la fuente, la frecuencia y la captura siguen abiertas para la
 ingesta de crudos y el avance por hora.
+
+**Impacto de la v0.4:** cambia R07, R08 y R12, y ajusta C09 y C10.
+La consulta muestra una sola representación por celda, en texto y sin flecha ni
+desplegable de «Valor original»; el valor original queda en el XLSX archivado y
+la búsqueda encuentra la fila por el valor original o el formateado. `LT22`
+conserva la representación aprobada en C09. El cambio se registra en I03b.3,
+habilitada el 14-dic-2026, y se implementa después del merge de I03b.2. Tampoco
+decide D-A.
 
 ## Resumen
 
@@ -23,8 +32,9 @@ ingesta de crudos y el avance por hora.
 | I03a | Carga y vista previa del libro | I02 | Subir el libro desde la web y ver las 10 hojas con estado, conteos e incidencias; un archivo inválido no guarda. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commit `7e86090`. |
 | I03a.1 | Preparar el piloto | I03a | `0007` aplicada y 02-12/03-12 cargados por la web; 2 orígenes, 5 eventos, 20 hojas y 20 vigencias; datos previos intactos. | [x] Hecha el 10-dic-2026; evidencia abajo. |
 | I03b | Consulta del libro | I03a, I03a.1 | Elegir corte y hoja, filtrar, buscar y abrir filas en crudo; 403 sin permiso; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y tableros como `por_confirmar`; sin totales. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commits `ff77873`, `77d4ad6`, `7606429`, `b63f618`. |
-| I03b.1 | Formato legible por el estilo declarado | I03b | `ZLP_55!M3/N3` = `02/12/2026` y `K3/R3` = `100.00%`; `LRF1!E2` = `26/11/2026` y `F2` = `09:13:45`; `ZLP_75!G3` = `71.20` y `AA3` entero; un número sin formato de fecha no se convierte; valor original disponible; LT22 conserva C09. | [ ] Pendiente de implementación; spec v0.3 aprobada el 14-dic-2026. |
+| I03b.1 | Formato legible por el estilo declarado | I03b | `ZLP_55!M3/N3` = `02/12/2026` y `K3/R3` = `100.00%`; `LRF1!E2` = `26/11/2026` y `F2` = `09:13:45`; `ZLP_75!G3` = `71.20` y `AA3` entero; un número sin formato de fecha no se convierte; valor original disponible; LT22 conserva C09. | [ ] Pendiente de implementación; spec v0.3 aprobada el 14-dic-2026. La v0.4 reemplaza «valor original disponible» por una sola representación, sin desplegable (I03b.3). |
 | I03b.2 | Bloques y secciones de la hoja | I03b (recomendado tras I03b.1) | `ZLP_55` y `ZLP_75` por bloques, sin títulos ni encabezados repetidos como datos; `Local`, `Hub` y `Recepcion` por bloques; búsqueda y paginación por bloque; sin encabezados inventados. | [ ] Pendiente de implementación; spec v0.3 aprobada el 14-dic-2026. |
+| I03b.3 | Una sola representación por celda | I03b.1, I03b.2 y spec v0.4 | La tabla muestra solo el texto formateado, sin flecha ni desplegable de «Valor original», en `ZLP_55`, `LRF1`, `ZLP_75`, `Local` y `LT22`; la búsqueda encuentra la fila por el valor original o el formateado; sin formato reconocido se ve en crudo; sin escrituras. | [ ] Pendiente de implementación; spec v0.4 aprobada el 14-dic-2026. Se implementa tras el merge de I03b.2. |
 | I04 | Versionado y correcciones por hoja | I02 | Repetir el mismo archivo no duplica; una hoja cambiada crea versión nueva y la anterior sigue consultable. | [ ] Pendiente. |
 
 ## Tareas abiertas
@@ -463,6 +473,11 @@ ingesta de crudos y el avance por hora.
     integración en el piloto queda sin verificar. La huella SHA-256 del piloto
     fue idéntica antes y después de las comprobaciones
     (`b6b2d8a98068e4f67211161bbdd95c087e904e8c96c24a52a1ce5f92a9091a29`).
+- **Nota del 14-dic-2026:** esta evidencia se conserva íntegra. La spec v0.4
+  reemplaza el desplegable «Valor original» que implementó esta tarea; ese
+  cambio se registra en I03b.3. El resumen de este archivo y `memory.md` daban
+  I03b.1 por pendiente mientras este detalle registra evidencia de
+  implementación: falta que Daniel confirme el merge antes de cerrarla.
 - **Bloqueo:** ninguno.
 
 ### I03b.2 — Bloques y secciones de la hoja
@@ -494,6 +509,41 @@ ingesta de crudos y el avance por hora.
 - **Evidencia:** pendiente.
 - **Bloqueo:** ninguno; requiere que I03b.1 esté mergeada.
 
+### I03b.3 — Una sola representación por celda
+
+- [ ] Pendiente
+- **Fuente:** `spec.md` v0.4 (aprobada el 14-dic-2026) R07, R08, R12, C09 y
+  C10; pedido de Daniel del 14-dic-2026.
+- **Alcance:** en la tabla de la consulta y en la de `LT22`, mostrar una sola
+  representación por celda: el texto formateado cuando existe y el valor en
+  crudo cuando no. Quitar la flecha y el desplegable de «Valor original» y la
+  apertura de celda que muestra el serial. Mantener la búsqueda por el valor
+  original o por el formateado, sin distinguir mayúsculas. Conservar
+  encabezados, conteos, huellas, estados, paginación y bloques tal como están en
+  I03b e I03b.2.
+- **No incluye:** modelos, migraciones, carga, archivo, bytes, huellas,
+  catálogo (`HojaOrigen.filas` y `rango`) ni versionado por hoja; bloques ni
+  secciones (I03b.2); escritura al piloto; cambios a PRODUCTIVIDAD o
+  MOVIMIENTOS; una pantalla nueva para ver el valor original.
+- **Depende de:** I03b.1 (con evidencia de implementación) y de la spec v0.4,
+  aprobada el 14-dic-2026. Toca `consulta_ingesta.py` y
+  `templates/consulta_ingesta.html`, los mismos archivos que I03b.2: se
+  implementa después de su merge para no editar la misma consulta en paralelo.
+- **Hecho cuando:** en base temporal y con los libros del 02-12 y 03-12,
+  `ZLP_55!M3` y `N3` muestran `02/12/2026`, `K3` y `R3` `100.00%`; `LRF1!E2`
+  muestra `26/11/2026` y `F2` `09:13:45`; `ZLP_75!G3` muestra `71.20` y `AA3`
+  un entero; `Local!F2` muestra `20:00:00` e `I2` `80%`; `LT22!U2` muestra
+  `03/12/2026`, `V44` `16:00:59`, y `AT`, `AV` y `AW` sus fechas; ninguna celda
+  abre un desplegable ni muestra el serial junto al texto; buscar `46359` y
+  `03/12/2026`, o `0.66734953703704003` y `16:00:59`, devuelve la misma fila;
+  un formato desconocido, `#REF!`, `@09@`, un texto y una celda vacía se ven en
+  crudo; el HTML no contiene el control de «Valor original»; responde 200 con
+  permiso y 403 sin permiso; el XLSX archivado conserva bytes y huellas; no hay
+  escrituras; la suite completa pasa.
+- **Evidencia:** pendiente.
+- **Bloqueo:** ninguno; requiere que I03b.2 esté mergeada. La spec v0.4 ya está
+  aprobada.
+
 ### I04 — Versionado y correcciones por hoja
 
 - [ ] Pendiente
@@ -513,6 +563,10 @@ ingesta de crudos y el avance por hora.
 
 - I03b.1 e I03b.2 están aprobadas (spec v0.3, 14-dic-2026). I03b.2 se
   implementa después del merge de I03b.1. I04 sigue con la v0.2 aprobada.
+- I03b.3 está aprobada por la v0.4 (14-dic-2026): se implementa después del
+  merge de I03b.2, no en paralelo.
+- I03b.3 no publica totales ni expone el valor original en la consulta; el
+  original queda en el XLSX archivado y la búsqueda acepta ambas formas.
 - I03b.1 e I03b.2 no publican totales ni convierten `ZLP_75`/`ZLP_55`,
   `Local`, `Hub` o `Recepcion` en indicadores.
 - La aprobación de Operaciones sobre `ZLP_75`/`ZLP_55` y los tableros se

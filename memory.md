@@ -37,9 +37,9 @@ comprobado.
 - **Hallazgos que afectan el orden:**
   - La fuente para reconstruir el avance por corte u hora sigue sin decidirse.
     Condiciona P16, P17, la ingesta de crudos y las futuras specs de
-    PENDIENTES, PACKING, EXPORTACIÓN, ÁREAS y dashboards. No bloquea I03b.1 ni
-    I03b.2, que solo cambian la presentación de la consulta sobre el libro ya
-    archivado.
+    PENDIENTES, PACKING, EXPORTACIÓN, ÁREAS y dashboards. No bloquea I03b.1,
+    I03b.2 ni I03b.3, que solo cambian la presentación de la consulta sobre el
+    libro ya archivado.
   - La ingesta es parcial: el libro consolidado se archiva y `MOVIMIENTOS` lee
     tres crudos, pero no se ingieren como conjunto los crudos de productividad,
     pendientes, packing, exportación y áreas. En `data/` hay tres variantes de
@@ -54,12 +54,17 @@ comprobado.
   - La consulta del libro pierde el formato declarado por el XLSX y trata cada
     hoja como una sola tabla. Los detalles verificados están en
     `specs/brechas_diagnostico.md` §4.
-- **INGESTA v0.3 aprobada; I03b.1 e I03b.2 pendientes de implementación.** El
-  14-dic-2026 Daniel decidió corregir la consulta antes de P16, con el alcance
-  completo y usando el formato declarado por el XLSX. Redacté la v0.3 (R12,
-  R13, C10, C11, D08 y D09) y las tareas I03b.1 (formatos) e I03b.2 (bloques).
-  Daniel aprobó la v0.3 el mismo 14-dic-2026. **Ninguna de las dos tareas está
-  implementada.** No hay cambios de código ni de datos: solo documentación.
+- **INGESTA v0.4 aprobada; I03b.2 e I03b.3 pendientes.** El 14-dic-2026
+  Daniel decidió corregir la consulta antes de P16 con el alcance completo y el
+  formato declarado por el XLSX; redacté la v0.3 (R12, R13, C10, C11, D08 y D09)
+  y Daniel la aprobó ese mismo día. Después pidió simplificar la consulta: una
+  sola representación por celda, en texto y sin desplegable de «Valor original»,
+  también en `LT22`, con búsqueda por el valor original o el formateado. Redacté
+  la v0.4 (R07, R08, R12, C09 y C10), registré I03b.3 y **Daniel aprobó la v0.4
+  el mismo 14-dic-2026**. I03b.3 se implementa después del merge de I03b.2.
+  `tasks.md` registra evidencia de implementación de I03b.1, mientras el resumen
+  de ese archivo y esta memoria lo daban por pendiente: falta confirmar el
+  merge. No hay cambios de código ni de datos: solo documentación.
 - **Proceso y adaptadores:** OpenCode planifica, redacta specs y revisa; Codex
   implementa una tarea aprobada con pruebas y commit local. Adaptadores en
   `.opencode/agents` (`planner`, `reviewer`), `.opencode/commands`
@@ -80,6 +85,8 @@ comprobado.
 | 2026-12-11 | Revisor independiente | Cerrar V01 con veredicto `APROBADO` tras corregir B1 | `specs/panel/tasks.md` |
 | 2026-12-14 | Daniel | Corregir la consulta del libro antes de P16, con alcance completo (formatos legibles y bloques) y usando el formato declarado por el XLSX | `specs/ingesta/spec.md` v0.3; `specs/ingesta/tasks.md` I03b.1–I03b.2 |
 | 2026-12-14 | Daniel | Aprobar INGESTA v0.3 y habilitar I03b.1 e I03b.2 | Encabezado de `specs/ingesta/spec.md`; historial de cambios |
+| 2026-12-14 | Daniel | Mostrar una sola representación por celda en la consulta del libro, sin desplegable de «Valor original», también en `LT22`, y buscar por el valor original o el formateado | `specs/ingesta/spec.md` v0.4 (aprobada); `specs/ingesta/tasks.md` I03b.3 |
+| 2026-12-14 | Daniel | Aprobar INGESTA v0.4 y habilitar I03b.3 | Encabezado de `specs/ingesta/spec.md`; historial de cambios |
 
 No hay una decisión confirmada sobre la fuente, la frecuencia o el modo de
 captura. Las propuestas de `specs/brechas_diagnostico.md` no son aprobaciones.
@@ -111,16 +118,20 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 
 ## Próximo paso
 
-**Lanzar Codex con I03b.1** (spec v0.3 aprobada el 14-dic-2026). Al mergear
-I03b.1, lanzar I03b.2. D-A sigue pendiente para la ingesta de crudos y el
-avance por hora, y condiciona el contenido de P16/P17; no bloquea estas dos
-tareas.
+**Confirmar el merge de I03b.1** (su detalle registra evidencia, pero el resumen
+y esta memoria lo daban por pendiente). Después, **lanzar Codex con I03b.2**
+(aprobada por la v0.3) y, al mergearla, **I03b.3** (aprobada por la v0.4 el
+14-dic-2026). D-A sigue pendiente para la ingesta de crudos y el avance por hora,
+y condiciona el contenido de P16/P17; no bloquea estas tareas.
 
 ## Bloqueos conocidos
 
 - **D-A:** sin fuente ni frecuencia acordadas no se define la ingesta de crudos
   ni el avance por hora, y P16/P17 siguen condicionadas en su contenido. No
-  bloquea I03b.1 ni I03b.2.
+  bloquea I03b.1, I03b.2 ni I03b.3.
+- **I03b.2:** aprobada por la v0.3; espera el merge de I03b.1.
+- **I03b.3:** aprobada por la v0.4 (14-dic-2026); espera el merge de I03b.2.
+  No se implementa antes.
 - **P15.2:** falta el registro detallado del recorrido y las observaciones de
   Alberto; la validación ocurrió, pero la base no registra qué hizo.
 - **M03b:** faltan fecha, hora, zona y parámetros de extracción SAP.
