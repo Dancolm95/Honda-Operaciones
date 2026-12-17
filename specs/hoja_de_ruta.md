@@ -89,6 +89,15 @@ con búsqueda por el valor original o el formateado. La v0.4 de INGESTA fue
 **aprobada** el mismo día y registra I03b.3, que se implementa después del merge
 de I03b.2.
 
+## Jueves 17 de diciembre
+
+I04 quedó integrada en `main` (`cc5b073`, `6825460`) y cerrada con veredicto
+`APROBADO`. El versionado por hoja conserva la historia de cada corte y las
+repeticiones completan el catálogo heredado de I01 conservando las vigencias
+existentes. `0009` se verificó en una copia del piloto y queda pendiente de
+aplicar a su base original. M05 sigue pendiente y D-A continúa abierta.
+[Revisión de cierre de I04](ingesta/tasks.md#revisión-de-cierre-de-i04--17-dic-2026).
+
 ## Calendario original hasta la entrega
 
 La meta es el **viernes 18 de diciembre de 2026**. El plan reserva **54 horas en nueve jornadas de seis horas**, incluida la entrega. El 8 y el 9 son feriados nacionales en Perú y se dejan fuera del cálculo. Si decides trabajarlos, aportan hasta 12 horas de margen. [Calendario oficial de feriados](https://www.gob.pe/feriados)

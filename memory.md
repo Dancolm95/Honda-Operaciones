@@ -70,8 +70,14 @@ comprobado.
   de ingesta OK, 107 de la suite completa OK, check y ensayo OK,
   `makemigrations --check --dry-run` sin cambios, CLI de movimientos
   392/1.866/1.773 filas y huella del piloto estable antes y después. La
-  evidencia está en `specs/ingesta/tasks.md`. I04 sigue pendiente y sin
-  bloqueo.
+  evidencia está en `specs/ingesta/tasks.md`.
+- **I04 (INGESTA) cerrada el 17-dic-2026.** `main` contiene `cc5b073` y
+  `6825460`. La revisión final `APROBADO` confirmó que repetir un XLSX
+  heredado de I01 completa su catálogo y conserva las vigencias existentes.
+  Una corrección muestra ambas huellas y permite consultar la versión
+  anterior. Pasaron 63 pruebas de INGESTA y 115 de la suite completa. La
+  migración `0009` se verificó en una copia en memoria del piloto. El
+  original sigue en `0008`. [Revisión de cierre de I04](specs/ingesta/tasks.md#revisión-de-cierre-de-i04--17-dic-2026).
 - **PANEL v0.2 aprobada; V02 implementada, revisada y mergeada.** El
   17-dic-2026 Daniel pidió una pantalla dentro de la app con el estado de las
   fuentes y que el dueño la vería en vivo en su laptop; consideró genérica la
@@ -89,9 +95,9 @@ comprobado.
   `.opencode/agents` (`planner`, `reviewer`), `.opencode/commands`
   (`sdd-spec`, `sdd-review`, `sdd-status`), `.codex/agents/implementer.toml`,
   `.agents/skills/sdd-implement` y `.codex/rules`.
-- **Git:** `main` y `origin/main` están en `e28612c`, con I03b.3 y V02; las
-  ramas `task/*` anteriores siguen locales. El `.rar`, los datos, las
-  credenciales y las bases quedan fuera de Git.
+- **Git:** `main` y `origin/main` ya contenían `6825460` al cierre de I04.
+  La rama `task/ingesta-I04` apunta a ese mismo commit. El `.rar`, los datos,
+  las credenciales y las bases quedan fuera de Git.
 
 ## Decisiones confirmadas
 
@@ -111,6 +117,7 @@ comprobado.
 | 2026-12-17 | Daniel | Aprobar PANEL v0.2 y confirmar D05–D07: reemplazar en `/` las siete tarjetas conservando nombres y enlaces, mostrar estado técnico y explicación legible juntos, y listar las fechas de todos los cortes cargados | `specs/panel/spec.md` v0.2 aprobada; `specs/panel/tasks.md` V02 habilitada |
 | 2026-12-17 | Revisor (OpenCode) | Revisión formal de INGESTA I03b.1, I03b.2 e I03b.3 con veredicto `APROBADO` | `specs/ingesta/tasks.md` |
 | 2026-12-17 | Revisor (OpenCode) | Revisión formal de V02 con veredicto `APROBADO` tras corregir B1–B3; mergeada en `main` (`e28612c`) | `specs/panel/tasks.md` |
+| 2026-12-17 | Revisión de cierre | I04 `APROBADO` tras verificar `6825460` en `main` | [Acta de I04](specs/ingesta/tasks.md#revisión-de-cierre-de-i04--17-dic-2026) |
 
 No hay una decisión confirmada sobre la fuente, la frecuencia o el modo de
 captura. Las propuestas de `specs/brechas_diagnostico.md` no son aprobaciones.
@@ -142,16 +149,12 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 
 ## Próximo paso
 
-**Implementar I04 (INGESTA) — Versionado y correcciones por hoja.** Entregar a
-Codex el prompt para `task/ingesta-I04` creada desde `main` limpio, con el
-alcance de `specs/ingesta/tasks.md` I04 y `specs/ingesta/spec.md` v0.4
-aprobada (R05 y R10): repetir el mismo archivo no duplica hojas; una copia con
-una hoja cambiada crea una versión nueva, la anterior sigue consultable y el
-cambio se identifica. Sin bloqueo. Después quedan M05 (`LT22` como control de
-movimientos), la preparación de la demostración en vivo sobre una copia
-temporal del piloto (sin agregar sesiones al original) y las decisiones de
-Operaciones; D-A sigue pendiente para la ingesta de crudos y el avance por hora,
-y condiciona el contenido de P16/P17.
+**M05 (MOVIMIENTOS) — `LT22` como control de movimientos.** Sigue pendiente
+la comparación por centro de `LT22` y `MOVIMIENTOS-3` del 03-12, según la
+[tarea M05](specs/movimientos/tasks.md#m05--lt22-como-control-de-movimientos).
+Quedan la preparación de la demostración en vivo sobre una copia del piloto
+y las decisiones de Operaciones. D-A sigue pendiente para la ingesta de
+crudos y el avance por hora, y condiciona el contenido de P16/P17.
 
 ## Bloqueos conocidos
 
@@ -162,8 +165,6 @@ y condiciona el contenido de P16/P17.
   `d247ecb`) y revisadas formalmente el 17-dic-2026 (APROBADO); sin bloqueo.
   Los valores esperados de `Local` se corrigieron el 14-dic-2026 a los bloques
   reales del 03-12.
-- **I04 (INGESTA):** pendiente y sin bloqueo; spec v0.4 aprobada (R05 y R10).
-  Se implementa en `task/ingesta-I04` desde `main` limpio.
 - **P15.2:** falta el registro detallado del recorrido y las observaciones de
   Alberto; la validación ocurrió, pero la base no registra qué hizo.
 - **M03b:** faltan fecha, hora, zona y parámetros de extracción SAP.

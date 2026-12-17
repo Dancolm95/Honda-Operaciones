@@ -6,8 +6,9 @@
 **Estado:** I01, I02 e I03a verificadas y mergeadas; I03a.1 hecha. I03b
 verificada y mergeada. I03b.1, I03b.2 e I03b.3 están implementadas, mergeadas
 en `main` (`c7baba1`, `20367dc`, `d247ecb`) y **revisadas formalmente el
-17-dic-2026 con veredicto APROBADO**. I04 implementada. La carga es manual por
-corte; no hay vigilancia de carpetas.
+17-dic-2026 con veredicto APROBADO**. I04 integrada en `main` (`cc5b073`,
+`6825460`) y cerrada el 17-dic-2026 con veredicto **APROBADO**. La carga es
+manual por corte.
 
 **Impacto de la v0.3:** cambia R07 y R08 y agrega R12, R13, C10, C11, D08 y
 D09. Solo afecta la presentación de la consulta del libro; no cambia modelos,
@@ -35,7 +36,7 @@ decide D-A.
 | I03b.1 | Formato legible por el estilo declarado | I03b | `ZLP_55!M3/N3` = `02/12/2026` y `K3/R3` = `100.00%`; `LRF1!E2` = `26/11/2026` y `F2` = `09:13:45`; `ZLP_75!G3` = `71.20` y `AA3` entero; un número sin formato de fecha no se convierte; valor original disponible; LT22 conserva C09. | [x] Implementada en `c7baba1` y en `main`; revisión formal APROBADO el 17-dic-2026. La v0.4 reemplaza «valor original disponible» por una sola representación, sin desplegable (I03b.3). |
 | I03b.2 | Bloques y secciones de la hoja | I03b, I03b.1 en `main` (`c7baba1`) | `ZLP_55` y `ZLP_75` por bloques, sin títulos ni encabezados repetidos como datos; `Local` (4 bloques), `Hub` y `Recepcion` por bloques; búsqueda y paginación por bloque; sin encabezados inventados. | [x] Implementada el 14-dic-2026, mergeada en `main` (`20367dc`) y revisada formalmente el 17-dic-2026 (APROBADO); evidencia abajo. |
 | I03b.3 | Una sola representación por celda | I03b.1, I03b.2 en `main` (`20367dc`) y spec v0.4 | La tabla muestra solo el texto formateado, sin flecha ni desplegable de «Valor original», en `ZLP_55`, `LRF1`, `ZLP_75`, `Local` y `LT22`; la búsqueda encuentra la fila por el valor original o el formateado; sin formato reconocido se ve en crudo; sin escrituras. | [x] Implementada el 14-dic-2026, mergeada en `main` (`d247ecb`) y revisada formalmente el 17-dic-2026 (APROBADO); evidencia abajo. |
-| I04 | Versionado y correcciones por hoja | I02 | Repetir el mismo archivo no duplica; una hoja cambiada crea versión nueva y la anterior sigue consultable. | [x] Implementada y verificada el 17-dic-2026. Evidencia abajo. |
+| I04 | Versionado y correcciones por hoja | I02 | Repetir el mismo archivo no duplica; una hoja cambiada crea versión nueva y la anterior sigue consultable. | [x] Integrada en `main` y cerrada el 17-dic-2026. Revisión APROBADO tras la corrección `6825460`. |
 
 ## Tareas abiertas
 
@@ -634,9 +635,8 @@ decide D-A.
 
 ### I04 — Versionado y correcciones por hoja
 
-- [x] Implementada y verificada el 17-dic-2026 en `task/ingesta-I04`, desde
-  `main` limpio en `27762e1`. Corrección del hallazgo de revisión verificada
-  el 17-dic-2026. Pendiente de nueva revisión formal.
+- [x] Cerrada el 17-dic-2026. Implementación `cc5b073` y corrección `6825460`
+  integradas en `main`. [Revisión de cierre](#revisión-de-cierre-de-i04--17-dic-2026).
 - **Fuente:** `spec.md` R05 y R10; decisión del 10-dic-2026.
 - **Alcance:** reconocer la repetición por hash; para un libro nuevo del mismo
   corte, comparar huellas de hoja y crear una versión nueva solo de las
@@ -757,11 +757,38 @@ necesarios.
 
 **Veredicto:** `APROBADO` para I03b.1, I03b.2 e I03b.3 (17-dic-2026).
 
+## Revisión de cierre de I04 — 17-dic-2026
+
+Se revisaron `cc5b073` y `6825460` contra R01, R03–R05, R07, R10 y C04 de
+la spec v0.4 y el [«Hecho cuando» de I04](#i04--versionado-y-correcciones-por-hoja).
+Se comprobó que `main` y `origin/main` ya contenían ambos commits.
+
+- La revisión inicial de `cc5b073` dio `CAMBIOS NECESARIOS`. Al repetir un
+  archivo válido de I01 sin catálogo, el recibo indicaba éxito y el corte
+  quedaba con cero hojas. Las pruebas de regresión de `6825460` verifican la
+  migración desde I01, el registro de las diez hojas y sus vigencias, un
+  único origen, un evento por repetición y la conservación de una corrección
+  que ya estaba vigente.
+- Para un corte catalogado, un XLSX corregido crea solo la versión de la hoja
+  cuya huella cambió. El recibo identifica el cambio con las dos huellas
+  y la versión anterior sigue accesible en `/ingesta/`. Las pruebas cubren
+  permisos 200/403, consulta de solo lectura y reversión de la carga web
+  cuando falla un contrato.
+- En `main` pasaron 63 pruebas de INGESTA y 115 de la suite completa. Ambos
+  `check` pasaron, `makemigrations --check --dry-run` quedó sin cambios y el
+  diff pasó `--check`. MOVIMIENTOS volvió a leer 392, 1866 y 1773 filas.
+- La migración `0009` y el flujo de carga y consulta se verificaron en una
+  copia en memoria del piloto. La lectura del piloto original al cierre
+  confirmó `0008` como última migración aplicada, con 2 orígenes, 5 eventos,
+  20 hojas y 20 vigencias. Aplicar `0009` al piloto queda pendiente.
+
+**Veredicto final:** `APROBADO` (17-dic-2026). Se cumple el «Hecho cuando» de I04.
+
 ## Reglas de cierre
 
 - I03b.1, I03b.2 e I03b.3 están aprobadas y mergeadas en `main` (`c7baba1`,
-  `20367dc`, `d247ecb`), con revisión formal APROBADO del 17-dic-2026. I04
-  sigue con la v0.2 aprobada.
+  `20367dc`, `d247ecb`), con revisión formal APROBADO del 17-dic-2026.
+- I04 está cerrada en `main` (`cc5b073`, `6825460`) con la spec v0.4 aprobada.
 - I03b.3 no publica totales ni expone el valor original en la consulta; el
   original queda en el XLSX archivado y la búsqueda acepta ambas formas.
 - I03b.1 e I03b.2 no publican totales ni convierten `ZLP_75`/`ZLP_55`,
