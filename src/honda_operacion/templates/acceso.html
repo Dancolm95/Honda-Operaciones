@@ -16,7 +16,7 @@
           <div class="bloques-panel">
             {% if puede_ver_ingesta %}
               <article class="bloque-panel resumen-panel">
-                <h2>Libro de seguimiento</h2>
+                <h3>Libro de seguimiento</h3>
                 {% if libro is None %}
                   <p class="aviso">No se pudo consultar el estado del libro.</p>
                 {% elif libro.corte %}
@@ -35,7 +35,7 @@
             {% endif %}
             {% if permisos %}
               <article class="bloque-panel resumen-panel">
-                <h2>Productividad</h2>
+                <h3>Productividad</h3>
                 {% if productividad is None %}
                   <p class="aviso">No se pudo consultar el estado de Productividad.</p>
                 {% elif productividad.corte %}
@@ -48,7 +48,7 @@
             {% endif %}
             {% if puede_ver_movimientos %}
               <article class="bloque-panel resumen-panel">
-                <h2>Movimientos</h2>
+                <h3>Movimientos</h3>
                 {% if movimientos is None %}
                   <p class="aviso">No se pudo consultar el estado de Movimientos.</p>
                 {% elif movimientos.archivos %}
@@ -85,7 +85,7 @@
                       <tr>
                         {% if forloop.first %}<th scope="rowgroup" rowspan="{{ filas|length }}">{{ modulo }}</th>{% endif %}
                         <th scope="row">{% if url %}<a href="{{ url }}">{{ nombre }}</a>{% else %}{{ nombre }}{% endif %}</th>
-                        <td><span class="etiqueta {{ clase }}">{% if estado == 'por_confirmar' %}Por confirmar{% else %}{{ estado }}{% endif %}</span></td>
+                        <td><span class="etiqueta {{ clase }}">{{ estado }}</span></td>
                         <td>{{ explicacion }}</td>
                       </tr>
                     {% endfor %}

@@ -110,10 +110,15 @@ en vivo en el laptop de Daniel; no requiere exportar una maqueta.
   «Sin cargar»; un error de consulta muestra aviso sin ocultar el resto; sin
   permisos se ve «Acceso restringido»; el panel solo ejecuta `SELECT`, no
   crea modelos ni migraciones y la suite completa pasa.
-- **Evidencia del 17-dic-2026**
-  - Rama `task/panel-V02` creada desde `main` limpio en `f026cb9`. Esta
-    evidencia se incluye en el commit local `feat(panel): V02 muestra el estado de las fuentes en el inicio`.
-    Su hash se obtiene con `git log -1 --format=%H --grep='^feat(panel): V02 ' task/panel-V02 -- specs/panel/tasks.md`.
+- **Evidencia del 17-dic-2026 (actualizada tras revisión formal)**
+  - Rama `task/panel-V02` creada desde `main` limpio en `f026cb9`. Commits
+    `cc96959`, `9b0e47a`, `a11689d` y la corrección de la revisión en el último
+    commit local; su hash se obtiene con
+    `git log -1 --format=%H -- specs/panel/tasks.md`.
+  - La revisión formal del 17-dic-2026 pidió corregir los encabezados del
+    resumen (`h2` → `h3` en las tarjetas) y mostrar el estado técnico
+    `por_confirmar` en lugar de «Por confirmar»; ambos cambios están en
+    `acceso.html`.
   - `.venv/bin/python src/manage.py test honda_operacion.test_panel` pasó
     9 pruebas y `.venv/bin/python src/manage.py test honda_operacion` pasó
     109 pruebas, ambas sobre SQLite temporal. Se comprobaron las fechas
@@ -140,8 +145,13 @@ en vivo en el laptop de Daniel; no requiere exportar una maqueta.
     con el administrador. El inicio devolvió 403 sin permiso y 302 sin sesión.
   - SHA-256 de `productividad_piloto.sqlite3` antes y después de la
     verificación, comprobado también con `shasum -a 256 productividad_piloto.sqlite3`:
-    `eb16309f053d327d7554c7485713c3002dac4c3c579e3b756a182bbcdcb6dd7d`.
-    Las sesiones de prueba se crearon en la copia temporal.
+    `de01de7fe0a7da1a0e3981d2d514de1ae5237461823fe42a1d07f9438c8eb80c`.
+    La lectura actual tiene 9 filas en `django_session` (frente a 7 en la
+    lectura previa); no se pudo determinar el origen de las dos adicionales y
+    la huella se mantuvo idéntica antes y después de esta verificación. El panel
+    solo ejecutó 12 consultas `SELECT` y las sesiones de prueba se crearon en
+    la copia temporal. La evidencia anterior (`eb16309f…`) queda reemplazada
+    por esta lectura.
   - **Límite de evidencia.** La verificación cubrió el HTML y las respuestas
     HTTP sobre una copia del piloto. Quedan fuera la sesión contra el piloto
     en vivo y la comprobación visual y de foco en navegador.
