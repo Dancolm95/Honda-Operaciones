@@ -148,13 +148,36 @@ def metadatos_hoja(filas, contrato):
     }
 
 
+def registrar_version(carga, nombre, metadatos, cambios):
+    vigente = (
+        HojaVigente.objects.select_for_update().select_related("hoja")
+        .filter(corte=carga.corte, nombre=nombre).first()
+    )
+    if vigente and vigente.hoja.sha256 == metadatos["sha256"]:
+        return vigente.hoja
+
+    hoja, _ = HojaOrigen.objects.get_or_create(
+        archivo=carga.archivo, nombre=nombre, defaults=metadatos,
+    )
+    if vigente is None:
+        HojaVigente.objects.create(corte=carga.corte, hoja=hoja)
+    else:
+        cambios.append({"nombre": nombre, "anterior": vigente.hoja.sha256, "nueva": hoja.sha256})
+        vigente.hoja = hoja
+        vigente.save(update_fields=["hoja"])
+    return hoja
+
+
 @transaction.atomic
 def registrar_hojas(carga, *, rechazar_invalidas=False):
     archivo = carga.archivo
     contenido = bytes(archivo.contenido)
     nombres = nombres_hojas(contenido)
     contratos = {contrato.nombre: contrato for contrato in ContratoHoja.objects.all()}
-    resultado = {"hojas": [], "incidencias": []}
+    previa = archivo.cargas.filter(corte=carga.corte, pk__lt=carga.pk).first()
+    # Una repetición del corte conserva las versiones de su carga original, incluso tras una corrección.
+    registradas = {hoja.nombre: hoja for hoja in (previa or carga).hojas.all()}
+    resultado = {"hojas": [], "incidencias": [], "cambios": []}
     errores_hojas = []
     for nombre in sorted(contratos.keys() - set(nombres)):
         resultado["incidencias"].append(f"{nombre}: hoja faltante.")
@@ -172,19 +195,14 @@ def registrar_hojas(carga, *, rechazar_invalidas=False):
             continue
         if contrato is None:
             resultado["incidencias"].append(f"{nombre}: hoja desconocida; se registra por_confirmar.")
-        hoja, _ = HojaOrigen.objects.get_or_create(
-            archivo=archivo, nombre=nombre, defaults=metadatos_hoja(filas, contrato),
-        )
-        # I02 fija la primera selección; las correcciones se resuelven en I04.
-        vigente, _ = HojaVigente.objects.get_or_create(
-            corte=carga.corte, nombre=nombre, defaults={"hoja": hoja},
-        )
-        if vigente.hoja_id != hoja.pk:
-            resultado["incidencias"].append(
-                f"{nombre}: el corte {carga.corte} ya tiene otra hoja vigente; "
-                "se conserva la selección anterior (correcciones pendientes de I04)."
+        hoja = registradas.get(nombre)
+        if hoja is None and previa is None:
+            hoja = registrar_version(
+                carga, nombre, metadatos_hoja(filas, contrato), resultado["cambios"],
             )
-        resultado["hojas"].append(hoja)
+        if hoja is not None:
+            resultado["hojas"].append(hoja)
     if rechazar_invalidas and errores_hojas:
         raise ValidationError(errores_hojas)
+    carga.hojas.add(*resultado["hojas"])
     return resultado

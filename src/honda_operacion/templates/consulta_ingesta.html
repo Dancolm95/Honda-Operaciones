@@ -23,7 +23,7 @@
         <select id="hoja" name="hoja">
           <option value="">Todas las hojas</option>
           {% for vigente in hojas %}
-            <option value="{{ vigente.nombre }}"{% if vigente.hoja_id == hoja.pk %} selected{% endif %}>{{ vigente.nombre }}</option>
+            <option value="{{ vigente.nombre }}"{% if vigente.nombre == hoja.nombre %} selected{% endif %}>{{ vigente.nombre }}</option>
           {% endfor %}
         </select>
       {% endif %}
@@ -47,6 +47,23 @@
       <p>SHA-256 del archivo <code class="original">{{ hoja.archivo.sha256 }}</code></p>
       <p>SHA-256 de la hoja <code class="original">{{ hoja.sha256 }}</code></p>
     </details>
+    {% if versiones|length > 1 %}
+      <h3>Versiones de {{ hoja.nombre }}</h3>
+      <ul>
+        {% for version in versiones %}
+          <li>
+            {% if version.pk == hoja.pk %}
+              <strong aria-current="true">{% if version == vigente %}Vigente{% else %}Anterior{% endif %}</strong>
+            {% elif version == vigente %}
+              <a href="{% querystring filtros version=None q=None bloque=None %}">Vigente</a>
+            {% else %}
+              <a href="{% querystring filtros version=version.pk q=None bloque=None %}">Anterior</a>
+            {% endif %}
+            · {{ version.archivo.nombre }} · SHA-256 <code class="original">{{ version.sha256 }}</code>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
 
     {% if error_lectura %}
       <p class="aviso">No se pudieron leer las filas de esta hoja en el archivo.</p>
@@ -55,6 +72,7 @@
         <form class="filtro selector-bloques" method="get" aria-label="Selección de bloque">
           <input type="hidden" name="corte" value="{{ corte|date:'Y-m-d' }}">
           <input type="hidden" name="hoja" value="{{ hoja.nombre }}">
+          {% if filtros.version %}<input type="hidden" name="version" value="{{ filtros.version }}">{% endif %}
           {% if consulta %}<input type="hidden" name="q" value="{{ consulta }}">{% endif %}
           <label for="bloque">Bloque</label>
           <select class="rango-bloque" name="bloque" id="bloque">
@@ -69,6 +87,7 @@
       <form class="filtro buscar-filas" method="get" aria-label="Búsqueda en {% if opciones_bloques %}el bloque{% else %}la hoja{% endif %}">
         <input type="hidden" name="corte" value="{{ corte|date:'Y-m-d' }}">
         <input type="hidden" name="hoja" value="{{ hoja.nombre }}">
+        {% if filtros.version %}<input type="hidden" name="version" value="{{ filtros.version }}">{% endif %}
         {% if opciones_bloques %}<input type="hidden" name="bloque" value="{{ bloque_elegido }}">{% endif %}
         <label for="q">Buscar en las celdas</label>
         <input type="search" id="q" name="q" value="{{ consulta }}">

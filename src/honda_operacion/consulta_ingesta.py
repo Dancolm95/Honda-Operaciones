@@ -1,4 +1,4 @@
-"""Consulta de los cortes archivados y sus hojas vigentes."""
+"""Consulta de los cortes archivados y sus versiones de hoja."""
 
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -14,7 +14,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
 from .acceso import PERMISO_VER_INGESTA
-from .models import ArchivoOrigen, CargaOrigen, HojaVigente
+from .models import ArchivoOrigen, CargaOrigen, HojaOrigen, HojaVigente
 from .movimientos import ESQUEMAS, indice_columna
 from .productividad import leer_combinadas, leer_hoja
 
@@ -283,7 +283,20 @@ def consultar_ingesta(request):
         .select_related("hoja__archivo").defer("hoja__archivo__contenido")
     )
     nombre = request.GET.get("hoja")
-    seleccion = next((vigente.hoja for vigente in hojas if vigente.nombre == nombre), None)
+    vigente = next((actual.hoja for actual in hojas if actual.nombre == nombre), None)
+    seleccion = vigente
+    version = request.GET.get("version")
+    if vigente is not None:
+        anteriores = (
+            HojaOrigen.objects.filter(cargas__corte=corte, nombre=nombre).exclude(pk=vigente.pk)
+            .select_related("archivo").defer("archivo__contenido").distinct().order_by("-pk")
+        )
+        contexto["versiones"] = [vigente, *anteriores]
+        contexto["vigente"] = vigente
+        if version:
+            seleccion = next((hoja for hoja in contexto["versiones"] if str(hoja.pk) == version), None)
+            if seleccion is not None and seleccion != vigente:
+                filtros["version"] = version
     contexto.update(hojas=hojas, hoja=seleccion, filtros=filtros)
     if seleccion is None:
         contexto.update(
@@ -306,4 +319,4 @@ def consultar_ingesta(request):
         except ValueError:
             contexto["error_lectura"] = True
 
-    return render(request, "consulta_ingesta.html", contexto)
+    return render(request, "consulta_ingesta.html", contexto, status=404 if version and seleccion is None else 200)

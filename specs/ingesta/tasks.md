@@ -6,7 +6,7 @@
 **Estado:** I01, I02 e I03a verificadas y mergeadas; I03a.1 hecha. I03b
 verificada y mergeada. I03b.1, I03b.2 e I03b.3 están implementadas, mergeadas
 en `main` (`c7baba1`, `20367dc`, `d247ecb`) y **revisadas formalmente el
-17-dic-2026 con veredicto APROBADO**. I04 pendiente. La carga es manual por
+17-dic-2026 con veredicto APROBADO**. I04 implementada. La carga es manual por
 corte; no hay vigilancia de carpetas.
 
 **Impacto de la v0.3:** cambia R07 y R08 y agrega R12, R13, C10, C11, D08 y
@@ -35,7 +35,7 @@ decide D-A.
 | I03b.1 | Formato legible por el estilo declarado | I03b | `ZLP_55!M3/N3` = `02/12/2026` y `K3/R3` = `100.00%`; `LRF1!E2` = `26/11/2026` y `F2` = `09:13:45`; `ZLP_75!G3` = `71.20` y `AA3` entero; un número sin formato de fecha no se convierte; valor original disponible; LT22 conserva C09. | [x] Implementada en `c7baba1` y en `main`; revisión formal APROBADO el 17-dic-2026. La v0.4 reemplaza «valor original disponible» por una sola representación, sin desplegable (I03b.3). |
 | I03b.2 | Bloques y secciones de la hoja | I03b, I03b.1 en `main` (`c7baba1`) | `ZLP_55` y `ZLP_75` por bloques, sin títulos ni encabezados repetidos como datos; `Local` (4 bloques), `Hub` y `Recepcion` por bloques; búsqueda y paginación por bloque; sin encabezados inventados. | [x] Implementada el 14-dic-2026, mergeada en `main` (`20367dc`) y revisada formalmente el 17-dic-2026 (APROBADO); evidencia abajo. |
 | I03b.3 | Una sola representación por celda | I03b.1, I03b.2 en `main` (`20367dc`) y spec v0.4 | La tabla muestra solo el texto formateado, sin flecha ni desplegable de «Valor original», en `ZLP_55`, `LRF1`, `ZLP_75`, `Local` y `LT22`; la búsqueda encuentra la fila por el valor original o el formateado; sin formato reconocido se ve en crudo; sin escrituras. | [x] Implementada el 14-dic-2026, mergeada en `main` (`d247ecb`) y revisada formalmente el 17-dic-2026 (APROBADO); evidencia abajo. |
-| I04 | Versionado y correcciones por hoja | I02 | Repetir el mismo archivo no duplica; una hoja cambiada crea versión nueva y la anterior sigue consultable. | [ ] Pendiente. |
+| I04 | Versionado y correcciones por hoja | I02 | Repetir el mismo archivo no duplica; una hoja cambiada crea versión nueva y la anterior sigue consultable. | [x] Implementada y verificada el 17-dic-2026. Evidencia abajo. |
 
 ## Tareas abiertas
 
@@ -634,7 +634,8 @@ decide D-A.
 
 ### I04 — Versionado y correcciones por hoja
 
-- [ ] Pendiente
+- [x] Implementada y verificada el 17-dic-2026 en `task/ingesta-I04`, desde
+  `main` limpio en `27762e1`. Pendiente de revisión formal.
 - **Fuente:** `spec.md` R05 y R10; decisión del 10-dic-2026.
 - **Alcance:** reconocer la repetición por hash; para un libro nuevo del mismo
   corte, comparar huellas de hoja y crear una versión nueva solo de las
@@ -644,7 +645,45 @@ decide D-A.
 - **Hecho cuando:** repetir el mismo archivo no duplica hojas; una copia con
   una hoja cambiada crea una versión nueva y la anterior sigue consultable; el
   cambio se identifica.
-- **Evidencia:** pendiente.
+- **Evidencia del 17-dic-2026:**
+  - Una repetición del mismo XLSX en su corte agrega un evento con
+    `repetida=True` y conserva el origen, las versiones de hoja y sus
+    vigencias. Una copia corregida reutiliza las hojas de huella igual,
+    registra la hoja que cambió y selecciona la versión nueva. El recibo web
+    y el comando muestran el nombre de la hoja y ambas huellas SHA-256.
+  - La migración `0009_hojas_por_carga` vincula cada carga a las hojas que
+    representa, incluidas las reutilizadas, y recupera los vínculos de las
+    cargas archivadas. `/ingesta/` permite abrir la versión anterior dentro
+    del corte con los mismos permisos, formatos, bloques y búsqueda. Se
+    verificaron respuestas 200 y 403, consultas SQL de solo lectura y ausencia
+    de indicadores, clasificación y totales publicados.
+  - El comando reporta hoja y celda ante un error y registra las demás hojas
+    válidas. La carga web revierte el archivo, el evento, las hojas y los
+    cambios de vigencia cuando una hoja es inválida. Otro corte conserva su
+    propia vigencia.
+  - ETL anterior revisado. `usuarios.py::limpiar_transformar_datos` filtra
+    `SPT`, `lt22.py::insertar_datos` borra registros del día anterior antes
+    de insertar y `conversion_csv.py::convertir_excel_a_csv` exporta la
+    primera hoja. El ETL carece de archivo por SHA-256 y de historial de
+    versiones de hoja. Se aplicaron la conservación de origen aprobada en
+    §7.4 y el patrón M03a que cita la spec.
+  - `.venv/bin/python src/manage.py test honda_operacion.test_ingesta` pasó
+    las 61 pruebas.
+  - `.venv/bin/python src/manage.py test honda_operacion` pasó las 113 pruebas.
+  - `.venv/bin/python src/manage.py check` y
+    `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`
+    terminaron sin incidencias.
+  - `.venv/bin/python src/manage.py makemigrations --check --dry-run` devolvió
+    `No changes detected`.
+  - `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`
+    procesó 392, 1866 y 1773 filas con 33, 69 y 69 columnas, respectivamente.
+  - `git diff --check` terminó sin hallazgos.
+  - En una copia temporal del piloto, `0009` conservó 2 orígenes, 5 eventos,
+    20 hojas y 20 vigencias. Una corrección web en memoria y dos repeticiones
+    dejaron 3 orígenes, 8 eventos, 21 hojas y 20 vigencias. La versión anterior
+    se abrió desde la consulta. El piloto original conservó su SHA-256
+    `de01de7fe0a7da1a0e3981d2d514de1ae5237461823fe42a1d07f9438c8eb80c` y
+    los dos XLSX de seguimiento conservaron las huellas de la spec.
 - **Bloqueo:** ninguno.
 
 ## Revisión formal — 17-dic-2026 (I03b.1, I03b.2 e I03b.3)

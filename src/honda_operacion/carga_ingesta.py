@@ -10,7 +10,7 @@ from django.views.decorators.http import require_http_methods
 
 from . import ingesta
 from .acceso import PERMISO_ARCHIVAR, PERMISO_VER_INGESTA
-from .models import CargaOrigen, HojaOrigen
+from .models import CargaOrigen
 
 
 class CargaLibro(forms.Form):
@@ -29,7 +29,7 @@ class CargaLibro(forms.Form):
         with transaction.atomic():
             carga = ingesta.archivar_libro(archivo.name, self.cleaned_data["fecha"], contenido=contenido)
             resultado = ingesta.registrar_hojas(carga, rechazar_invalidas=True)
-        return carga, resultado["incidencias"]
+        return carga, resultado
 
 
 @never_cache
@@ -44,7 +44,7 @@ def cargar_ingesta(request):
         form = CargaLibro(request.POST, request.FILES)
         if form.is_valid():
             try:
-                carga, incidencias = form.guardar()
+                carga, resultado = form.guardar()
             except ValidationError as error:
                 form.add_error("archivo", error)
             except ValueError as error:
@@ -52,7 +52,11 @@ def cargar_ingesta(request):
             except OSError:
                 form.add_error("archivo", "No se pudo leer el archivo recibido.")
             else:
-                request.session["carga_ingesta"] = {"carga_id": carga.pk, "incidencias": incidencias}
+                request.session["carga_ingesta"] = {
+                    "carga_id": carga.pk,
+                    "incidencias": resultado["incidencias"],
+                    "cambios": resultado["cambios"],
+                }
                 return redirect("cargar_ingesta")
     else:
         form = CargaLibro()
@@ -62,8 +66,9 @@ def cargar_ingesta(request):
             contexto["carga"] = carga
             if request.user.has_perm(PERMISO_VER_INGESTA):
                 contexto.update(
-                    hojas=HojaOrigen.objects.filter(archivo_id=carga.archivo_id).order_by("pk"),
+                    hojas=carga.hojas.order_by("pk"),
                     incidencias=recibo["incidencias"],
+                    cambios=recibo.get("cambios", []),
                     ver_ingesta=True,
                 )
     return render(request, "ingesta.html", {"form": form, **contexto})

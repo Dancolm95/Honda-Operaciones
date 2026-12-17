@@ -80,6 +80,7 @@ class CargaOrigen(models.Model):
     archivo = models.ForeignKey(
         ArchivoOrigen, on_delete=models.PROTECT, related_name="cargas"
     )
+    hojas = models.ManyToManyField("HojaOrigen", related_name="cargas", blank=True)
     corte = models.DateField()
     nombre_recibido = models.CharField(max_length=255)
     registrada_en = models.DateTimeField(auto_now_add=True)

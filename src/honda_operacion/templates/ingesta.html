@@ -26,6 +26,16 @@
           {% endfor %}
         </tbody>
       </table></div>
+      {% if cambios %}
+        <h2>Hojas corregidas</h2>
+        <ul>
+          {% for cambio in cambios %}
+            <li><a href="{% url 'consultar_ingesta' %}?corte={{ carga.corte|date:'Y-m-d' }}&amp;hoja={{ cambio.nombre|urlencode }}">{{ cambio.nombre }}</a>
+              · SHA-256 anterior <code>{{ cambio.anterior }}</code>
+              · SHA-256 nueva <code>{{ cambio.nueva }}</code></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
       <h2>Incidencias</h2>
       {% if incidencias %}
         <ul>{% for incidencia in incidencias %}<li>{{ incidencia }}</li>{% endfor %}</ul>

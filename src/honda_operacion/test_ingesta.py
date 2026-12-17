@@ -409,20 +409,37 @@ class CatalogoHojasTests(TestCase):
         self.guardar()
         self.assertEqual(ArchivoOrigen.objects.count(), 1)
         self.assertEqual(CargaOrigen.objects.count(), 2)
+        self.assertEqual(list(CargaOrigen.objects.values_list("repetida", flat=True)), [True, False])
         self.assertEqual(HojaOrigen.objects.count(), 10)
         self.assertEqual(HojaVigente.objects.count(), 10)
         self.guardar(fecha=date(2026, 12, 2))
         self.assertEqual(HojaOrigen.objects.count(), 10)
         self.assertEqual(HojaVigente.objects.count(), 20)
 
-    def test_otra_copia_no_reemplaza_la_hoja_vigente_en_i02(self):
-        self.guardar(LIBRO_02)
+    def test_correccion_solo_versiona_la_hoja_cambiada_y_repetir_no_revierte(self):
+        self.guardar()
         originales = dict(HojaVigente.objects.values_list("nombre", "hoja_id"))
-        salida = self.guardar(LIBRO_03)
-        self.assertIn("se conserva la selección anterior", salida)
-        self.assertEqual(HojaOrigen.objects.count(), 20)
-        self.assertEqual(dict(HojaVigente.objects.values_list("nombre", "hoja_id")), originales)
-        otra = HojaOrigen.objects.filter(nombre="Base").exclude(pk=originales["Base"]).get()
+        anterior = HojaOrigen.objects.get(pk=originales["Base"])
+        contenido = editar_hojas({"Base": lambda xml: poner_celda(xml, "A2", "Persona corregida")})
+        salida = self.guardar_bytes(contenido)
+        otra = HojaOrigen.objects.exclude(pk__in=originales.values()).get()
+        self.assertEqual(otra.nombre, "Base")
+        self.assertNotEqual(otra.sha256, anterior.sha256)
+        self.assertIn(f"Base: hoja corregida, SHA-256 anterior {anterior.sha256}, SHA-256 nueva {otra.sha256}", salida)
+        self.assertEqual(salida.count("hoja corregida"), 1)
+        vigentes = {**originales, "Base": otra.pk}
+        self.assertEqual(dict(HojaVigente.objects.values_list("nombre", "hoja_id")), vigentes)
+        self.assertCountEqual(CargaOrigen.objects.first().hojas.values_list("pk", flat=True), vigentes.values())
+
+        self.assertNotIn("hoja corregida", self.guardar())
+        self.assertCountEqual(CargaOrigen.objects.first().hojas.values_list("pk", flat=True), originales.values())
+        self.assertNotIn("hoja corregida", self.guardar_bytes(contenido))
+        self.assertEqual(dict(HojaVigente.objects.values_list("nombre", "hoja_id")), vigentes)
+        self.assertEqual(ArchivoOrigen.objects.count(), 2)
+        self.assertEqual(CargaOrigen.objects.count(), 4)
+        self.assertEqual(HojaOrigen.objects.count(), 11)
+        self.assertEqual(bytes(anterior.archivo.contenido), LIBRO_03.read_bytes())
+        self.assertEqual(bytes(otra.archivo.contenido), contenido)
         with self.assertRaises(IntegrityError), transaction.atomic():
             HojaVigente.objects.create(corte=date(2026, 12, 3), nombre="alias", hoja=otra)
         with self.assertRaises(IntegrityError), transaction.atomic():
@@ -430,6 +447,20 @@ class CatalogoHojasTests(TestCase):
                 archivo=otra.archivo, nombre="Base", sha256=otra.sha256,
                 filas=otra.filas, columnas=otra.columnas, estado=otra.estado,
             )
+
+    def test_cli_corrige_hoja_valida_y_conserva_la_vigente_si_es_invalida(self):
+        self.guardar()
+        base = HojaVigente.objects.get(nombre="Base")
+        lt22 = HojaVigente.objects.get(nombre="LT22")
+        salida = self.guardar_bytes(editar_hojas({
+            "Base": lambda xml: poner_celda(xml, "A1", "Otro encabezado"),
+            "LT22": lambda xml: poner_celda(xml, "A2", "Corrección"),
+        }))
+        self.assertIn("Base!A1: encabezado distinto", salida)
+        self.assertIn("LT22: hoja corregida", salida)
+        self.assertEqual(HojaVigente.objects.get(nombre="Base").hoja_id, base.hoja_id)
+        self.assertNotEqual(HojaVigente.objects.get(nombre="LT22").hoja_id, lt22.hoja_id)
+        self.assertEqual(HojaOrigen.objects.filter(nombre="Base").count(), 1)
 
     def test_servicio_lee_bytes_archivados_y_no_la_ruta_original(self):
         with TemporaryDirectory() as tmp:
@@ -442,7 +473,7 @@ class CatalogoHojasTests(TestCase):
         self.assertEqual(HojaVigente.objects.count(), 10)
 
     def test_fallo_de_base_revierte_archivo_evento_y_hojas(self):
-        with patch.object(HojaVigente.objects, "get_or_create", side_effect=IntegrityError("fallo")):
+        with patch.object(HojaVigente.objects, "create", side_effect=IntegrityError("fallo")):
             with self.assertRaises(IntegrityError):
                 self.guardar()
         self.assertFalse(ArchivoOrigen.objects.exists())
@@ -534,6 +565,30 @@ class CargaWebLibroTests(TestCase):
         self.assertContains(repeticion, '<th scope="row">', count=10)
         self.verificar_registros(archivos=1, cargas=2, hojas=10, vigencias=10)
         self.assertTrue(CargaOrigen.objects.first().repetida)
+
+    def test_recibo_de_correccion_muestra_las_diez_hojas_y_ambas_huellas(self):
+        self.subir(LIBRO_03.read_bytes())
+        anterior = HojaVigente.objects.get(nombre="Base").hoja
+        respuesta = self.subir(editar_hojas({"Base": lambda xml: poner_celda(xml, "A2", "Corrección")}),
+                               nombre="corregido.xlsx")
+        nueva = HojaVigente.objects.get(nombre="Base").hoja
+        self.assertContains(respuesta, "Hojas corregidas")
+        self.assertContains(respuesta, f"SHA-256 anterior <code>{anterior.sha256}</code>")
+        self.assertContains(respuesta, f"SHA-256 nueva <code>{nueva.sha256}</code>")
+        self.assertContains(respuesta, f'href="{reverse("consultar_ingesta")}?corte=2026-12-03&amp;hoja=Base"')
+        self.assertContains(respuesta, '<th scope="row">', count=10)
+        self.verificar_registros(archivos=2, cargas=2, hojas=11, vigencias=10)
+
+    def test_correccion_web_invalida_revierte_cambios_de_vigencia(self):
+        self.subir(LIBRO_03.read_bytes())
+        originales = dict(HojaVigente.objects.values_list("nombre", "hoja_id"))
+        respuesta = self.subir(editar_hojas({
+            "Base": lambda xml: poner_celda(xml, "A2", "Corrección"),
+            "ZLP_55": lambda xml: poner_celda(xml, "A2", "Otro encabezado"),
+        }))
+        self.assertContains(respuesta, "ZLP_55!A2: encabezado distinto")
+        self.assertEqual(dict(HojaVigente.objects.values_list("nombre", "hoja_id")), originales)
+        self.verificar_registros(archivos=1, cargas=1, hojas=10, vigencias=10)
 
     def test_permiso_de_archivo_permite_cargar_y_ver_su_recibo(self):
         self.client.force_login(self.archivador)
@@ -1056,8 +1111,34 @@ class ConsultaWebLibroTests(TestCase):
         self.assertTrue(all('"contenido"' not in consulta["sql"] for consulta in catalogo))
         with CaptureQueriesContext(connection) as detalle:
             respuesta = self.client.get(self.url, {"hoja": "LT22"})
-        self.assertEqual(respuesta.context["hoja"].archivo_id, primera.archivo_id)
+        self.assertEqual(respuesta.context["hoja"].archivo_id, segunda.archivo_id)
         self.assertTrue(all(consulta["sql"].startswith("SELECT") for consulta in [*catalogo, *detalle]))
+
+    def test_consulta_version_anterior_con_busqueda_bloques_y_permiso(self):
+        carga = self.guardar()
+        anterior = carga.hojas.get(nombre="ZLP_55")
+        otra_fecha = self.guardar(corte=CORTE)
+        self.guardar(contenido=editar_hojas({"ZLP_55": lambda xml: poner_celda(xml, "A126", "Corrección nueva")}))
+        vigente = HojaVigente.objects.get(corte=carga.corte, nombre="ZLP_55").hoja
+        filtro = {"hoja": "ZLP_55", "corte": carga.corte.isoformat()}
+        respuesta = self.client.get(self.url, {**filtro, "bloque": 2})
+        self.assertContains(respuesta, "Corrección nueva")
+        self.assertContains(respuesta, f'href="?corte=2026-12-03&amp;hoja=ZLP_55&amp;version={anterior.pk}"')
+        self.assertContains(respuesta, anterior.sha256)
+        self.assertContains(respuesta, vigente.sha256)
+        anterior_filtro = {**filtro, "version": anterior.pk, "bloque": 2, "q": "447-a-433"}
+        with CaptureQueriesContext(connection) as consultas:
+            respuesta = self.client.get(self.url, anterior_filtro)
+        self.assertContains(respuesta, f'<input type="hidden" name="version" value="{anterior.pk}">', count=2)
+        self.assertEqual(respuesta.context["hoja"], anterior)
+        self.assertEqual([numero for numero, _ in respuesta.context["filas"]], [126])
+        self.assertTrue(all(consulta["sql"].startswith("SELECT") for consulta in consultas))
+        for texto in ("Valor original", "Indicadores", "Clasificación", "Total publicado", "Corrección nueva"):
+            self.assertNotContains(respuesta, texto)
+        self.assertEqual(otra_fecha.hojas.get(nombre="ZLP_55"), anterior)
+        self.assertEqual(self.client.get(self.url, {**filtro, "corte": CORTE.isoformat(), "version": vigente.pk}).status_code, 404)
+        self.client.force_login(self.archivador)
+        self.assertEqual(self.client.get(self.url, anterior_filtro).status_code, 403)
 
     def test_consulta_de_bloque_preserva_catalogo_bytes_y_huellas(self):
         carga = self.guardar()

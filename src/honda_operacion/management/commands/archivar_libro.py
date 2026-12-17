@@ -33,5 +33,10 @@ class Command(BaseCommand):
                 f"rango {hoja.rango}, encabezado {hoja.fila_encabezado}, "
                 f"estado {hoja.estado}, SHA-256 {hoja.sha256}."
             )
+        for cambio in resultado["cambios"]:
+            self.stdout.write(
+                f"{cambio['nombre']}: hoja corregida, SHA-256 anterior {cambio['anterior']}, "
+                f"SHA-256 nueva {cambio['nueva']}."
+            )
         for incidencia in resultado["incidencias"]:
             self.stdout.write(self.style.WARNING(f"{carga.nombre_recibido}, {incidencia}"))
