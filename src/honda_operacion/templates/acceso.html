@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% block titulo %}Estado de fuentes · Honda Operación{% endblock %}
-{% block clase_contenido %}{% if tiene_acceso %}contenido-panel{% endif %}{% endblock %}
+{% block clase_contenido %}contenido-estado-fuentes{% if tiene_acceso %} contenido-panel{% endif %}{% endblock %}
 {% block contenido %}
 
     {% if tiene_acceso %}
       <h1>Estado de fuentes</h1>
       <div class="identidad">
+        <span class="avatar" aria-hidden="true">{{ usuario|slice:':2'|upper }}</span>
         <strong>{{ usuario }}</strong>{% if permisos %}<span class="etiqueta rol">Administrador</span>{% endif %}
       </div>
 
@@ -15,7 +16,7 @@
           <div class="bloques-panel">
             {% if puede_ver_ingesta %}
               <article class="bloque-panel resumen-panel">
-                <h3>Libro de seguimiento</h3>
+                <h2>Libro de seguimiento</h2>
                 {% if libro is None %}
                   <p class="aviso">No se pudo consultar el estado del libro.</p>
                 {% elif libro.corte %}
@@ -34,7 +35,7 @@
             {% endif %}
             {% if permisos %}
               <article class="bloque-panel resumen-panel">
-                <h3>Productividad</h3>
+                <h2>Productividad</h2>
                 {% if productividad is None %}
                   <p class="aviso">No se pudo consultar el estado de Productividad.</p>
                 {% elif productividad.corte %}
@@ -47,7 +48,7 @@
             {% endif %}
             {% if puede_ver_movimientos %}
               <article class="bloque-panel resumen-panel">
-                <h3>Movimientos</h3>
+                <h2>Movimientos</h2>
                 {% if movimientos is None %}
                   <p class="aviso">No se pudo consultar el estado de Movimientos.</p>
                 {% elif movimientos.archivos %}
@@ -84,7 +85,7 @@
                       <tr>
                         {% if forloop.first %}<th scope="rowgroup" rowspan="{{ filas|length }}">{{ modulo }}</th>{% endif %}
                         <th scope="row">{% if url %}<a href="{{ url }}">{{ nombre }}</a>{% else %}{{ nombre }}{% endif %}</th>
-                        <td><span class="etiqueta {{ clase }}">{{ estado }}</span></td>
+                        <td><span class="etiqueta {{ clase }}">{% if estado == 'por_confirmar' %}Por confirmar{% else %}{{ estado }}{% endif %}</span></td>
                         <td>{{ explicacion }}</td>
                       </tr>
                     {% endfor %}
@@ -103,8 +104,8 @@
             <article class="bloque-panel">
               <h3>Libro de seguimiento</h3>
               <nav aria-label="Libro de seguimiento">
-                {% if puede_ver_ingesta %}<a href="{% url 'consultar_ingesta' %}">Consultar el libro de seguimiento</a>{% endif %}
-                {% if puede_archivar %}<a href="{% url 'cargar_ingesta' %}">Cargar un libro de seguimiento</a>{% endif %}
+                {% if puede_ver_ingesta %}<a class="accion secundario" href="{% url 'consultar_ingesta' %}">Consultar el libro de seguimiento</a>{% endif %}
+                {% if puede_archivar %}<a class="accion" href="{% url 'cargar_ingesta' %}">Cargar un libro de seguimiento</a>{% endif %}
               </nav>
             </article>
           {% endif %}
@@ -112,8 +113,8 @@
             <article class="bloque-panel">
               <h3>Productividad</h3>
               <nav aria-label="Productividad">
-                <a href="{% url 'consultar' %}">Consultar cierres</a>
-                {% if 'importar_cierre' in permisos %}<a href="{% url 'cargar' %}">Cargar un cierre</a>{% endif %}
+                <a class="accion secundario" href="{% url 'consultar' %}">Consultar cierres</a>
+                {% if 'importar_cierre' in permisos %}<a class="accion" href="{% url 'cargar' %}">Cargar un cierre</a>{% endif %}
               </nav>
             </article>
           {% endif %}
@@ -121,7 +122,7 @@
             <article class="bloque-panel">
               <h3>Movimientos</h3>
               <nav aria-label="Movimientos">
-                <a href="{% url 'consultar_movimientos' %}">Consultar movimientos archivados</a>
+                <a class="accion secundario" href="{% url 'consultar_movimientos' %}">Consultar movimientos archivados</a>
               </nav>
             </article>
           {% endif %}
@@ -129,7 +130,12 @@
       </section>
 
       <details class="permisos-panel">
-        <summary>Permisos</summary>
+        <summary>
+          <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <path d="m4 2 4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          Permisos
+        </summary>
         <ul class="permisos">
           {% if 'importar_cierre' in permisos %}
             <li>Cargar archivos Excel de SAP</li>
