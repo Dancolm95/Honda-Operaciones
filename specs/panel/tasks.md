@@ -7,8 +7,8 @@ aprobada el 10-dic-2026.
 **Estado:** V01 implementada en `6ac27a5` (10-dic), mergeada a `main` el
 11-dic-2026 y revisada ese mismo día. El piloto tiene `0008` aplicada el
 10-dic-2026 y `ver_movimientos` verificado el 11-dic-2026. La revisión formal
-consta abajo. **V02 está implementada** en `task/panel-V02` desde el
-17-dic-2026 y queda pendiente de revisión formal.
+consta abajo. **V02 está implementada, mergeada en `main` (`e28612c`) y
+revisada formalmente el 17-dic-2026 con veredicto `APROBADO`.**
 
 **Impacto de la v0.2 (aprobada):** cambia la organización visual de `/`
 (`acceso.html`), la consulta de `panel.py`, los estilos de `productividad.css`
@@ -23,9 +23,9 @@ en vivo en el laptop de Daniel; no requiere exportar una maqueta.
 | ID | Resultado | Depende de | Hecho cuando | Estado / evidencia |
 | --- | --- | --- | --- | --- |
 | V01 | Inicio con tarjetas de todos los módulos | I03b, M06 | Tras el ingreso se ven las tarjetas de Productividad, Libro, Movimientos, Pendientes, Packing, Exportación y Áreas; con estado real, enlaces y `por_confirmar`. | [x] Commit del 10-dic-2026; mergeada a `main` y revisada el 11-dic-2026. Revisión APROBADO. Ver «Revisión formal». |
-| V02 | Inicio «Estado de fuentes» claro para el dueño | V01, INGESTA I03b, MOVIMIENTOS M06 y spec v0.2 aprobada | En `/` se ve el resumen de datos cargados (cortes 02/12 y 03/12, hojas vigentes 10, último cierre y movimientos), la tabla de las 10 fuentes con su estado legible y enlaces, y los bloques de Libro, Productividad y Movimientos; sin indicadores ni totales. | [x] Implementada y verificada el 17-dic-2026. Revisión formal pendiente. Ver evidencia de V02. |
+| V02 | Inicio «Estado de fuentes» claro para el dueño | V01, INGESTA I03b, MOVIMIENTOS M06 y spec v0.2 aprobada | En `/` se ve el resumen de datos cargados (cortes 02/12 y 03/12, hojas vigentes 10, último cierre y movimientos), la tabla de las 10 fuentes con su estado legible y enlaces, y los bloques de Libro, Productividad y Movimientos; sin indicadores ni totales. | [x] Implementada y verificada el 17-dic-2026; revisada formalmente el 17-dic-2026 (APROBADO) y mergeada en `main` (`e28612c`). Ver evidencia y revisión. |
 
-## Tarea cerrada
+## Tareas cerradas
 
 ### V01 — Inicio con tarjetas de todos los módulos
 
@@ -70,11 +70,10 @@ en vivo en el laptop de Daniel; no requiere exportar una maqueta.
     migración, que ya no refleja el estado final del piloto.
 - **Bloqueo:** ninguno; aplican los valores por defecto de D01–D04.
 
-## Tarea abierta
-
 ### V02 — Inicio «Estado de fuentes» claro para el dueño
 
-- [x] Implementada y verificada el 17-dic-2026. Revisión formal pendiente.
+- [x] Implementada, verificada, mergeada y revisada formalmente el 17-dic-2026
+  (APROBADO).
 - **Fuente:** `spec.md` v0.2 (aprobada el 17-dic-2026) R01–R12, C01–C09;
   pedido de Daniel del 17-dic-2026; [`../matriz_alineacion.md`](../matriz_alineacion.md),
   filas 1 y 6.
@@ -163,6 +162,57 @@ en vivo en el laptop de Daniel; no requiere exportar una maqueta.
   Para no agregar sesiones al piloto original, la demostración se prepara sobre
   una copia temporal o una lectura controlada; no se exportan archivos.
 
+## Revisión formal — 17-dic-2026 (V02)
+
+**Alcance revisado:** rama `task/panel-V02` en `e28612c` contra `main`
+(`f026cb9`); 6 archivos (`acceso.html`, `panel.py`, `productividad.css`,
+`base.html`, `test_panel.py` y `specs/panel/tasks.md`), su «Hecho cuando» y
+R01–R12, C01–C09 de [`spec.md`](spec.md) v0.2. `main` y `origin/main` quedaron
+en `e28612c`.
+
+**Veredicto inicial:** `CAMBIOS NECESARIOS`, corregido en `e28612c`:
+
+- **B1 — Encabezados:** las tarjetas del resumen usan `<h3>` y las secciones
+  `<h2>`, respetando la jerarquía de `test_panel`.
+- **B2 — Estado técnico:** la tabla muestra `por_confirmar` (7) junto a su
+  explicación legible, sin «Por confirmar».
+- **B3 — Evidencia:** se corrigió la afirmación de pruebas y se actualizó la
+  huella del piloto.
+
+**Verificaciones ejecutadas:**
+
+- `.venv/bin/python src/manage.py test honda_operacion.test_panel`: **9 pruebas
+  OK**.
+- `.venv/bin/python src/manage.py test honda_operacion`: **109 pruebas OK**.
+- `.venv/bin/python src/manage.py check` y
+  `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`:
+  sin incidencias. `makemigrations --check --dry-run`: sin cambios.
+  `git diff --check main...HEAD`: sin errores.
+- `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`:
+  392 / 1.866 / 1.773 filas.
+- Render de `/` sobre copia temporal del piloto: HTTP 200 con administrador;
+  cortes `03/12/2026` y `02/12/2026`, 10 hojas vigentes, último cierre
+  `03/12/2026` con 2 reportes activos, 3 archivos de movimientos e importación
+  `07/12/2026 14:54`; 2 «En uso», 1 «Control», 7 `por_confirmar` y 0 «Por
+  confirmar»; 10 enlaces a hojas con HTTP 200; 12 consultas `SELECT`.
+- Huella del piloto original estable antes y después:
+  `de01de7fe0a7da1a0e3981d2d514de1ae5237461823fe42a1d07f9438c8eb80c`.
+
+**Recorrido del «Hecho cuando»:** resumen con fechas de los dos cortes, 10
+hojas vigentes, último cierre y movimientos; tabla de las 10 fuentes con
+estados y explicaciones; 10 enlaces a hojas (200 con permiso, 403 sin él);
+«Sin cargar» para hoja ausente; aviso por fallo de consulta sin ocultar el
+resto; «Acceso restringido» sin permiso; solo `SELECT`, sin modelos,
+migraciones ni escrituras; indicadores y totales de producción ausentes.
+
+**Límite de evidencia:** no se verificaron visualmente la apariencia, el foco
+ni la navegación en un navegador real; quedan para la demostración en vivo
+sobre copia temporal del piloto.
+
+**Veredicto final:** `APROBADO` (17-dic-2026). La observación no bloqueante
+sobre `spec.md` §7.7 (D05–D07 desactualizadas) quedó sincronizada en la
+actualización documental posterior.
+
 ## Revisión formal — 11-dic-2026
 
 **Alcance revisado:** `6ac27a5` contra `3b29a38` (7 archivos, +379/−55), su
@@ -232,9 +282,10 @@ sigue en `6ac27a5`, al que apuntan `main`, `origin/main` y `task/panel-V01`.
 
 - V01 no se implementa antes de I03b y M06.
 - Las tarjetas no publican totales no aprobados.
-- V02 está aprobada (spec v0.2, 17-dic-2026; D05–D07 confirmadas) y se
-  implementa en `task/panel-V02` sobre `main` limpio; su alcance no incluye
-  indicadores ni filas 2–5 de la matriz.
+- V02 está aprobada (spec v0.2, 17-dic-2026; D05–D07 confirmadas),
+  implementada en `e28612c`, mergeada en `main` y revisada con veredicto
+  `APROBADO` el 17-dic-2026; su alcance no incluye indicadores ni filas 2–5 de
+  la matriz.
 - V02 reutiliza `base.html`, `productividad.css` y las rutas existentes; no
   agrega modelos, migraciones ni escrituras.
 - La suite completa debe seguir pasando.

@@ -182,9 +182,9 @@ pruebas automáticas usan SQLite temporal.
 
 | Riesgo o decisión | Impacto | Estado |
 | --- | --- | --- |
-| D05: reemplazar las siete tarjetas actuales por la nueva organización en `/` | Cambia la plantilla y las pruebas de V01 | Pendiente de aprobación |
-| D06: textos legibles junto a `por_confirmar` | Claridad para el dueño | Pendiente de confirmación |
-| D07: mostrar todas las fechas de cortes cargados | Puede crecer si hay muchos cortes | Pendiente de confirmación |
+| D05: reemplazar las siete tarjetas actuales por la nueva organización en `/` | Cambia la plantilla y las pruebas de V01 | Confirmada el 17-dic-2026 |
+| D06: textos legibles junto a `por_confirmar` | Claridad para el dueño | Confirmada el 17-dic-2026 |
+| D07: mostrar todas las fechas de cortes cargados | Puede crecer si hay muchos cortes | Confirmada el 17-dic-2026 |
 | Texto técnico confundido con indicador | El dueño puede leer cifras como resultado | R12; leyenda explícita |
 | Hoja ausente o consulta fallida | El panel parece incompleto | «Sin cargar» o aviso |
 
