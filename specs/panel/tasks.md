@@ -1,17 +1,29 @@
 # Tareas — PANEL
 
-**Spec:** [`spec.md`](spec.md), versión 0.1, aprobada el 10 de diciembre de
-2026; el enfoque técnico está en [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
+**Spec:** [`spec.md`](spec.md), versión 0.2 **aprobada** el 17-dic-2026; el
+enfoque técnico está en
+[`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico). La versión 0.1 fue
+aprobada el 10-dic-2026.
 **Estado:** V01 implementada en `6ac27a5` (10-dic), mergeada a `main` el
 11-dic-2026 y revisada ese mismo día. El piloto tiene `0008` aplicada el
 10-dic-2026 y `ver_movimientos` verificado el 11-dic-2026. La revisión formal
-consta abajo.
+consta abajo. **V02 está habilitada** por la spec v0.2 y D05–D07 confirmadas el
+17-dic-2026; pendiente de implementación sobre `main` limpio.
+
+**Impacto de la v0.2 (aprobada):** cambia la organización visual de `/`
+(`acceso.html`), la consulta de `panel.py`, los estilos de `productividad.css`
+y las pruebas de `test_panel.py`; no cambia modelos, migraciones, datos, huellas,
+estados ni reglas de negocio, y no publica indicadores ni totales. Hace visible
+el estado de las filas 1 y 6 de la matriz de alineación (libro archivado y
+fuentes por estado), sin avanzar las filas 2, 3, 4 ni 5. La demostración será
+en vivo en el laptop de Daniel; no requiere exportar una maqueta.
 
 ## Resumen
 
 | ID | Resultado | Depende de | Hecho cuando | Estado / evidencia |
 | --- | --- | --- | --- | --- |
 | V01 | Inicio con tarjetas de todos los módulos | I03b, M06 | Tras el ingreso se ven las tarjetas de Productividad, Libro, Movimientos, Pendientes, Packing, Exportación y Áreas; con estado real, enlaces y `por_confirmar`. | [x] Commit del 10-dic-2026; mergeada a `main` y revisada el 11-dic-2026. Revisión APROBADO. Ver «Revisión formal». |
+| V02 | Inicio «Estado de fuentes» claro para el dueño | V01, INGESTA I03b, MOVIMIENTOS M06 y spec v0.2 aprobada | En `/` se ve el resumen de datos cargados (cortes 02/12 y 03/12, hojas vigentes 10, último cierre y movimientos), la tabla de las 10 fuentes con su estado legible y enlaces, y los bloques de Libro, Productividad y Movimientos; sin indicadores ni totales. | [ ] Aprobada la spec v0.2 el 17-dic-2026 (D05–D07 confirmadas); pendiente de implementación. Sin bloqueo. |
 
 ## Tarea cerrada
 
@@ -57,6 +69,55 @@ consta abajo.
     `6ac27a5` conserva la frase «Piloto sin escrituras», anterior a esa
     migración, que ya no refleja el estado final del piloto.
 - **Bloqueo:** ninguno; aplican los valores por defecto de D01–D04.
+
+## Tarea abierta
+
+### V02 — Inicio «Estado de fuentes» claro para el dueño
+
+- [ ] Pendiente de implementación; spec v0.2 aprobada el 17-dic-2026.
+- **Fuente:** `spec.md` v0.2 (aprobada el 17-dic-2026) R01–R12, C01–C09;
+  pedido de Daniel del 17-dic-2026; [`../matriz_alineacion.md`](../matriz_alineacion.md),
+  filas 1 y 6.
+- **Alcance:** reorganizar la vista `/` (`acceso.html`) y `panel.py` para
+  mostrar:
+  - resumen de datos cargados con cortes del libro (fechas 02/12/2026 y
+    03/12/2026 en el piloto), hojas vigentes (10), último cierre de
+    Productividad con reportes activos y archivos de movimientos;
+  - tabla de las 10 fuentes del último corte agrupadas por módulo: `Base` y
+    `ZLP_70` «En uso» por Productividad; `LT22` «Control» de Movimientos;
+    `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55`, `Local`, `Hub` y `Recepcion`
+    `por_confirmar`; cada hoja vigente enlaza a `/ingesta/` con su corte y hoja;
+  - bloques de Libro de seguimiento, Productividad y Movimientos con sus
+    enlaces existentes y enlaces de carga solo con permiso;
+  - explicación legible de cada estado (`por_confirmar` = «cargada, sin regla
+    aprobada todavía»; «En uso» = «la usa Productividad»; «Control» = «control
+    de conteos de Movimientos, sin clasificar»; «Sin cargar» = ausente en el
+    último corte).
+  Conserva los nombres de los siete módulos de V01, la identidad visual, el
+  detalle de permisos y el cierre de sesión.
+- **No incluye:** modelos, migraciones, escrituras, cambios a la carga o al
+  estado almacenado, indicadores, totales de producción, metas, SLA, avance
+  horario, filas 2–5 de la matriz, cambios a INGESTA, MOVIMIENTOS o
+  PRODUCTIVIDAD, ni una maqueta o archivo exportado para la demostración.
+- **Depende de:** V01 cerrada; INGESTA I03b.1–I03b.3 revisadas y mergeadas;
+  MOVIMIENTOS M06; spec v0.2 aprobada y D05–D07 confirmadas. La implementación
+  usará una rama `task/panel-V02` creada desde `main` limpio.
+- **Hecho cuando:** en base temporal y sobre copia del piloto, `/` con
+  administrador muestra las fechas de los dos cortes, último corte 03/12/2026,
+  10 hojas vigentes, último cierre y movimientos; la tabla muestra las 10
+  fuentes con los estados y explicaciones anteriores; los enlaces a las hojas
+  responden 200 con `ver_ingesta` y 403 sin permiso; la hoja ausente muestra
+  «Sin cargar»; un error de consulta muestra aviso sin ocultar el resto; sin
+  permisos se ve «Acceso restringido»; el panel solo ejecuta `SELECT`, no
+  crea modelos ni migraciones y la suite completa pasa.
+- **Evidencia:** pendiente.
+- **Bloqueo:** ninguno; la spec v0.2 está aprobada y D05–D07 fueron confirmadas
+  por Daniel el 17-dic-2026 (reemplazar en `/` las siete tarjetas actuales,
+  mostrar el estado técnico junto a la explicación legible y listar las fechas
+  de todos los cortes cargados).
+- **Nota de demostración:** el dueño la verá en vivo en el laptop de Daniel.
+  Para no agregar sesiones al piloto original, la demostración se prepara sobre
+  una copia temporal o una lectura controlada; no se exportan archivos.
 
 ## Revisión formal — 11-dic-2026
 
@@ -127,4 +188,9 @@ sigue en `6ac27a5`, al que apuntan `main`, `origin/main` y `task/panel-V01`.
 
 - V01 no se implementa antes de I03b y M06.
 - Las tarjetas no publican totales no aprobados.
+- V02 está aprobada (spec v0.2, 17-dic-2026; D05–D07 confirmadas) y se
+  implementa en `task/panel-V02` sobre `main` limpio; su alcance no incluye
+  indicadores ni filas 2–5 de la matriz.
+- V02 reutiliza `base.html`, `productividad.css` y las rutas existentes; no
+  agrega modelos, migraciones ni escrituras.
 - La suite completa debe seguir pasando.

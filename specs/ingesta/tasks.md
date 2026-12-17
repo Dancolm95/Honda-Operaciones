@@ -4,10 +4,10 @@
 2026; el enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
 **Estado:** I01, I02 e I03a verificadas y mergeadas; I03a.1 hecha. I03b
-verificada y mergeada. I03b.1 está implementada y en `main` (`c7baba1`); falta
-su revisión formal. I03b.2 está implementada y mergeada en `main` (`20367dc`).
-I03b.3 **aprobada y pendiente de implementación**. I04 pendiente. La carga es
-manual por corte; no hay vigilancia de carpetas.
+verificada y mergeada. I03b.1, I03b.2 e I03b.3 están implementadas, mergeadas
+en `main` (`c7baba1`, `20367dc`, `d247ecb`) y **revisadas formalmente el
+17-dic-2026 con veredicto APROBADO**. I04 pendiente. La carga es manual por
+corte; no hay vigilancia de carpetas.
 
 **Impacto de la v0.3:** cambia R07 y R08 y agrega R12, R13, C10, C11, D08 y
 D09. Solo afecta la presentación de la consulta del libro; no cambia modelos,
@@ -32,9 +32,9 @@ decide D-A.
 | I03a | Carga y vista previa del libro | I02 | Subir el libro desde la web y ver las 10 hojas con estado, conteos e incidencias; un archivo inválido no guarda. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commit `7e86090`. |
 | I03a.1 | Preparar el piloto | I03a | `0007` aplicada y 02-12/03-12 cargados por la web; 2 orígenes, 5 eventos, 20 hojas y 20 vigencias; datos previos intactos. | [x] Hecha el 10-dic-2026; evidencia abajo. |
 | I03b | Consulta del libro | I03a, I03a.1 | Elegir corte y hoja, filtrar, buscar y abrir filas en crudo; 403 sin permiso; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55` y tableros como `por_confirmar`; sin totales. | [x] Verificada y mergeada el 10-dic-2026. Revisión APROBADO; commits `ff77873`, `77d4ad6`, `7606429`, `b63f618`. |
-| I03b.1 | Formato legible por el estilo declarado | I03b | `ZLP_55!M3/N3` = `02/12/2026` y `K3/R3` = `100.00%`; `LRF1!E2` = `26/11/2026` y `F2` = `09:13:45`; `ZLP_75!G3` = `71.20` y `AA3` entero; un número sin formato de fecha no se convierte; valor original disponible; LT22 conserva C09. | [ ] Implementada en `c7baba1` y en `main`; falta revisión formal. La v0.4 reemplaza «valor original disponible» por una sola representación, sin desplegable (I03b.3). |
-| I03b.2 | Bloques y secciones de la hoja | I03b, I03b.1 en `main` (`c7baba1`) | `ZLP_55` y `ZLP_75` por bloques, sin títulos ni encabezados repetidos como datos; `Local` (4 bloques), `Hub` y `Recepcion` por bloques; búsqueda y paginación por bloque; sin encabezados inventados. | [x] Implementada el 14-dic-2026 y mergeada en `main` (`20367dc`); evidencia abajo. |
-| I03b.3 | Una sola representación por celda | I03b.1, I03b.2 en `main` (`20367dc`) y spec v0.4 | La tabla muestra solo el texto formateado, sin flecha ni desplegable de «Valor original», en `ZLP_55`, `LRF1`, `ZLP_75`, `Local` y `LT22`; la búsqueda encuentra la fila por el valor original o el formateado; sin formato reconocido se ve en crudo; sin escrituras. | [ ] Pendiente de implementación; spec v0.4 aprobada el 14-dic-2026. Sin bloqueo: I03b.2 ya está mergeada. |
+| I03b.1 | Formato legible por el estilo declarado | I03b | `ZLP_55!M3/N3` = `02/12/2026` y `K3/R3` = `100.00%`; `LRF1!E2` = `26/11/2026` y `F2` = `09:13:45`; `ZLP_75!G3` = `71.20` y `AA3` entero; un número sin formato de fecha no se convierte; valor original disponible; LT22 conserva C09. | [x] Implementada en `c7baba1` y en `main`; revisión formal APROBADO el 17-dic-2026. La v0.4 reemplaza «valor original disponible» por una sola representación, sin desplegable (I03b.3). |
+| I03b.2 | Bloques y secciones de la hoja | I03b, I03b.1 en `main` (`c7baba1`) | `ZLP_55` y `ZLP_75` por bloques, sin títulos ni encabezados repetidos como datos; `Local` (4 bloques), `Hub` y `Recepcion` por bloques; búsqueda y paginación por bloque; sin encabezados inventados. | [x] Implementada el 14-dic-2026, mergeada en `main` (`20367dc`) y revisada formalmente el 17-dic-2026 (APROBADO); evidencia abajo. |
+| I03b.3 | Una sola representación por celda | I03b.1, I03b.2 en `main` (`20367dc`) y spec v0.4 | La tabla muestra solo el texto formateado, sin flecha ni desplegable de «Valor original», en `ZLP_55`, `LRF1`, `ZLP_75`, `Local` y `LT22`; la búsqueda encuentra la fila por el valor original o el formateado; sin formato reconocido se ve en crudo; sin escrituras. | [x] Implementada el 14-dic-2026, mergeada en `main` (`d247ecb`) y revisada formalmente el 17-dic-2026 (APROBADO); evidencia abajo. |
 | I04 | Versionado y correcciones por hoja | I02 | Repetir el mismo archivo no duplica; una hoja cambiada crea versión nueva y la anterior sigue consultable. | [ ] Pendiente. |
 
 ## Tareas abiertas
@@ -557,7 +557,8 @@ decide D-A.
 
 ### I03b.3 — Una sola representación por celda
 
-- [x] Implementada el 14-dic-2026 en `task/ingesta-I03b.3`.
+- [x] Implementada el 14-dic-2026 en `task/ingesta-I03b.3` y mergeada en `main`
+  (`d247ecb`).
 - **Fuente:** `spec.md` v0.4 (aprobada el 14-dic-2026) R07, R08, R12, C09 y
   C10; pedido de Daniel del 14-dic-2026.
 - **Alcance:** en la tabla de la consulta y en la de `LT22`, mostrar una sola
@@ -618,10 +619,17 @@ decide D-A.
     cierre de pruebas, `shasum -a 256 productividad_piloto.sqlite3` pasó de
     `b6b2d8a98068e4f67211161bbdd95c087e904e8c96c24a52a1ce5f92a9091a29` a
     `ce2eb0d6db20405c98bf3fdea6a87fbba22106a34509f527b1947155881a7943`.
-    El origen de esa variación quedó sin identificar. Se repitieron todas las
-    comprobaciones y la segunda huella se mantuvo idéntica antes y después.
-    Una auditoría adicional de `makemigrations` con el piloto abierto en modo
-    de solo lectura registró dos `SELECT` y cero escrituras.
+    El origen de esa variación se aclaró por lectura en solo modo el
+    17-dic-2026: la tabla `django_session` tenía 6 filas y la última expiraba el
+    2026-12-28 20:22 UTC (14-dic 15:22 Lima, la misma hora de modificación del
+    archivo), lo que corresponde a un inicio de sesión web y no a un cambio de
+    datos de negocio. Los conteos se mantuvieron: 2 orígenes, 5 eventos, 20
+    hojas, 20 vigencias, 3 archivos de movimientos, 3 cargas de movimientos,
+    2 cierres, 5 reportes, 3 cargas de productividad y 23 migraciones con
+    `0008` aplicada. Se repitieron todas las comprobaciones y la segunda huella
+    se mantuvo idéntica antes y después. Una auditoría adicional de
+    `makemigrations` con el piloto abierto en modo de solo lectura registró dos
+    `SELECT` y cero escrituras.
 - **Bloqueo:** ninguno; I03b.2 ya está mergeada. La spec v0.4 está aprobada.
 
 ### I04 — Versionado y correcciones por hoja
@@ -639,13 +647,67 @@ decide D-A.
 - **Evidencia:** pendiente.
 - **Bloqueo:** ninguno.
 
+## Revisión formal — 17-dic-2026 (I03b.1, I03b.2 e I03b.3)
+
+**Alcance revisado:** `c7baba1` (I03b.1), `20367dc` (I03b.2) y `d247ecb`
+(I03b.3) contra la spec v0.4 aprobada, sus «Hecho cuando», R07, R08, R12, R13,
+C09, C10 y C11. `main` apunta a `d247ecb`; las tres ramas `task/ingesta-I03b.*`
+están contenidas en `main`.
+
+**Verificaciones ejecutadas el 17-dic-2026:**
+
+- `.venv/bin/python src/manage.py test honda_operacion.test_ingesta`: **57
+  pruebas OK** en SQLite en memoria. Cubren formatos declarados de ambos libros,
+  `Local!F2` = `20:00:00`, `LT22` con encabezados MOVIMIENTOS y fechas/horas
+  legibles, búsqueda por valor crudo o formateado, representación única sin
+  «Valor original», valores crudos (`#REF!`, `@09@`, texto y vacíos), bloques
+  de `ZLP_55`, `ZLP_75`, `Local`, `Hub` y `Recepcion` en ambos cortes,
+  búsqueda y paginación por bloque con enlace al bloque con coincidencias,
+  permisos 200/403 y consultas de solo lectura.
+- `.venv/bin/python src/manage.py test honda_operacion`: **107 pruebas OK**.
+- `.venv/bin/python src/manage.py check` y
+  `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`:
+  sin incidencias. `.venv/bin/python src/manage.py makemigrations --check --dry-run`:
+  sin cambios. `git diff --check`: sin errores.
+- `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`:
+  OK; 392/1.866/1.773 filas y 33/69/69 columnas.
+- **Piloto:** hash `eb16309f053d327d7554c7485713c3002dac4c3c579e3b756a182bbcdcb6dd7d`
+  antes y después de las pruebas. Frente a `ce2eb0d6…` (14-dic) hay una fila
+  nueva en `django_session` (7 en total; la última expira el 2026-12-31
+  16:20:08 UTC = 17-dic-2026 11:20 Lima, misma hora de modificación del
+  archivo): es un inicio de sesión web, no un cambio de datos. Los conteos de
+  negocio se mantienen: 2 orígenes, 5 eventos, 20 hojas, 20 vigencias, 3
+  archivos de movimientos, 3 cargas de movimientos, 2 cierres, 5 reportes, 3
+  cargas de productividad y 23 migraciones con `0008` aplicada.
+
+**Recorrido por tarea:**
+
+- **I03b.1:** `leer_hoja(..., con_formatos=True)` expone `CeldaXlsx` con tipo,
+  `num_fmt_id` y código personalizado; `formato_declarado` usa solo los
+  formatos reconocidos y deja en crudo lo demás. Cumple R08, R12 y los valores
+  del «Hecho cuando».
+- **I03b.2:** `detectar_bloques` separa tramos contiguos, títulos y encabezados
+  repetidos; `Local` queda en 1–12, 14–27, 48–61 y 69; `Hub` y `Recepcion`
+  varían según el corte; las hojas de una sola tabla conservan su presentación;
+  la búsqueda y la paginación respetan el bloque y se ofrece enlace al bloque
+  con coincidencias. Cumple R13 y C11.
+- **I03b.3:** la plantilla muestra una sola representación por celda y conserva
+  solo el desplegable de huellas; la búsqueda encuentra por valor original o
+  formateado; `LT22` mantiene C09; el catálogo, los bytes y las huellas del
+  XLSX no cambian. Cumple R07, R08, R12, C09 y C10.
+
+**No verificado:** la apariencia y el foco en un navegador real; la revisión se
+hizo con pruebas automatizadas y lectura del código. Queda para la demostración
+en vivo. No se encontraron defectos bloqueantes ni cambios de código
+necesarios.
+
+**Veredicto:** `APROBADO` para I03b.1, I03b.2 e I03b.3 (17-dic-2026).
+
 ## Reglas de cierre
 
-- I03b.1 e I03b.2 están aprobadas (spec v0.3 y v0.4, 14-dic-2026). I03b.1 está
-  en `main` (`c7baba1`) e I03b.2 en `main` (`20367dc`). I03b.3 se implementa
-  ahora, sobre esa base. I04 sigue con la v0.2 aprobada.
-- I03b.3 está aprobada por la v0.4 (14-dic-2026): se implementa después del
-  merge de I03b.2, no en paralelo.
+- I03b.1, I03b.2 e I03b.3 están aprobadas y mergeadas en `main` (`c7baba1`,
+  `20367dc`, `d247ecb`), con revisión formal APROBADO del 17-dic-2026. I04
+  sigue con la v0.2 aprobada.
 - I03b.3 no publica totales ni expone el valor original en la consulta; el
   original queda en el XLSX archivado y la búsqueda acepta ambas formas.
 - I03b.1 e I03b.2 no publican totales ni convierten `ZLP_75`/`ZLP_55`,

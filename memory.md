@@ -1,6 +1,6 @@
 # Memoria de continuidad
 
-**Última actualización:** 2026-12-14
+**Última actualización:** 2026-12-17
 
 Bitácora para retomar el trabajo. No sustituye `AGENTS.md`, las specs ni las
 tareas. Se actualiza solo después de un avance verificado o de un bloqueo
@@ -20,8 +20,12 @@ comprobado.
   última migración `0007`). El permiso `ver_movimientos` (id 65) está en el
   grupo «Administrador de productividad» y `AlbertoMP-H` lo tiene efectivo.
   El piloto conserva 2 orígenes, 5 eventos, 20 hojas, 20 vigencias, 3 archivos
-  de movimientos, 2 cierres y 5 reportes. Huella del piloto:
-  `b6b2d8a98068e4f67211161bbdd95c087e904e8c96c24a52a1ce5f92a9091a29`.
+  de movimientos, 2 cierres y 5 reportes. Huella del piloto verificada el
+  17-dic-2026:
+  `eb16309f053d327d7554c7485713c3002dac4c3c579e3b756a182bbcdcb6dd7d`. Los
+  cambios frente a la lectura del 14-dic se explican por inicios de sesión web
+  en `django_session` (7 filas; ver INGESTA I03b.3), sin cambios en los conteos
+  de negocio.
 - **Bloque funcional visible completo:** I01, I02, I03a, I03a.1, I03b, M06 y
   V01 están verificados y mergeados. P01–P14 y P15.1 están verificadas; P15.2
   solo espera el registro documental del recorrido con Alberto; P15.3 está
@@ -54,23 +58,35 @@ comprobado.
   - La consulta del libro pierde el formato declarado por el XLSX y trata cada
     hoja como una sola tabla. Los detalles verificados están en
     `specs/brechas_diagnostico.md` §4.
-- **INGESTA v0.4 aprobada; I03b.3 pendiente de implementación.** El 14-dic-2026
-  Daniel decidió corregir la consulta antes de P16 con el alcance completo y el
-  formato declarado por el XLSX; redacté la v0.3 (R12, R13, C10, C11, D08 y D09)
-  y Daniel la aprobó ese mismo día. Después pidió simplificar la consulta: una
-  sola representación por celda, en texto y sin desplegable de «Valor original»,
-  también en `LT22`, con búsqueda por el valor original o el formateado. Redacté
-  la v0.4 (R07, R08, R12, C09 y C10), registré I03b.3 y **Daniel aprobó la v0.4
-  el mismo 14-dic-2026**. I03b.1 se mergeó en `c7baba1` y I03b.2 en `20367dc`;
-  falta la revisión formal de ambas. I03b.3 es la siguiente y no tiene bloqueo.
+- **INGESTA v0.4 aprobada; I03b.1–I03b.3 revisadas y APROBADAS.** El
+  14-dic-2026 Daniel aprobó la v0.3 (formatos legibles y bloques) y la v0.4
+  (una sola representación por celda, sin desplegable de «Valor original»,
+  también en `LT22`, con búsqueda por el valor original o el formateado).
+  I03b.1, I03b.2 e I03b.3 están en `main` (`c7baba1`, `20367dc`, `d247ecb`) y
+  se revisaron formalmente el 17-dic-2026 con veredicto `APROBADO`: 57 pruebas
+  de ingesta OK, 107 de la suite completa OK, check y ensayo OK,
+  `makemigrations --check --dry-run` sin cambios, CLI de movimientos
+  392/1.866/1.773 filas y huella del piloto estable antes y después. La
+  evidencia está en `specs/ingesta/tasks.md`. I04 sigue pendiente y sin
+  bloqueo.
+- **PANEL v0.2 aprobada; V02 habilitada y sin bloqueo.** El 17-dic-2026 Daniel
+  pidió una pantalla dentro de la app con el estado de las fuentes y que el
+  dueño la verá en vivo en su laptop; consideró genérica la pantalla actual de
+  «Mi acceso» con 7 tarjetas. Se redactó `specs/panel/spec.md` v0.2 con el
+  inicio «Estado de fuentes» (resumen, tabla de las 10 hojas por módulo,
+  estados legibles y enlaces) y la tarea V02. **Daniel aprobó la v0.2 el
+  17-dic-2026 y confirmó las propuestas D05–D07:** reemplazar en `/` las siete
+  tarjetas conservando nombres y enlaces, mostrar juntos estado técnico y
+  explicación legible, y listar las fechas de todos los cortes cargados. La
+  matriz de referencia quedó en `specs/matriz_alineacion.md`.
 - **Proceso y adaptadores:** OpenCode planifica, redacta specs y revisa; Codex
   implementa una tarea aprobada con pruebas y commit local. Adaptadores en
   `.opencode/agents` (`planner`, `reviewer`), `.opencode/commands`
   (`sdd-spec`, `sdd-review`, `sdd-status`), `.codex/agents/implementer.toml`,
   `.agents/skills/sdd-implement` y `.codex/rules`.
-- **Git:** `main` está en `20367dc`; las ramas `task/*` de I01–I03b.2, M06 y
-  V01 siguen locales. El `.rar`, los datos, las credenciales y las bases quedan
-  fuera de Git.
+- **Git:** `main` contiene I03b.3 (`d247ecb`); las ramas `task/*` de
+  I01–I03b.3, M06 y V01 siguen locales. El `.rar`, los datos, las credenciales
+  y las bases quedan fuera de Git.
 
 ## Decisiones confirmadas
 
@@ -86,6 +102,9 @@ comprobado.
 | 2026-12-14 | Daniel | Mostrar una sola representación por celda en la consulta del libro, sin desplegable de «Valor original», también en `LT22`, y buscar por el valor original o el formateado | `specs/ingesta/spec.md` v0.4 (aprobada); `specs/ingesta/tasks.md` I03b.3 |
 | 2026-12-14 | Daniel | Aprobar INGESTA v0.4 y habilitar I03b.3 | Encabezado de `specs/ingesta/spec.md`; historial de cambios |
 | 2026-12-14 | Daniel | Corregir en I03b.2 los bloques de `Local` a los tramos reales (1–12, 14–27, 48–61, 69) y buscar dentro del bloque seleccionado, con enlace al bloque que sí tenga coincidencias | `specs/ingesta/tasks.md` I03b.2 |
+| 2026-12-17 | Daniel | Llevar el estado de fuentes a una pantalla dentro de la app (la actual «Mi acceso» de 7 tarjetas resulta genérica); el dueño la verá en vivo en el laptop de Daniel | `specs/panel/spec.md` v0.2; `specs/panel/tasks.md` V02 |
+| 2026-12-17 | Daniel | Aprobar PANEL v0.2 y confirmar D05–D07: reemplazar en `/` las siete tarjetas conservando nombres y enlaces, mostrar estado técnico y explicación legible juntos, y listar las fechas de todos los cortes cargados | `specs/panel/spec.md` v0.2 aprobada; `specs/panel/tasks.md` V02 habilitada |
+| 2026-12-17 | Revisor (OpenCode) | Revisión formal de INGESTA I03b.1, I03b.2 e I03b.3 con veredicto `APROBADO` | `specs/ingesta/tasks.md` |
 
 No hay una decisión confirmada sobre la fuente, la frecuencia o el modo de
 captura. Las propuestas de `specs/brechas_diagnostico.md` no son aprobaciones.
@@ -117,21 +136,27 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 
 ## Próximo paso
 
-**Lanzar Codex con I03b.3** sobre `main` (`20367dc`, con I03b.2 ya mergeada) y
-llevar su rama a merge. Después quedan I04 y las decisiones de Operaciones.
-D-A sigue pendiente para la ingesta de crudos y el avance por hora, y condiciona
-el contenido de P16/P17; no bloquea I03b.3.
+**Implementar V02 (PANEL «Estado de fuentes»).** Entregar a Codex el prompt para
+`task/panel-V02` creada desde `main` limpio, con el alcance exacto de
+`specs/panel/spec.md` v0.2 (aprobada), pruebas en `test_panel`, verificación
+completa y commit local. Al terminar: revisión formal de V02, merge a `main` y
+preparación de la demostración en vivo sobre una copia temporal del piloto
+(sin agregar sesiones al original). Después quedan I04, M05, las decisiones de
+Operaciones y las filas 2–5 de la matriz; D-A sigue pendiente para la ingesta de
+crudos y el avance por hora, y condiciona el contenido de P16/P17.
 
 ## Bloqueos conocidos
 
 - **D-A:** sin fuente ni frecuencia acordadas no se define la ingesta de crudos
   ni el avance por hora, y P16/P17 siguen condicionadas en su contenido. No
   bloquea I03b.1, I03b.2 ni I03b.3.
-- **I03b.2:** implementada y mergeada en `main` (`20367dc`); sin bloqueo. Falta
-  su revisión formal. Sus valores esperados de `Local` se corrigieron el
-  14-dic-2026 a los bloques reales del 03-12.
-- **I03b.3:** aprobada por la v0.4 (14-dic-2026); sin bloqueo, lista para
-  implementar sobre `main` (`20367dc`).
+- **I03b.2 e I03b.3:** implementadas, mergeadas en `main` (`20367dc`,
+  `d247ecb`) y revisadas formalmente el 17-dic-2026 (APROBADO); sin bloqueo.
+  Los valores esperados de `Local` se corrigieron el 14-dic-2026 a los bloques
+  reales del 03-12.
+- **V02 (PANEL v0.2):** habilitada y sin bloqueo; spec v0.2 aprobada y
+  D05–D07 confirmadas el 17-dic-2026. Pendiente de implementación en
+  `task/panel-V02` sobre `main` limpio.
 - **P15.2:** falta el registro detallado del recorrido y las observaciones de
   Alberto; la validación ocurrió, pero la base no registra qué hizo.
 - **M03b:** faltan fecha, hora, zona y parámetros de extracción SAP.
