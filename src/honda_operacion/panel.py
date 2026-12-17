@@ -9,15 +9,23 @@ from django.urls import reverse
 from .acceso import (
     PERMISO_ARCHIVAR, PERMISO_VER_INGESTA, PERMISO_VER_MOVIMIENTOS, permisos_productividad,
 )
-from .models import ArchivoMovimientos, CargaOrigen, CierreProductividad, HojaVigente, ReporteProductividad
+from .models import (
+    ArchivoMovimientos, CargaOrigen, CierreProductividad, EstadoHoja, HojaVigente, ReporteProductividad,
+)
 
 
 logger = logging.getLogger(__name__)
-MODULOS_LIBRO = (
-    ("Pendientes", ("LRF1",)),
-    ("Packing", ("ZLP_99",)),
-    ("Exportación", ("ZLP_75", "ZLP_55")),
-    ("Áreas", ("Local", "Hub", "Recepcion")),
+EN_USO = ("En uso", "activa", "la usa Productividad")
+CONTROL = ("Control", "categoria", "control de conteos de Movimientos, sin clasificar")
+POR_CONFIRMAR = (EstadoHoja.POR_CONFIRMAR, "inactiva", "cargada, sin regla aprobada todavía")
+SIN_CARGAR = ("Sin cargar", "excluida", "ausente en el último corte")
+FUENTES_LIBRO = (
+    ("Productividad", ("Base", "ZLP_70"), EN_USO),
+    ("Movimientos", ("LT22",), CONTROL),
+    ("Pendientes", ("LRF1",), POR_CONFIRMAR),
+    ("Packing", ("ZLP_99",), POR_CONFIRMAR),
+    ("Exportación", ("ZLP_75", "ZLP_55"), POR_CONFIRMAR),
+    ("Áreas", ("Local", "Hub", "Recepcion"), POR_CONFIRMAR),
 )
 
 
@@ -33,9 +41,10 @@ def resumen_productividad():
 
 
 def resumen_libro():
-    corte = CargaOrigen.objects.aggregate(corte=Max("corte"))["corte"]
+    cortes = list(CargaOrigen.objects.order_by("-corte").values_list("corte", flat=True).distinct())
+    corte = cortes[0] if cortes else None
     hojas = set(HojaVigente.objects.filter(corte=corte).values_list("nombre", flat=True)) if corte else set()
-    return {"corte": corte, "hojas": hojas}
+    return {"cortes": cortes, "corte": corte, "hojas": hojas}
 
 
 def resumen_movimientos():
@@ -50,16 +59,20 @@ def consultar_resumen(consulta):
         return None
 
 
-def enlaces_hojas(libro):
-    corte = {"corte": libro["corte"]} if libro and libro["corte"] else {}
-    hojas = libro["hojas"] if libro else set()
-    return [
-        (modulo, [
-            (nombre, reverse("consultar_ingesta", query={**corte, "hoja": nombre}), nombre in hojas)
-            for nombre in nombres
-        ])
-        for modulo, nombres in MODULOS_LIBRO
-    ]
+def fuentes_libro(libro):
+    grupos = []
+    for modulo, nombres, estado_cargado in FUENTES_LIBRO:
+        filas = []
+        for nombre in nombres:
+            if nombre in libro["hojas"]:
+                url = reverse("consultar_ingesta", query={"corte": libro["corte"], "hoja": nombre})
+                estado = estado_cargado
+            else:
+                url = None
+                estado = SIN_CARGAR
+            filas.append((nombre, url, *estado))
+        grupos.append((modulo, filas))
+    return grupos
 
 
 def contexto_panel(usuario):
@@ -77,7 +90,9 @@ def contexto_panel(usuario):
         contexto["productividad"] = consultar_resumen(resumen_productividad)
     if puede_ver_ingesta:
         libro = consultar_resumen(resumen_libro)
-        contexto.update(libro=libro, modulos_libro=enlaces_hojas(libro))
+        contexto["libro"] = libro
+        if libro is not None:
+            contexto["fuentes"] = fuentes_libro(libro)
     if puede_ver_movimientos:
         contexto["movimientos"] = consultar_resumen(resumen_movimientos)
     return contexto

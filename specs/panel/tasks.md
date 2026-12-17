@@ -7,8 +7,8 @@ aprobada el 10-dic-2026.
 **Estado:** V01 implementada en `6ac27a5` (10-dic), mergeada a `main` el
 11-dic-2026 y revisada ese mismo día. El piloto tiene `0008` aplicada el
 10-dic-2026 y `ver_movimientos` verificado el 11-dic-2026. La revisión formal
-consta abajo. **V02 está habilitada** por la spec v0.2 y D05–D07 confirmadas el
-17-dic-2026; pendiente de implementación sobre `main` limpio.
+consta abajo. **V02 está implementada** en `task/panel-V02` desde el
+17-dic-2026 y queda pendiente de revisión formal.
 
 **Impacto de la v0.2 (aprobada):** cambia la organización visual de `/`
 (`acceso.html`), la consulta de `panel.py`, los estilos de `productividad.css`
@@ -23,7 +23,7 @@ en vivo en el laptop de Daniel; no requiere exportar una maqueta.
 | ID | Resultado | Depende de | Hecho cuando | Estado / evidencia |
 | --- | --- | --- | --- | --- |
 | V01 | Inicio con tarjetas de todos los módulos | I03b, M06 | Tras el ingreso se ven las tarjetas de Productividad, Libro, Movimientos, Pendientes, Packing, Exportación y Áreas; con estado real, enlaces y `por_confirmar`. | [x] Commit del 10-dic-2026; mergeada a `main` y revisada el 11-dic-2026. Revisión APROBADO. Ver «Revisión formal». |
-| V02 | Inicio «Estado de fuentes» claro para el dueño | V01, INGESTA I03b, MOVIMIENTOS M06 y spec v0.2 aprobada | En `/` se ve el resumen de datos cargados (cortes 02/12 y 03/12, hojas vigentes 10, último cierre y movimientos), la tabla de las 10 fuentes con su estado legible y enlaces, y los bloques de Libro, Productividad y Movimientos; sin indicadores ni totales. | [ ] Aprobada la spec v0.2 el 17-dic-2026 (D05–D07 confirmadas); pendiente de implementación. Sin bloqueo. |
+| V02 | Inicio «Estado de fuentes» claro para el dueño | V01, INGESTA I03b, MOVIMIENTOS M06 y spec v0.2 aprobada | En `/` se ve el resumen de datos cargados (cortes 02/12 y 03/12, hojas vigentes 10, último cierre y movimientos), la tabla de las 10 fuentes con su estado legible y enlaces, y los bloques de Libro, Productividad y Movimientos; sin indicadores ni totales. | [x] Implementada y verificada el 17-dic-2026. Revisión formal pendiente. Ver evidencia de V02. |
 
 ## Tarea cerrada
 
@@ -74,7 +74,7 @@ en vivo en el laptop de Daniel; no requiere exportar una maqueta.
 
 ### V02 — Inicio «Estado de fuentes» claro para el dueño
 
-- [ ] Pendiente de implementación; spec v0.2 aprobada el 17-dic-2026.
+- [x] Implementada y verificada el 17-dic-2026. Revisión formal pendiente.
 - **Fuente:** `spec.md` v0.2 (aprobada el 17-dic-2026) R01–R12, C01–C09;
   pedido de Daniel del 17-dic-2026; [`../matriz_alineacion.md`](../matriz_alineacion.md),
   filas 1 y 6.
@@ -110,7 +110,41 @@ en vivo en el laptop de Daniel; no requiere exportar una maqueta.
   «Sin cargar»; un error de consulta muestra aviso sin ocultar el resto; sin
   permisos se ve «Acceso restringido»; el panel solo ejecuta `SELECT`, no
   crea modelos ni migraciones y la suite completa pasa.
-- **Evidencia:** pendiente.
+- **Evidencia del 17-dic-2026**
+  - Rama `task/panel-V02` creada desde `main` limpio en `f026cb9`. Esta
+    evidencia se incluye en el commit local `feat(panel): V02 muestra el estado de las fuentes en el inicio`.
+    Su hash se obtiene con `git log -1 --format=%H --grep='^feat(panel): V02 ' task/panel-V02 -- specs/panel/tasks.md`.
+  - `.venv/bin/python src/manage.py test honda_operacion.test_panel` pasó
+    9 pruebas y `.venv/bin/python src/manage.py test honda_operacion` pasó
+    109 pruebas, ambas sobre SQLite temporal. Se comprobaron las fechas
+    distintas del nombre de archivo, la deduplicación de cortes, los permisos
+    y destinos, las hojas ausentes, los fallos aislados, las consultas
+    `SELECT` y la ausencia de indicadores o totales publicados.
+  - `.venv/bin/python src/manage.py check` y
+    `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`
+    pasaron sin incidencias. `.venv/bin/python src/manage.py makemigrations --check --dry-run`
+    confirmó que no hay cambios de esquema. `git diff --check` pasó.
+  - `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`
+    leyó 392, 1.866 y 1.773 filas, respectivamente.
+  - `PYTHONPATH=src DJANGO_SETTINGS_MODULE=honda_operacion.settings .venv/bin/python -`
+    verificó `/` con el cliente de pruebas de Django sobre una copia SQLite
+    temporal creada con `Connection.backup()` desde el piloto abierto en
+    `mode=ro`. Con la migración `0008` aplicada, el administrador recibió
+    HTTP 200 y el panel ejecutó 12 consultas `SELECT`. Se vieron los cortes
+    02/12/2026 y 03/12/2026, 10 hojas vigentes del corte 03/12/2026, último
+    cierre del 03/12/2026 con 2 reportes activos, y 3 archivos de movimientos
+    con última importación el 07/12/2026 a las 14:54 (Lima).
+    Las 10 fuentes mostraron 2 «En uso», 1 «Control» y 7 `por_confirmar`,
+    con sus explicaciones. Los 10 enlaces devolvieron HTTP 200 con permiso y
+    403 sin él. Se verificaron los 5 enlaces a consultas y cargas existentes
+    con el administrador. El inicio devolvió 403 sin permiso y 302 sin sesión.
+  - SHA-256 de `productividad_piloto.sqlite3` antes y después de la
+    verificación, comprobado también con `shasum -a 256 productividad_piloto.sqlite3`:
+    `eb16309f053d327d7554c7485713c3002dac4c3c579e3b756a182bbcdcb6dd7d`.
+    Las sesiones de prueba se crearon en la copia temporal.
+  - **Límite de evidencia.** La verificación cubrió el HTML y las respuestas
+    HTTP sobre una copia del piloto. Quedan fuera la sesión contra el piloto
+    en vivo y la comprobación visual y de foco en navegador.
 - **Bloqueo:** ninguno; la spec v0.2 está aprobada y D05–D07 fueron confirmadas
   por Daniel el 17-dic-2026 (reemplazar en `/` las siete tarjetas actuales,
   mostrar el estado técnico junto a la explicación legible y listar las fechas
