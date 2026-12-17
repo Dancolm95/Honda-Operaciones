@@ -579,6 +579,23 @@ class CargaWebLibroTests(TestCase):
         self.assertContains(respuesta, '<th scope="row">', count=10)
         self.verificar_registros(archivos=2, cargas=2, hojas=11, vigencias=10)
 
+    def test_repeticion_de_archivo_sin_catalogar_conserva_la_correccion_vigente(self):
+        original = archivar_libro(LIBRO_03, date(2026, 12, 3))
+        self.subir(editar_hojas({"Base": lambda xml: poner_celda(xml, "A2", "Corrección")}))
+        vigentes = dict(HojaVigente.objects.values_list("nombre", "hoja_id"))
+
+        respuesta = self.subir(LIBRO_03.read_bytes(), nombre=LIBRO_03.name)
+        self.assertContains(respuesta, "Repetición registrada.")
+        self.assertContains(respuesta, '<th scope="row">', count=10)
+        self.assertNotContains(respuesta, "Hojas corregidas")
+        self.verificar_registros(archivos=2, cargas=3, hojas=11, vigencias=10)
+        repeticion = CargaOrigen.objects.first()
+        self.assertEqual(repeticion.archivo_id, original.archivo_id)
+        anterior = repeticion.hojas.get(nombre="Base")
+        self.assertEqual(anterior.archivo_id, original.archivo_id)
+        self.assertNotEqual(anterior.pk, vigentes["Base"])
+        self.assertEqual(dict(HojaVigente.objects.values_list("nombre", "hoja_id")), vigentes)
+
     def test_correccion_web_invalida_revierte_cambios_de_vigencia(self):
         self.subir(LIBRO_03.read_bytes())
         originales = dict(HojaVigente.objects.values_list("nombre", "hoja_id"))
@@ -1204,6 +1221,40 @@ class PermisosIngestaTests(TestCase):
 
 
 class MigracionIngestaTests(TransactionTestCase):
+    def test_repetir_libro_archivado_en_i01_completa_el_catalogo_del_corte(self):
+        corte = date(2026, 12, 3)
+        contenido = LIBRO_03.read_bytes()
+        i01 = [("honda_operacion", "0006_archivoorigen_cargaorigen")]
+        ejecutor = MigrationExecutor(connection)
+        restaurar = ejecutor.loader.graph.leaf_nodes()
+        try:
+            ejecutor.migrate(i01)
+            apps = ejecutor.loader.project_state(i01).apps
+            archivo = apps.get_model("honda_operacion", "ArchivoOrigen").objects.create(
+                nombre=LIBRO_03.name, sha256=sha256(contenido).hexdigest(), contenido=contenido,
+            )
+            apps.get_model("honda_operacion", "CargaOrigen").objects.create(
+                archivo=archivo, corte=corte, nombre_recibido=LIBRO_03.name, repetida=False,
+            )
+        finally:
+            MigrationExecutor(connection).migrate(restaurar)
+
+        for intentos in (2, 3):
+            with self.subTest(intentos=intentos):
+                salida = StringIO()
+                call_command("archivar_libro", str(LIBRO_03), "--fecha", corte.isoformat(), stdout=salida)
+                self.assertIn("Repetición", salida.getvalue())
+                self.assertEqual(ArchivoOrigen.objects.get().pk, archivo.pk)
+                self.assertEqual(CargaOrigen.objects.count(), intentos)
+                repeticion = CargaOrigen.objects.first()
+                self.assertTrue(repeticion.repetida)
+                self.assertEqual(repeticion.hojas.count(), 10)
+                self.assertEqual(HojaOrigen.objects.count(), 10)
+                self.assertCountEqual(
+                    HojaVigente.objects.filter(corte=corte).values_list("hoja_id", flat=True),
+                    repeticion.hojas.values_list("pk", flat=True),
+                )
+
     def test_migrar_otorga_permisos_al_grupo_existente(self):
         anterior = [
             ("honda_operacion", "0005_archivomovimientos_cargamovimientos"),

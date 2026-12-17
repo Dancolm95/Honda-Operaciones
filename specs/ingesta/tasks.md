@@ -635,7 +635,8 @@ decide D-A.
 ### I04 — Versionado y correcciones por hoja
 
 - [x] Implementada y verificada el 17-dic-2026 en `task/ingesta-I04`, desde
-  `main` limpio en `27762e1`. Pendiente de revisión formal.
+  `main` limpio en `27762e1`. Corrección del hallazgo de revisión verificada
+  el 17-dic-2026. Pendiente de nueva revisión formal.
 - **Fuente:** `spec.md` R05 y R10; decisión del 10-dic-2026.
 - **Alcance:** reconocer la repetición por hash; para un libro nuevo del mismo
   corte, comparar huellas de hoja y crear una versión nueva solo de las
@@ -684,6 +685,20 @@ decide D-A.
     se abrió desde la consulta. El piloto original conservó su SHA-256
     `de01de7fe0a7da1a0e3981d2d514de1ae5237461823fe42a1d07f9438c8eb80c` y
     los dos XLSX de seguimiento conservaron las huellas de la spec.
+- **Verificación de la corrección del 17-dic-2026:**
+  - La migración desde I01 y dos repeticiones por comando dejaron un origen,
+    tres eventos, diez hojas y diez vigencias para el corte. La carga web
+    también completó las hojas faltantes de un XLSX archivado sin catálogo
+    y conservó la corrección que ya estaba vigente. Ambas pruebas fallaban
+    con `cc5b073` y pasaron con la corrección.
+  - Pasaron 63 pruebas con `.venv/bin/python src/manage.py test honda_operacion.test_ingesta`
+    y 115 con `.venv/bin/python src/manage.py test honda_operacion`.
+    Ambos `check` terminaron sin incidencias, `makemigrations --check --dry-run`
+    no detectó cambios y `git diff --check` pasó. MOVIMIENTOS volvió a leer
+    392, 1866 y 1773 filas en los tres XLSX.
+  - La migración `0009`, la corrección web, la consulta histórica y las
+    dos repeticiones se verificaron de nuevo en una copia en memoria del
+    piloto. La base original y los XLSX conservaron sus huellas.
 - **Bloqueo:** ninguno.
 
 ## Revisión formal — 17-dic-2026 (I03b.1, I03b.2 e I03b.3)

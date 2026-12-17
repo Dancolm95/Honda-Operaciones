@@ -148,7 +148,7 @@ def metadatos_hoja(filas, contrato):
     }
 
 
-def registrar_version(carga, nombre, metadatos, cambios):
+def registrar_version(carga, nombre, metadatos, cambios, *, permitir_correccion):
     vigente = (
         HojaVigente.objects.select_for_update().select_related("hoja")
         .filter(corte=carga.corte, nombre=nombre).first()
@@ -161,7 +161,7 @@ def registrar_version(carga, nombre, metadatos, cambios):
     )
     if vigente is None:
         HojaVigente.objects.create(corte=carga.corte, hoja=hoja)
-    else:
+    elif permitir_correccion:
         cambios.append({"nombre": nombre, "anterior": vigente.hoja.sha256, "nueva": hoja.sha256})
         vigente.hoja = hoja
         vigente.save(update_fields=["hoja"])
@@ -175,7 +175,7 @@ def registrar_hojas(carga, *, rechazar_invalidas=False):
     nombres = nombres_hojas(contenido)
     contratos = {contrato.nombre: contrato for contrato in ContratoHoja.objects.all()}
     previa = archivo.cargas.filter(corte=carga.corte, pk__lt=carga.pk).first()
-    # Una repetición del corte conserva las versiones de su carga original, incluso tras una corrección.
+    # Una repetición conserva las versiones registradas y completa el catálogo de cargas antiguas.
     registradas = {hoja.nombre: hoja for hoja in (previa or carga).hojas.all()}
     resultado = {"hojas": [], "incidencias": [], "cambios": []}
     errores_hojas = []
@@ -196,12 +196,16 @@ def registrar_hojas(carga, *, rechazar_invalidas=False):
         if contrato is None:
             resultado["incidencias"].append(f"{nombre}: hoja desconocida; se registra por_confirmar.")
         hoja = registradas.get(nombre)
-        if hoja is None and previa is None:
+        if hoja is None:
             hoja = registrar_version(
                 carga, nombre, metadatos_hoja(filas, contrato), resultado["cambios"],
+                permitir_correccion=previa is None,
             )
-        if hoja is not None:
-            resultado["hojas"].append(hoja)
+        else:
+            HojaVigente.objects.get_or_create(
+                corte=carga.corte, nombre=nombre, defaults={"hoja": hoja},
+            )
+        resultado["hojas"].append(hoja)
     if rechazar_invalidas and errores_hojas:
         raise ValidationError(errores_hojas)
     carga.hojas.add(*resultado["hojas"])
