@@ -4,7 +4,7 @@
 Daniel el 21-dic-2026**; el enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
 **Estado:** T01 y T02 revisadas con veredicto `APROBADO` y mergeadas en `main`
-(`5ef2391` y `457dec3`, 21-dic-2026); T03 pendiente y desbloqueada; T04
+(`5ef2391` y `457dec3`, 21-dic-2026); T03 implementada y pendiente de revisión; T04
 pendiente de sus dependencias. Cada sesión implementa una sola tarea
 desbloqueada, con pruebas y commit local. Confirmado el tablero simplificado;
 la información se verifica conforme avancen las tareas.
@@ -15,7 +15,7 @@ la información se verifica conforme avancen las tareas.
 | --- | --- | --- | --- | --- |
 | T01 | Carga delgada de los cinco crudos y control de fórmulas | spec v0.4 aprobada; PRODUCTIVIDAD | Con la fecha 03-12-2026, los cinco crudos y `Base`, la carga queda completa y el cálculo devuelve los ocho números de control; repetir un archivo no duplica; falta un crudo se marca incompleto; el caso 02-12 da packing 581 según R10. | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`5ef2391`). |
 | T02 | Pantalla Local y plan mensual | T01 | `/local/` muestra 429/570, plan mensual y `% avance`, listas por usuario con nombres de `Base`, «Sin asignar» cuando corresponda y las 47 filas del detalle de `PACKING NUEVO`; cambiar el plan recalcula sin tocar crudos. | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`457dec3`). |
-| T03 | Pantalla Recepción y parámetros por factura | T01 | `/recepcion/` muestra plan 11531, avanzado 2464, pendiente 9067, creación 383 contra 02-12, reposición 627 y pendiente de reposición 402; la tabla por factura muestra `LC`, `LT`, `LP`, estatus, proveedor, tipo y observaciones; sin corte anterior muestra «sin corte anterior». | [ ] Pendiente |
+| T03 | Pantalla Recepción y parámetros por factura | T01 | `/recepcion/` muestra plan 11531, avanzado 2464, pendiente 9067, creación 383 contra 02-12, reposición 627 y pendiente de reposición 402; la tabla por factura muestra `LC`, `LT`, `LP`, estatus, proveedor, tipo y observaciones; sin corte anterior muestra «sin corte anterior». | [x] Implementada 21-dic-2026. Pendiente de revisión. |
 | T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [ ] Pendiente |
 
 ## Tareas pendientes
@@ -207,7 +207,7 @@ la información se verifica conforme avancen las tareas.
 
 ### T03 — Pantalla Recepción y parámetros por factura
 
-- [ ] Pendiente; T01 y T02 mergeadas en `main` (`457dec3`).
+- [x] Implementada el 21-dic-2026 en `task/tablero-T03`. Pendiente de revisión por OpenCode.
 - **Fuente:** `spec.md` R02, R03, R05, R09, C03 y §6.2; `RESUMEN EXPORTACION`,
   `PENDIENTES` y `Seguimiento` del 02-12 y 03-12.
 - **Alcance:**
@@ -266,8 +266,45 @@ la información se verifica conforme avancen las tareas.
   números de control de Recepción y la tabla de planificación por factura con
   `LC`, `LT`, `LP` y estatus correctos; la ausencia de corte anterior se muestra
   como estado; cambiar parámetros actualiza la tabla sin tocar los crudos.
-- **Evidencia:** pendiente. Pruebas en `honda_operacion.test_tablero` con los
-  archivos reales del 02-12 y 03-12 y pruebas de parámetros por factura.
+- **Evidencia (21-dic-2026):**
+  - Migración `0012_parametro_factura` desde `0011_parametro_local`. El admin
+    valida período, LC no negativo y unicidad por período y factura. Staff
+    activo puede consultar, dar de alta y cambiar parámetros. Se comprobó
+    el rechazo del borrado y del acceso sin staff, sin cambios de grupos.
+  - Con los XLSX del 02 y 03 de diciembre, `/recepcion/` mostró los seis
+    controles de `Seguimiento`, 76 filas en orden de origen y las 17 columnas.
+    Para `447-A-433`, `HDP260903-S` y `90301921908` se verificaron los valores
+    LC/LT/LP/estatus de 14/14/0/3, 211/210/1/2 y 5/0/5/1. Con LC cero y LT
+    cero se obtuvo LP cero y estatus 3. Con LC vacío se mantuvo LT y se
+    mostraron «sin LC» y guiones en LP y estatus. Una copia editada del XLSX
+    verificó espacios, ceros iniciales, coincidencia exacta y filas repetidas.
+  - Se reutilizó el cálculo de T01 según §7.3. Al reproducir el filtro SPT y
+    total recalculado distinto de cero de `produccion.py`,
+    `limpiar_transformar_datos`, la suma de Recepción coincidió con la de
+    las filas MP de R11 en ambos cortes (556 y 627). El ETL anterior carece
+    de un proceso directo para `RESUMEN EXPORTACION` y `PENDIENTES`.
+    La planificación sigue las decisiones de Daniel del 21-dic-2026.
+  - Pruebas HTTP de acceso, solo lectura y estados sin corte, último corte
+    incompleto, sin corte anterior, sin plan y Base pendiente. Cambiar LC,
+    transporte y observaciones en el admin solo modificó la fila prevista.
+    Se compararon el resultado de `obtener_corte()` y las filas completas de
+    `ArchivoTablero`, `CargaTablero`, `CierreProductividad`,
+    `ReporteProductividad` y `CargaProductividad`, incluidas huellas e historial.
+  - `.venv/bin/python src/manage.py test honda_operacion.test_tablero` — 31 pruebas, OK.
+  - `.venv/bin/python src/manage.py test honda_operacion` — 146 pruebas, OK.
+  - `.venv/bin/python src/manage.py check` — sin incidencias.
+  - `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`
+    — sin incidencias.
+  - `.venv/bin/python src/manage.py makemigrations --check --dry-run` — sin
+    cambios pendientes.
+  - `.venv/bin/python src/manage.py control_tablero --data-dir data` — control
+    correcto. Packing 581 el 02-12. El 03-12 se obtuvieron picking 429,
+    packing 570, plan 11531, avanzado 2464, pendiente 9067, creación 383,
+    reposición 627 y pendiente de reposición 402.
+  - `git diff --check` — sin incidencias.
+  - Migración y escritura probadas con SQLite temporal. La base piloto conservó
+    su SHA-256, sin migraciones ni cargas. Queda sin verificar la integración
+    en esa base. Se mantuvo la configuración de estáticos del admin de T02.
 
 ### T04 — Accesos, permisos y regresión
 

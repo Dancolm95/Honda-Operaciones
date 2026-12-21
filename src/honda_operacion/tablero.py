@@ -9,7 +9,7 @@ from django.db import transaction
 from django.db.models import Max, Min
 
 from .consulta_ingesta import mostrar_fecha
-from .models import CargaTablero, CierreProductividad, ParametroLocal
+from .models import CargaTablero, CierreProductividad, ParametroFactura, ParametroLocal
 from .productividad import (
     REGLAS_POR_CORTE, asignar_personas, clasificar_filas, conciliar_totales_reporte,
     leer_base, leer_hoja, numero, resolver_asignacion_base,
@@ -267,15 +267,22 @@ def ultimo_corte():
     return max((fecha for fecha in fechas if fecha is not None), default=None)
 
 
-@transaction.atomic
-def contexto_local():
+def contexto_ultimo_corte():
     corte = ultimo_corte()
     if corte is None:
         return {"resultado": {"estado": "sin corte cargado"}}
-    resultado = obtener_corte(corte)
-    contexto = {"corte": corte, "resultado": resultado}
+    contexto = {"corte": corte, "resultado": obtener_corte(corte)}
+    if contexto["resultado"]["estado"] == "carga completa":
+        contexto["periodo"] = corte.strftime("%Y-%m")
+    return contexto
+
+
+@transaction.atomic
+def contexto_local():
+    contexto = contexto_ultimo_corte()
+    resultado = contexto["resultado"]
     if resultado["estado"] == "carga completa":
-        periodo = corte.strftime("%Y-%m")
+        periodo = contexto["periodo"]
         parametro = ParametroLocal.objects.filter(periodo=periodo).first()
         indicadores = []
         for clave, nombre in (("picking", "Picking real 3001"), ("packing", "Packing real")):
@@ -288,7 +295,37 @@ def contexto_local():
                 "avance": Decimal(real) * 100 / plan if plan and plan > 0 else None,
                 "personas": resultado[f"{clave}_por_persona"],
             })
-        contexto.update(periodo=periodo, indicadores=indicadores)
+        contexto["indicadores"] = indicadores
+    return contexto
+
+
+def planificar_factura(fila, parametro):
+    lt = int(Decimal(fila["celdas"]["I"]))
+    lc = parametro.lc if parametro else None
+    lp = estatus = None
+    if lc is not None:
+        lp = lc - lt
+        estatus = 3 if lp == 0 else 2 if lt > 0 else 1
+    return {
+        **fila, "lc": lc, "lt": lt, "lp": lp, "estatus": estatus,
+        "tipo_transporte": parametro.tipo_transporte if parametro else "",
+        "observaciones": parametro.observaciones if parametro else "",
+    }
+
+
+@transaction.atomic
+def contexto_recepcion():
+    contexto = contexto_ultimo_corte()
+    resultado = contexto["resultado"]
+    if resultado["estado"] == "carga completa":
+        parametros = {
+            parametro.factura: parametro
+            for parametro in ParametroFactura.objects.filter(periodo=contexto["periodo"])
+        }
+        contexto["planificacion"] = [
+            planificar_factura(fila, parametros.get(fila["celdas"].get("C")))
+            for fila in resultado["facturas"]
+        ]
     return contexto
 
 

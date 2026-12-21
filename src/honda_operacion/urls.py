@@ -14,7 +14,7 @@ from .carga_tablero import cargar_tablero
 from .consulta import consultar, versiones
 from .consulta_ingesta import consultar_ingesta
 from .consulta_movimientos import consultar_movimientos, detalle_movimiento
-from .consulta_tablero import local
+from .consulta_tablero import local, recepcion
 from .panel import contexto_panel
 
 
@@ -31,6 +31,7 @@ urlpatterns = [
     path("", inicio, name="inicio"),
     path("admin/", admin.site.urls),
     path("local/", local, name="local"),
+    path("recepcion/", recepcion, name="recepcion"),
     path("cargar/", cargar, name="cargar"),
     path("tablero/cargar/", cargar_tablero, name="cargar_tablero"),
     path("ingesta/", consultar_ingesta, name="consultar_ingesta"),

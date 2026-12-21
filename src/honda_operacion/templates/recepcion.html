@@ -1,0 +1,71 @@
+{% extends "base_consulta.html" %}
+{% block titulo %}Recepción{% endblock %}
+{% block contenido %}
+  <nav><a href="{% url 'inicio' %}">Volver a mi acceso</a></nav>
+  <h1>Recepción</h1>
+  {% if corte %}<p>Corte {{ corte|date:"d/m/Y" }}</p>{% endif %}
+  <p{% if resultado.estado != 'carga completa' %} class="aviso"{% endif %}>{{ resultado.estado }}</p>
+  {% if resultado.faltantes %}<p>Faltantes: {{ resultado.faltantes|join:", " }}</p>{% endif %}
+  {% if resultado.base_pendiente %}<p class="aviso">Base pendiente</p>{% endif %}
+  {% if resultado.estado == 'carga completa' %}
+    <section class="cifras" aria-label="Resumen de recepción">
+      <span>Plan del mes<strong>{{ resultado.plan_mes|default:"sin plan" }}</strong></span>
+      <span>Avanzado<strong>{{ resultado.avanzado }}</strong></span>
+      <span>Pendiente<strong>{{ resultado.pendiente }}</strong></span>
+      <span>Creación<strong>{{ resultado.creacion|default_if_none:"sin corte anterior" }}</strong></span>
+      <span>Reposición<strong>{{ resultado.reposicion }}</strong></span>
+      <span>Pendiente de reposición<strong>{{ resultado.pendiente_reposicion }}</strong></span>
+    </section>
+    <section class="detalle">
+      <h2>Planificación por factura ({{ planificacion|length }} filas)</h2>
+      <div class="tabla">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col" class="texto">Factura</th>
+              <th scope="col" class="texto">OC</th>
+              <th scope="col">Fecha inicio</th>
+              <th scope="col">Fecha fin</th>
+              <th scope="col">LC</th>
+              <th scope="col">LT</th>
+              <th scope="col">LP</th>
+              <th scope="col">Estatus</th>
+              <th scope="col" class="texto">Proveedor</th>
+              <th scope="col" class="texto">Tipo de transporte</th>
+              <th scope="col" class="texto">Observaciones</th>
+              <th scope="col">Cant. Líneas</th>
+              <th scope="col">Líneas Ingresadas</th>
+              <th scope="col">Ctd.Ln. Pendientes</th>
+              <th scope="col">Cant. Pedido</th>
+              <th scope="col">Cant. Entregado</th>
+              <th scope="col">Cant. por entregar</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for fila in planificacion %}
+              <tr>
+                <th scope="row" class="texto original">{{ fila.celdas.C }}</th>
+                <td class="texto original">{{ fila.celdas.D }}</td>
+                <td>{{ fila.fecha_inicio|default_if_none:"" }}</td>
+                <td>{{ fila.fecha_fin|default_if_none:"" }}</td>
+                <td>{{ fila.lc|default_if_none:"sin LC" }}</td>
+                <td>{{ fila.lt }}</td>
+                <td>{{ fila.lp|default_if_none:"—" }}</td>
+                <td>{{ fila.estatus|default_if_none:"—" }}</td>
+                <td class="texto">{{ fila.celdas.G }}</td>
+                <td class="texto">{{ fila.tipo_transporte }}</td>
+                <td class="texto original">{{ fila.observaciones }}</td>
+                <td>{{ fila.celdas.H }}</td>
+                <td>{{ fila.celdas.I }}</td>
+                <td>{{ fila.celdas.J }}</td>
+                <td>{{ fila.celdas.O }}</td>
+                <td>{{ fila.celdas.P }}</td>
+                <td>{{ fila.celdas.Q }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

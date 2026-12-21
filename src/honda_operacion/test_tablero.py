@@ -21,8 +21,8 @@ from .acceso import ROL
 from .carga_tablero import CAMPOS
 from .management.commands.control_tablero import CONTROL_03, archivos_control
 from .models import (
-    ArchivoTablero, CargaProductividad, CargaTablero, CierreProductividad, ParametroLocal,
-    ReporteProductividad,
+    ArchivoTablero, CargaProductividad, CargaTablero, CierreProductividad, ParametroFactura,
+    ParametroLocal, ReporteProductividad,
 )
 from .tablero import BASE, PACKING, PENDIENTES, EXPORTACION, archivo_vigente, obtener_corte
 from .test_ingesta import editar_hojas, poner_celda
@@ -470,6 +470,212 @@ class TableroTests(TestCase):
         self.assertEqual((parametro.plan_picking, parametro.plan_packing), (0, None))
         self.assertEqual(ParametroLocal.objects.count(), 1)
         self.assertEqual(list(Group.objects.order_by("pk").values()), grupos)
+
+    def comprobar_resumen_recepcion(self, respuesta, *, plan=11531, creacion=383):
+        self.assertContains(respuesta, "Corte 03/12/2026")
+        for nombre, valor in (
+            ("Plan del mes", plan), ("Avanzado", 2464), ("Pendiente", 9067),
+            ("Creación", creacion), ("Reposición", 627), ("Pendiente de reposición", 402),
+        ):
+            self.assertContains(respuesta, f"<span>{nombre}<strong>{valor}</strong></span>", html=True)
+        self.assertContains(respuesta, '<th scope="row"', count=76)
+
+    def filas_recepcion(self, respuesta):
+        html = respuesta.content.decode()
+        inicio = html.index("<table>")
+        fin = html.index("</table>", inicio) + len("</table>")
+        tabla = ET.fromstring(html[inicio:fin])
+        self.assertEqual([celda.text for celda in tabla.findall("thead/tr/th")], [
+            "Factura", "OC", "Fecha inicio", "Fecha fin", "LC", "LT", "LP", "Estatus",
+            "Proveedor", "Tipo de transporte", "Observaciones", "Cant. Líneas", "Líneas Ingresadas",
+            "Ctd.Ln. Pendientes", "Cant. Pedido", "Cant. Entregado", "Cant. por entregar",
+        ])
+        return [[celda.text or "" for celda in fila] for fila in tabla.findall("tbody/tr")]
+
+    def test_recepcion_controles_y_planificacion_por_factura(self):
+        self.cargar(2)
+        self.cargar(3)
+        ParametroFactura.objects.create(periodo="2026-12", factura="447-A-433", lc=14,
+                                        tipo_transporte="Aéreo", observaciones="Verificado")
+        ParametroFactura.objects.create(periodo="2026-12", factura="HDP260903-S", lc=211)
+        ParametroFactura.objects.create(periodo="2026-12", factura="90301921908", lc=5)
+        ParametroFactura.objects.create(periodo="2026-11", factura="20262100393", lc=213)
+        respuesta = self.client.get(reverse("recepcion"))
+        self.comprobar_resumen_recepcion(respuesta)
+        self.assertNotContains(respuesta, "Base pendiente")
+        self.assertNotContains(respuesta, "sin corte anterior")
+        self.assertContains(respuesta, "Planificación por factura (76 filas)")
+        filas = self.filas_recepcion(respuesta)
+        origen = archivo_vigente(DIA03, EXPORTACION).filas
+        self.assertEqual([fila[0] for fila in filas], [fila["celdas"]["C"] for fila in origen])
+        self.assertEqual(filas[0], [
+            "447-A-433", "4500587162", "03/12/2026", "03/12/2026", "14", "14", "0", "3",
+            "HONDA MOTOR CO. LTD.", "Aéreo", "Verificado", "14", "14", "0", "16", "16", "0",
+        ])
+        self.assertEqual(filas[1][:8], [
+            "HDP260903-S", "4500581690", "03/12/2026", "03/12/2026", "211", "210", "1", "2",
+        ])
+        self.assertEqual(filas[18], [
+            "90301921908", "4500586532", "", "", "5", "0", "5", "1",
+            "AMERICAN HONDA MOTOR CO INC.", "", "", "138", "0", "138", "10154", "0", "10154",
+        ])
+        self.assertEqual(filas[2], [
+            "20262100393", "4500574480", "02/12/2026", "02/12/2026", "sin LC", "213", "—", "—",
+            "Honda Cars India Limited", "", "", "213", "213", "0", "32707", "32707", "0",
+        ])
+
+    def test_recepcion_admin_actualiza_solo_tabla_y_lc_cero(self):
+        self.cargar(2)
+        self.cargar(3)
+        crudos = self.estado_crudos()
+        resultado = obtener_corte(DIA03)
+        url = reverse("recepcion")
+        lista = reverse("admin:honda_operacion_parametrofactura_changelist")
+        alta = reverse("admin:honda_operacion_parametrofactura_add")
+        datos = {"periodo": "2026-12", "factura": "90301921908", "lc": "",
+                 "tipo_transporte": "Marítimo", "observaciones": "Por confirmar"}
+        self.assertRedirects(self.client.post(alta, datos), lista)
+        parametro = ParametroFactura.objects.get()
+        self.assertIsNone(parametro.lc)
+        antes = self.client.get(url)
+        filas = self.filas_recepcion(antes)
+        self.assertEqual(filas[18][4:8], ["sin LC", "0", "—", "—"])
+        self.assertEqual(filas[18][9:11], ["Marítimo", "Por confirmar"])
+        self.assertEqual(antes.context["resultado"], resultado)
+        self.assertEqual(self.estado_crudos(), crudos)
+
+        cambio = reverse("admin:honda_operacion_parametrofactura_change", args=[parametro.pk])
+        self.assertRedirects(self.client.post(cambio, {
+            **datos, "lc": 0, "tipo_transporte": "Aéreo", "observaciones": "Confirmado",
+        }), lista)
+        despues = self.client.get(url)
+        self.comprobar_resumen_recepcion(despues)
+        filas[18][4:8] = ["0", "0", "0", "3"]
+        filas[18][9:11] = ["Aéreo", "Confirmado"]
+        self.assertEqual(self.filas_recepcion(despues), filas)
+        self.assertEqual(despues.context["resultado"], resultado)
+        self.assertEqual(obtener_corte(DIA03), resultado)
+        self.assertEqual(self.estado_crudos(), crudos)
+
+    def test_recepcion_factura_exacta_y_filas_repetidas(self):
+        factura = " 000447-A-433 "
+        exportacion = archivo_editado(archivos_control(DATA, 3)[EXPORTACION], {
+            "C2": factura, "D2": " 0004500587162 ", "C3": factura.strip(), "C4": factura,
+        })
+        self.cargar(3, cambios={"exportacion": exportacion})
+        alta = reverse("admin:honda_operacion_parametrofactura_add")
+        self.assertRedirects(self.client.post(alta, {
+            "periodo": "2026-12", "factura": factura, "lc": 14,
+        }), reverse("admin:honda_operacion_parametrofactura_changelist"))
+        self.assertEqual(ParametroFactura.objects.get().factura, factura)
+        filas = self.filas_recepcion(self.client.get(reverse("recepcion")))
+        self.assertEqual(len(filas), 76)
+        self.assertEqual(filas[0][:2], [factura, " 0004500587162 "])
+        self.assertEqual(filas[0][4:8], ["14", "14", "0", "3"])
+        self.assertEqual(filas[1][0], factura.strip())
+        self.assertEqual(filas[1][4:8], ["sin LC", "210", "—", "—"])
+        self.assertEqual(filas[2][0], factura)
+        self.assertEqual(filas[2][4:8], ["14", "213", "-199", "2"])
+
+    def test_recepcion_sin_corte_anterior_y_base_pendiente(self):
+        self.cargar(3, omitir=(BASE,))
+        respuesta = self.client.get(reverse("recepcion"))
+        self.assertContains(respuesta, "Base pendiente")
+        self.comprobar_resumen_recepcion(respuesta, creacion="sin corte anterior")
+        self.cargar(2, omitir=(BASE,))
+        respuesta = self.client.get(reverse("recepcion"))
+        self.assertContains(respuesta, "Base pendiente")
+        self.comprobar_resumen_recepcion(respuesta)
+
+    def test_recepcion_sin_plan(self):
+        self.cargar(2)
+        exportacion = archivo_editado(archivos_control(DATA, 3)[EXPORTACION],
+                                      {f"H{fila}": "0" for fila in range(2, 78)})
+        self.cargar(3, cambios={"exportacion": exportacion})
+        respuesta = self.client.get(reverse("recepcion"))
+        self.comprobar_resumen_recepcion(respuesta, plan="sin plan")
+        self.assertEqual(respuesta.context["resultado"]["plan_mes"], 0)
+
+    def test_recepcion_sin_corte_y_ultimo_incompleto(self):
+        url = reverse("recepcion")
+        sin_corte = self.client.get(url)
+        self.assertContains(sin_corte, "sin corte cargado")
+        self.cargar(2)
+        self.cargar(3, omitir=("3001", "3005", PENDIENTES))
+        incompleto = self.client.get(url, {"corte": DIA02.isoformat()})
+        self.assertContains(incompleto, "Corte 03/12/2026")
+        self.assertContains(incompleto, "carga incompleta")
+        self.assertContains(incompleto, "Faltantes: 3001, 3005, PENDIENTES")
+        for respuesta in (sin_corte, incompleto):
+            self.assertNotContains(respuesta, "<table")
+            self.assertNotContains(respuesta, 'class="cifras"')
+            self.assertNotContains(respuesta, "sin plan")
+            self.assertNotContains(respuesta, "sin corte anterior")
+            self.assertNotIn("plan_mes", respuesta.context["resultado"])
+
+    def test_recepcion_acceso_y_solo_lectura(self):
+        self.cargar(3)
+        url = reverse("recepcion")
+        self.client.logout()
+        self.assertRedirects(self.client.get(url), reverse("ingresar") + "?next=" + url)
+        self.client.force_login(get_user_model().objects.create_user("sin-permiso"))
+        self.assertEqual(self.client.get(url).status_code, 403)
+        for usuario in (self.lector, self.staff):
+            self.client.force_login(usuario)
+            respuesta = self.client.get(url)
+            self.assertContains(respuesta, "Planificación por factura")
+            self.assertIn("no-store", respuesta.headers["Cache-Control"])
+            for contenido in ("<form", "<select", "/admin/", self.url):
+                self.assertNotContains(respuesta, contenido)
+            self.assertEqual(self.client.head(url).status_code, 200)
+            self.assertEqual(self.client.post(url, {"lc": 14}).status_code, 405)
+        self.assertFalse(ParametroFactura.objects.exists())
+        self.staff.user_permissions.add(Permission.objects.get(codename="ver_ingesta"))
+        inicio = self.client.get(reverse("inicio"))
+        self.assertNotContains(inicio, url)
+        self.assertNotContains(inicio, reverse("local"))
+
+    def test_admin_parametro_factura_validacion_y_unicidad(self):
+        alta = reverse("admin:honda_operacion_parametrofactura_add")
+        lista = reverse("admin:honda_operacion_parametrofactura_changelist")
+        datos = {"periodo": "2026-12", "factura": "447-A-433", "lc": 14}
+        for campo, valor in (("periodo", "2026-13"), ("periodo", "2026-1"),
+                             ("periodo", "0000-01"), ("lc", -1)):
+            with self.subTest(campo=campo, valor=valor):
+                respuesta = self.client.post(alta, {**datos, campo: valor})
+                self.assertTrue(respuesta.context["adminform"].form.errors[campo])
+        self.assertFalse(ParametroFactura.objects.exists())
+        self.assertRedirects(self.client.post(alta, datos), lista)
+        duplicada = self.client.post(alta, {**datos, "lc": 15})
+        self.assertTrue(duplicada.context["adminform"].form.non_field_errors())
+        self.assertEqual(ParametroFactura.objects.get().lc, 14)
+        self.assertRedirects(self.client.post(alta, {**datos, "periodo": "2026-11"}), lista)
+        self.assertEqual(ParametroFactura.objects.filter(factura="447-A-433").count(), 2)
+
+    def test_admin_parametro_factura_acceso_sin_borrado_ni_cambios_de_grupos(self):
+        grupos = list(Group.objects.order_by("pk").values())
+        permisos = list(Group.permissions.through.objects.order_by("pk").values())
+        alta = reverse("admin:honda_operacion_parametrofactura_add")
+        lista = reverse("admin:honda_operacion_parametrofactura_changelist")
+        self.assertFalse(self.staff.has_perm("honda_operacion.add_parametrofactura"))
+        self.assertContains(self.client.get(reverse("admin:index")), lista)
+        self.assertContains(self.client.get(alta), 'name="factura"')
+        datos = {"periodo": "2026-12", "factura": "447-A-433", "lc": 14}
+        self.assertRedirects(self.client.post(alta, datos), lista)
+        self.assertContains(self.client.get(lista), "447-A-433")
+        parametro = ParametroFactura.objects.get()
+        cambio = reverse("admin:honda_operacion_parametrofactura_change", args=[parametro.pk])
+        borrar = reverse("admin:honda_operacion_parametrofactura_delete", args=[parametro.pk])
+        self.assertNotContains(self.client.get(cambio), borrar)
+        self.assertEqual(self.client.post(borrar, {"post": "yes"}).status_code, 403)
+        self.client.force_login(self.lector)
+        for url in (lista, alta, cambio, borrar):
+            destino = reverse("admin:login") + "?next=" + url
+            self.assertRedirects(self.client.get(url), destino)
+            self.assertRedirects(self.client.post(url, {**datos, "factura": "HDP260903-S"}), destino)
+        self.assertEqual(list(ParametroFactura.objects.values("periodo", "factura", "lc")), [datos])
+        self.assertEqual(list(Group.objects.order_by("pk").values()), grupos)
+        self.assertEqual(list(Group.permissions.through.objects.order_by("pk").values()), permisos)
 
 
 class MigracionTableroTests(TransactionTestCase):

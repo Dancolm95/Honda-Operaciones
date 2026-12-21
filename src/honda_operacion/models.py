@@ -190,3 +190,27 @@ class ParametroLocal(models.Model):
 
     def __str__(self):
         return self.periodo
+
+
+class ParametroFactura(models.Model):
+    periodo = models.CharField(
+        max_length=7,
+        validators=[RegexValidator(
+            r"\A(?!0000)[0-9]{4}-(0[1-9]|1[0-2])\Z",
+            message="Ingrese un período con formato YYYY-MM.",
+        )],
+    )
+    factura = models.CharField(max_length=100)
+    lc = models.PositiveIntegerField(null=True, blank=True)
+    tipo_transporte = models.CharField(max_length=50, blank=True)
+    observaciones = models.TextField(blank=True)
+
+    class Meta:
+        verbose_name = "parámetro de factura"
+        verbose_name_plural = "parámetros de facturas"
+        constraints = [
+            models.UniqueConstraint(fields=["periodo", "factura"], name="un_parametro_por_periodo_factura"),
+        ]
+
+    def __str__(self):
+        return f"{self.periodo} · {self.factura}"
