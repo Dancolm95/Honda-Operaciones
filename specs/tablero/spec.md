@@ -2,11 +2,13 @@
 
 **ID:** TABLERO
 **Versión:** 0.3 (MVP Local y Recepción; presentación según el ETL anterior)
-**Estado:** borrador — pendiente de aprobación explícita de Daniel
-**Aprobación:** la v0.2 fue aprobada por Daniel el 21-dic-2026 (recorte MVP:
-dos tableros, cinco crudos, parámetros mensuales y fórmulas fijas). La v0.3
+**Estado:** aprobada
+**Aprobación:** v0.3 aprobada explícitamente por Daniel el 21-dic-2026 con
+tablero simplificado confirmado y verificación de información durante el avance
+de las tareas. La v0.2 había sido aprobada el 21-dic-2026 (recorte MVP: dos
+tableros, cinco crudos, parámetros mensuales y fórmulas fijas). La v0.3
 incorpora la instrucción textual de Daniel del 21-dic-2026 sobre presentación
-de números y requiere confirmación explícita antes de implementar.
+de números.
 **Última actualización:** 2026-12-21
 
 > **Nota de alcance.** El MVP prioriza el resultado visible. No es un catálogo
@@ -223,3 +225,4 @@ credenciales ni arquitectura.
 | 2026-12-18 | 0.1 | Borrador inicial sobredimensionado: catálogo de KPI, snapshots versionados, N+1/SLA, tableros diario y mensual. | OpenCode |
 | 2026-12-21 | 0.2 | Recorte aprobado al MVP: dos tableros, cinco crudos, parámetros mensuales, fórmulas fijas y backlog explícito. | OpenCode |
 | 2026-12-21 | 0.3 | Incorpora R10 (presentación de números según el ETL anterior), resuelve D01 con evidencia de `despacho_3001.py` y deja la spec en borrador hasta aprobación. | OpenCode |
+| 2026-12-21 | 0.3 | Aprobación explícita de Daniel; se confirma el tablero simplificado y se habilita T01. | Daniel / OpenCode |

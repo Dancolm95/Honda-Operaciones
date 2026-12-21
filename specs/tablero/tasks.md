@@ -1,11 +1,12 @@
 # Tareas — TABLERO (MVP)
 
-**Spec:** [`spec.md`](spec.md), versión 0.3 **borrador — pendiente de
-aprobación de Daniel**; el enfoque técnico está en
+**Spec:** [`spec.md`](spec.md), versión 0.3 **aprobada explícitamente por
+Daniel el 21-dic-2026**; el enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
-**Estado:** plan definido. T01–T04 están pendientes y no se implementa ninguna
-hasta la aprobación explícita de la spec v0.3. Cada sesión implementa una sola
-tarea desbloqueada, con pruebas y commit local.
+**Estado:** T01 habilitada y pendiente de implementación; T02–T04 pendientes y
+bloqueadas por sus dependencias. Cada sesión implementa una sola tarea
+desbloqueada, con pruebas y commit local. Confirmado el tablero simplificado;
+la información se verifica conforme avancen las tareas.
 
 ## Resumen
 
@@ -20,7 +21,8 @@ tarea desbloqueada, con pruebas y commit local.
 
 ### T01 — Carga de cinco crudos y control de fórmulas
 
-- [ ] Pendiente de aprobación e implementación.
+- [ ] Habilitada el 21-dic-2026; pendiente de implementación. Es la única tarea
+  que debe implementarse en esta sesión.
 - **Fuente:** `spec.md` R01, R02, R04, R05, R07, R08, R10 y C01; §6 y §7.2–§7.3.
 - **Alcance:**
   - Crear `ArchivoTablero` (`tipo`, `nombre`, `sha256` único, `filas` JSON con
