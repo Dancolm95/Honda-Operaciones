@@ -3,11 +3,11 @@
 **Spec:** [`spec.md`](spec.md), versión 0.4 **aprobada explícitamente por
 Daniel el 21-dic-2026**; el enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
-**Estado:** T01 y T02 revisadas con veredicto `APROBADO` y mergeadas en `main`
-(`5ef2391` y `457dec3`, 21-dic-2026); T03 implementada y pendiente de revisión; T04
-pendiente de sus dependencias. Cada sesión implementa una sola tarea
-desbloqueada, con pruebas y commit local. Confirmado el tablero simplificado;
-la información se verifica conforme avancen las tareas.
+**Estado:** T01, T02 y T03 revisadas con veredicto `APROBADO` y mergeadas en
+`main` (`5ef2391`, `457dec3` y `2303bc6`, 21-dic-2026); T04 pendiente y
+desbloqueada. Cada sesión implementa una sola tarea desbloqueada, con pruebas y
+commit local. Confirmado el tablero simplificado; la información se verifica
+conforme avancen las tareas.
 
 ## Resumen
 
@@ -15,7 +15,7 @@ la información se verifica conforme avancen las tareas.
 | --- | --- | --- | --- | --- |
 | T01 | Carga delgada de los cinco crudos y control de fórmulas | spec v0.4 aprobada; PRODUCTIVIDAD | Con la fecha 03-12-2026, los cinco crudos y `Base`, la carga queda completa y el cálculo devuelve los ocho números de control; repetir un archivo no duplica; falta un crudo se marca incompleto; el caso 02-12 da packing 581 según R10. | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`5ef2391`). |
 | T02 | Pantalla Local y plan mensual | T01 | `/local/` muestra 429/570, plan mensual y `% avance`, listas por usuario con nombres de `Base`, «Sin asignar» cuando corresponda y las 47 filas del detalle de `PACKING NUEVO`; cambiar el plan recalcula sin tocar crudos. | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`457dec3`). |
-| T03 | Pantalla Recepción y parámetros por factura | T01 | `/recepcion/` muestra plan 11531, avanzado 2464, pendiente 9067, creación 383 contra 02-12, reposición 627 y pendiente de reposición 402; la tabla por factura muestra `LC`, `LT`, `LP`, estatus, proveedor, tipo y observaciones; sin corte anterior muestra «sin corte anterior». | [x] Implementada 21-dic-2026. Pendiente de revisión. |
+| T03 | Pantalla Recepción y parámetros por factura | T01 | `/recepcion/` muestra plan 11531, avanzado 2464, pendiente 9067, creación 383 contra 02-12, reposición 627 y pendiente de reposición 402; la tabla por factura muestra `LC`, `LT`, `LP`, estatus, proveedor, tipo y observaciones; sin corte anterior muestra «sin corte anterior». | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`2303bc6`). |
 | T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [ ] Pendiente |
 
 ## Tareas pendientes
@@ -207,7 +207,8 @@ la información se verifica conforme avancen las tareas.
 
 ### T03 — Pantalla Recepción y parámetros por factura
 
-- [x] Implementada el 21-dic-2026 en `task/tablero-T03`. Pendiente de revisión por OpenCode.
+- [x] Implementada el 21-dic-2026 en `task/tablero-T03`. Revisada `APROBADO`
+  y mergeada en `main` (`2303bc6`).
 - **Fuente:** `spec.md` R02, R03, R05, R09, C03 y §6.2; `RESUMEN EXPORTACION`,
   `PENDIENTES` y `Seguimiento` del 02-12 y 03-12.
 - **Alcance:**
@@ -308,7 +309,7 @@ la información se verifica conforme avancen las tareas.
 
 ### T04 — Accesos, permisos y regresión
 
-- [ ] Pendiente de T01, T02 y T03.
+- [ ] Pendiente; T01, T02 y T03 mergeadas en `main` (`2303bc6`).
 - **Fuente:** `spec.md` R06 y C04; §3.
 - **Alcance:**
   - Asegurar que `/local/` y `/recepcion/` exijan sesión (redirección al
