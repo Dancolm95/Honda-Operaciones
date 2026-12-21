@@ -3,7 +3,8 @@
 **Spec:** [`spec.md`](spec.md), versión 0.4 **aprobada explícitamente por
 Daniel el 21-dic-2026**; el enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
-**Estado:** T01 implementada, pendiente de revisión; T02–T04 pendientes de
+**Estado:** T01 revisada con veredicto `APROBADO` y mergeada en `main`
+(`5ef2391`, 21-dic-2026); T02 pendiente y desbloqueada; T03–T04 pendientes de
 sus dependencias. Cada sesión implementa una sola tarea
 desbloqueada, con pruebas y commit local. Confirmado el tablero simplificado;
 la información se verifica conforme avancen las tareas.
@@ -12,7 +13,7 @@ la información se verifica conforme avancen las tareas.
 
 | ID | Resultado | Depende de | Hecho cuando | Estado / evidencia |
 | --- | --- | --- | --- | --- |
-| T01 | Carga delgada de los cinco crudos y control de fórmulas | spec v0.4 aprobada; PRODUCTIVIDAD | Con la fecha 03-12-2026, los cinco crudos y `Base`, la carga queda completa y el cálculo devuelve los ocho números de control; repetir un archivo no duplica; falta un crudo se marca incompleto; el caso 02-12 da packing 581 según R10. | [x] Implementada 21-dic-2026. Pendiente de revisión. |
+| T01 | Carga delgada de los cinco crudos y control de fórmulas | spec v0.4 aprobada; PRODUCTIVIDAD | Con la fecha 03-12-2026, los cinco crudos y `Base`, la carga queda completa y el cálculo devuelve los ocho números de control; repetir un archivo no duplica; falta un crudo se marca incompleto; el caso 02-12 da packing 581 según R10. | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`5ef2391`). |
 | T02 | Pantalla Local y plan mensual | T01 | `/local/` muestra 429/570, plan mensual y `% avance`, listas por usuario con nombres de `Base`, «Sin asignar» cuando corresponda y las 47 filas del detalle de `PACKING NUEVO`; cambiar el plan recalcula sin tocar crudos. | [ ] Pendiente |
 | T03 | Pantalla Recepción y parámetros por factura | T01 | `/recepcion/` muestra plan 11531, avanzado 2464, pendiente 9067, creación 383 contra 02-12, reposición 627 y pendiente de reposición 402; la tabla por factura muestra `LC`, `LT`, `LP`, estatus, proveedor, tipo y observaciones; sin corte anterior muestra «sin corte anterior». | [ ] Pendiente |
 | T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [ ] Pendiente |
@@ -123,7 +124,7 @@ la información se verifica conforme avancen las tareas.
 
 ### T02 — Pantalla Local y plan mensual
 
-- [ ] Pendiente de T01.
+- [ ] Pendiente; T01 mergeada en `main` (`5ef2391`).
 - **Fuente:** `spec.md` R02, R03, R05, C02 y §6.1; `data/Seguimiento
   03-12-2026.xlsx`.
 - **Alcance:**
@@ -139,6 +140,26 @@ la información se verifica conforme avancen las tareas.
   - Mostrar «sin plan» si no hay plan mensual, «Base pendiente» si falta la
     maestra y «carga incompleta» con faltantes si el corte no está completo.
     Cambiar el plan en admin recalcula solo la vista.
+- **Decisiones confirmadas por Daniel (21-dic-2026):**
+  - **`ParametroLocal.periodo`:** `CharField(max_length=7)` con formato
+    `YYYY-MM` (ej. `2026-12`), único; la vista lo deriva del corte con
+    `corte.strftime("%Y-%m")`. `plan_picking` y `plan_packing` son enteros
+    positivos; `0` o vacío significa «sin plan». Se usa el mismo formato para
+    el `periodo` de `ParametroFactura` en T03.
+  - **«Último corte aceptado» (R09):** el máximo `corte`/`fecha_operativa` de
+    la unión de `CargaTablero.corte` y `CierreProductividad.fecha_operativa`.
+    Sin ningún corte cargado se muestra «sin corte cargado», sin totales. Si
+    el último corte está incompleto se muestra «carga incompleta» con sus
+    faltantes y sin totales parciales.
+  - **Admin de Django:** habilitar el admin mínimo (`django.contrib.admin` y
+    `django.contrib.messages`, `MessageMiddleware`, los tres context
+    processors de admin en `settings.py` y `settings_ensayo.py`, `admin/` en
+    `urls.py` y `admin.py`). Un `ModelAdmin` de `ParametroLocal` permite ver,
+    agregar y cambiar a cualquier usuario activo con `is_staff`; no se crean
+    roles ni grupos nuevos. El login del admin ya exige `is_staff`. Los
+    estáticos del admin pueden quedar sin CSS/JS si no se sirven; no bloquea
+    el «Hecho cuando». D02 (quién mantiene el plan) sigue pendiente como
+    decisión operativa.
 - **No incluye:** editar valores o fórmulas desde la pantalla, catálogo de KPI,
   gráficos, histórico, exportación, N+1/SLA, metas por trabajador ni rankings.
 - **Depende de:** T01.
