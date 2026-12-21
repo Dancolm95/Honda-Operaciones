@@ -22,7 +22,7 @@ EXPORTACION = "RESUMEN EXPORTACION"
 BASE = "Base"
 CRUDOS = (*CENTROS, PACKING, PENDIENTES, EXPORTACION)
 SIN_ASIGNAR = "Sin asignar"
-# Confirmación de Daniel del 21-dic-2026, vigente hasta nueva confirmación.
+# specs/tablero/spec.md R11, confirmada por Daniel el 21-dic-2026.
 KITS = {"SPT09567"}
 ENCABEZADOS = {
     PACKING: dict(zip("ABCDEFGHIJKLMNOPQ", (

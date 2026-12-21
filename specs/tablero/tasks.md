@@ -1,6 +1,6 @@
 # Tareas — TABLERO (MVP)
 
-**Spec:** [`spec.md`](spec.md), versión 0.3 **aprobada explícitamente por
+**Spec:** [`spec.md`](spec.md), versión 0.4 **aprobada explícitamente por
 Daniel el 21-dic-2026**; el enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
 **Estado:** T01 implementada, pendiente de revisión; T02–T04 pendientes de
@@ -12,7 +12,7 @@ la información se verifica conforme avancen las tareas.
 
 | ID | Resultado | Depende de | Hecho cuando | Estado / evidencia |
 | --- | --- | --- | --- | --- |
-| T01 | Carga delgada de los cinco crudos y control de fórmulas | spec v0.3 aprobada; PRODUCTIVIDAD | Con la fecha 03-12-2026, los cinco crudos y `Base`, la carga queda completa y el cálculo devuelve los ocho números de control; repetir un archivo no duplica; falta un crudo se marca incompleto; el caso 02-12 da packing 581 según R10. | [x] Implementada 21-dic-2026. Pendiente de revisión. |
+| T01 | Carga delgada de los cinco crudos y control de fórmulas | spec v0.4 aprobada; PRODUCTIVIDAD | Con la fecha 03-12-2026, los cinco crudos y `Base`, la carga queda completa y el cálculo devuelve los ocho números de control; repetir un archivo no duplica; falta un crudo se marca incompleto; el caso 02-12 da packing 581 según R10. | [x] Implementada 21-dic-2026. Pendiente de revisión. |
 | T02 | Pantalla Local y plan mensual | T01 | `/local/` muestra 429/570, plan mensual y `% avance`, listas por usuario con nombres de `Base`, «Sin asignar» cuando corresponda y las 47 filas del detalle de `PACKING NUEVO`; cambiar el plan recalcula sin tocar crudos. | [ ] Pendiente |
 | T03 | Pantalla Recepción y parámetros por factura | T01 | `/recepcion/` muestra plan 11531, avanzado 2464, pendiente 9067, creación 383 contra 02-12, reposición 627 y pendiente de reposición 402; la tabla por factura muestra `LC`, `LT`, `LP`, estatus, proveedor, tipo y observaciones; sin corte anterior muestra «sin corte anterior». | [ ] Pendiente |
 | T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [ ] Pendiente |
@@ -23,7 +23,7 @@ la información se verifica conforme avancen las tareas.
 
 - [x] Habilitada e implementada el 21-dic-2026 en `task/tablero-T01`.
   Pendiente de revisión por OpenCode.
-- **Fuente:** `spec.md` R01, R02, R04, R05, R07, R08, R10 y C01; §6 y §7.2–§7.3.
+- **Fuente:** `spec.md` R01, R02, R04, R05, R07, R08, R10, R11 y C01; §6 y §7.2–§7.3.
 - **Alcance:**
   - Crear `ArchivoTablero` (`tipo`, `nombre`, `sha256` único, `filas` JSON con
     procedencia por archivo, hoja, fila y columna) y `CargaTablero` (`archivo`,
@@ -38,8 +38,9 @@ la información se verifica conforme avancen las tareas.
     la carga completa e identifica archivo, hoja y celda.
   - Leer `3001` y `3005` con `productividad.leer_reporte_sap` y guardarlos en
     `CierreProductividad`/`ReporteProductividad` sin duplicar filas ni crear
-    un segundo almacén; reutilizar la clasificación MP vigente de PRODUCTIVIDAD
-    y no exigir un `Seguimiento` diario. Leer `PACKING NUEVO`, `PENDIENTES`,
+    un segundo almacén; reutilizar la función de clasificación MP de PRODUCTIVIDAD
+    con la regla R11 de TABLERO y no exigir un `Seguimiento` diario.
+    Leer `PACKING NUEVO`, `PENDIENTES`,
     `RESUMEN EXPORTACION` y `Base` en `ArchivoTablero`, conservando códigos y
     documentos como texto y la fecha serial solo para presentación.
   - Crear `tablero.py` con las lecturas y los cálculos fijos de §6: Local
@@ -61,8 +62,8 @@ la información se verifica conforme avancen las tareas.
 - **No incluye:** parámetros de admin, pantallas `/local/` o `/recepcion/`,
   enlaces desde el inicio, selector histórico, gráficos, exportación, KPI
   genéricos, snapshots, calendario o integración SAP.
-- **Depende de:** aprobación explícita de `spec.md` v0.3 y de las reglas MP
-  ya aprobadas en PRODUCTIVIDAD.
+- **Depende de:** aprobación explícita de `spec.md` v0.4, incluida R11, y de
+  PRODUCTIVIDAD.
 - **Hecho cuando:** con los archivos del 03-12 y `Base`, la carga es completa y
   el cálculo coincide con 429, 570, 11531, 2464, 9067, 383, 627 y 402; repetir
   un archivo con el mismo SHA-256 no duplica filas ni cambia números; una
@@ -70,9 +71,10 @@ la información se verifica conforme avancen las tareas.
   anterior; falta un crudo se muestra como carga incompleta sin totales
   parciales; el caso 02-12 da 581 con R10.
 - **Evidencia (21-dic-2026):**
-  - Daniel confirmó el 21-dic-2026 que `SPT09567` pertenece a Kits hasta que se
-    confirme lo contrario. La exclusión se aplica en las cargas de TABLERO,
-    incluidas las fechas nuevas; las correcciones individuales siguen por corte.
+  - `spec.md` v0.4 R11 formaliza la confirmación explícita de Daniel del
+    21-dic-2026 de que `SPT09567` pertenece a Kits hasta que se confirme lo
+    contrario. La exclusión se aplica en las cargas de TABLERO, incluidas las
+    fechas nuevas; las correcciones individuales siguen por corte.
   - Migración `0010_tablero`: modelos `ArchivoTablero` y `CargaTablero`, permiso
     `ver_tablero` otorgado al grupo existente y campo SHA-256 en el almacén de
     PRODUCTIVIDAD. Los reportes anteriores conservan sus versiones; al recibir

@@ -1,10 +1,12 @@
 # Especificación — TABLERO (MVP)
 
 **ID:** TABLERO
-**Versión:** 0.3 (MVP Local y Recepción; presentación según el ETL anterior)
+**Versión:** 0.4 (MVP Local y Recepción; presentación según el ETL anterior)
 **Estado:** aprobada
-**Aprobación:** v0.3 aprobada explícitamente por Daniel el 21-dic-2026 con
-tablero simplificado confirmado y verificación de información durante el avance
+**Aprobación:** v0.4 aprobada explícitamente por Daniel el 21-dic-2026; formaliza
+la clasificación MP de TABLERO en R11. La v0.3 fue aprobada explícitamente por
+Daniel el 21-dic-2026 con tablero simplificado confirmado y verificación de
+información durante el avance
 de las tareas. La v0.2 había sido aprobada el 21-dic-2026 (recorte MVP: dos
 tableros, cinco crudos, parámetros mensuales y fórmulas fijas). La v0.3
 incorpora la instrucción textual de Daniel del 21-dic-2026 sobre presentación
@@ -63,7 +65,7 @@ una vez al mes, los parámetros de planificación.
 
 | Archivo | Hoja y contenido útil | Uso en el MVP |
 | --- | --- | --- |
-| `3001-*.xlsx`, `3005-*.XLSX` | `Sheet1`: usuario y actividades Recepción, Picking, Packing, Mantenimiento | Filas MP por centro; base de picking, packing y reposición de `ZLP70`. Se reutiliza el reporte activo de PRODUCTIVIDAD del corte. |
+| `3001-*.xlsx`, `3005-*.XLSX` | `Sheet1`: usuario y actividades Recepción, Picking, Packing, Mantenimiento | Filas MP por centro; base de picking, packing y reposición de `ZLP70`. Las cargas de TABLERO se guardan en `CierreProductividad`/`ReporteProductividad` clasificadas según R11. Las lecturas posteriores del corte usan el reporte activo almacenado. |
 | `PACKING NUEVO-*.XLSX` | `Sheet1`: transporte, usuario asignado, destino, cajas, repuestos, piezas, entregas, transportista, agencia, estado y `% Avance` | Packing real adicional y detalle por transporte. |
 | `PENDIENTES-*.XLSX` | `Sheet1`: clase de transporte, centro, `Tmp.planif.sist.WM` | Pendiente de reposición: suma de `G` con clase `D = "E"`. |
 | `RESUMEN EXPORTACION-*.XLSX` | `Sheet1`: factura, OC, fechas, proveedor, cantidades y líneas | Plan, avanzado, pendiente y tabla de planificación de Recepción. |
@@ -98,6 +100,7 @@ una vez al mes, los parámetros de planificación.
 | R08 | Un error de lectura o de encabezado rechaza la carga completa e identifica archivo, hoja y celda cuando corresponda. No se guarda una carga parcial. | PRODUCTIVIDAD R11/R14 |
 | R09 | El tablero muestra el último corte aceptado y, para Recepción, la creación se calcula contra el corte anterior más cercano que tenga `RESUMEN EXPORTACION`. No hay selector ni vista histórica en el MVP. | Recorte MVP |
 | R10 | Ante duda sobre presentación de un número rige el comportamiento del ETL anterior citado en §7.3, salvo indicación textual contraria de Daniel. En `PACKING NUEVO` se conservan las filas que el ETL no descarta y `LINEASPENDIENTES` se trunca a entero por fila; las líneas avanzadas son `Total repuestos - LINEASPENDIENTES`. | Instrucción de Daniel del 21-dic-2026; §7.3 |
+| R11 | **Clasificación MP de TABLERO.** En las cargas SAP de TABLERO (`3001` y `3005`), `SPT09567` se clasifica como Kits y se excluye del indicador MP en todo corte, incluidas fechas nuevas, hasta nueva confirmación explícita. Los códigos `SP` conservan la categoría Honda y los demás `SPT` la categoría MP. Las correcciones individuales de identidad se aplican solo al corte confirmado en `REGLAS_POR_CORTE` y no se trasladan por defecto. Esta regla es propia de TABLERO: no modifica PRODUCTIVIDAD ni cierra su D02. | Confirmación explícita de Daniel del 21-dic-2026 |
 
 ## 6. Cálculos fijos
 
@@ -169,8 +172,10 @@ una vez al mes, los parámetros de planificación.
 | `ParametroFactura` | `periodo`, `factura`, `lc`, `tipo_transporte`, `observaciones`; único por período y factura | Planificación de Recepción. |
 
 `3001` y `3005` se guardan con el flujo existente de `CierreProductividad` y
-`ReporteProductividad`; no se duplican en las tablas nuevas. `Base!A:C` se lee
-con `productividad.leer_base`; para `Base!H:I` se extiende el lector o se agrega
+`ReporteProductividad`, clasificados según R11; no se duplican en las tablas
+nuevas. Las lecturas posteriores del corte usan el reporte activo almacenado.
+`Base!A:C` se lee con `productividad.leer_base`; para `Base!H:I` se extiende el
+lector o se agrega
 una función en `tablero.py` sin cambiar la salida actual de `leer_base`. Las
 migraciones nuevas continúan desde la última aplicada (`0009`); no se
 renumeran. Los modelos de KPI, snapshots, permisos adicionales y calendario
@@ -226,3 +231,4 @@ credenciales ni arquitectura.
 | 2026-12-21 | 0.2 | Recorte aprobado al MVP: dos tableros, cinco crudos, parámetros mensuales, fórmulas fijas y backlog explícito. | OpenCode |
 | 2026-12-21 | 0.3 | Incorpora R10 (presentación de números según el ETL anterior), resuelve D01 con evidencia de `despacho_3001.py` y deja la spec en borrador hasta aprobación. | OpenCode |
 | 2026-12-21 | 0.3 | Aprobación explícita de Daniel; se confirma el tablero simplificado y se habilita T01. | Daniel / OpenCode |
+| 2026-12-21 | 0.4 | Incorpora R11 para formalizar la clasificación MP de TABLERO en todo corte, aprobada explícitamente por Daniel el 21-dic-2026. | Daniel / Codex |
