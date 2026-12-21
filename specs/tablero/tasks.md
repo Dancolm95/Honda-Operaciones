@@ -3,9 +3,9 @@
 **Spec:** [`spec.md`](spec.md), versión 0.4 **aprobada explícitamente por
 Daniel el 21-dic-2026**; el enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
-**Estado:** T01 revisada con veredicto `APROBADO` y mergeada en `main`
-(`5ef2391`, 21-dic-2026); T02 implementada y pendiente de revisión; T03–T04
-pendientes de sus dependencias. Cada sesión implementa una sola tarea
+**Estado:** T01 y T02 revisadas con veredicto `APROBADO` y mergeadas en `main`
+(`5ef2391` y `457dec3`, 21-dic-2026); T03 pendiente y desbloqueada; T04
+pendiente de sus dependencias. Cada sesión implementa una sola tarea
 desbloqueada, con pruebas y commit local. Confirmado el tablero simplificado;
 la información se verifica conforme avancen las tareas.
 
@@ -14,7 +14,7 @@ la información se verifica conforme avancen las tareas.
 | ID | Resultado | Depende de | Hecho cuando | Estado / evidencia |
 | --- | --- | --- | --- | --- |
 | T01 | Carga delgada de los cinco crudos y control de fórmulas | spec v0.4 aprobada; PRODUCTIVIDAD | Con la fecha 03-12-2026, los cinco crudos y `Base`, la carga queda completa y el cálculo devuelve los ocho números de control; repetir un archivo no duplica; falta un crudo se marca incompleto; el caso 02-12 da packing 581 según R10. | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`5ef2391`). |
-| T02 | Pantalla Local y plan mensual | T01 | `/local/` muestra 429/570, plan mensual y `% avance`, listas por usuario con nombres de `Base`, «Sin asignar» cuando corresponda y las 47 filas del detalle de `PACKING NUEVO`; cambiar el plan recalcula sin tocar crudos. | [x] Implementada 21-dic-2026. Pendiente de revisión. |
+| T02 | Pantalla Local y plan mensual | T01 | `/local/` muestra 429/570, plan mensual y `% avance`, listas por usuario con nombres de `Base`, «Sin asignar» cuando corresponda y las 47 filas del detalle de `PACKING NUEVO`; cambiar el plan recalcula sin tocar crudos. | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`457dec3`). |
 | T03 | Pantalla Recepción y parámetros por factura | T01 | `/recepcion/` muestra plan 11531, avanzado 2464, pendiente 9067, creación 383 contra 02-12, reposición 627 y pendiente de reposición 402; la tabla por factura muestra `LC`, `LT`, `LP`, estatus, proveedor, tipo y observaciones; sin corte anterior muestra «sin corte anterior». | [ ] Pendiente |
 | T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [ ] Pendiente |
 
@@ -124,8 +124,8 @@ la información se verifica conforme avancen las tareas.
 
 ### T02 — Pantalla Local y plan mensual
 
-- [x] Implementada el 21-dic-2026 en `task/tablero-T02`. Pendiente de revisión
-  por OpenCode.
+- [x] Implementada el 21-dic-2026 en `task/tablero-T02`. Revisada `APROBADO`
+  y mergeada en `main` (`457dec3`).
 - **Fuente:** `spec.md` R02, R03, R05, C02 y §6.1; `data/Seguimiento
   03-12-2026.xlsx`.
 - **Alcance:**
@@ -207,7 +207,7 @@ la información se verifica conforme avancen las tareas.
 
 ### T03 — Pantalla Recepción y parámetros por factura
 
-- [ ] Pendiente de T01.
+- [ ] Pendiente; T01 y T02 mergeadas en `main` (`457dec3`).
 - **Fuente:** `spec.md` R02, R03, R05, R09, C03 y §6.2; `RESUMEN EXPORTACION`,
   `PENDIENTES` y `Seguimiento` del 02-12 y 03-12.
 - **Alcance:**
@@ -225,6 +225,40 @@ la información se verifica conforme avancen las tareas.
   - Mostrar «sin corte anterior» cuando no exista un corte previo con
     `RESUMEN EXPORTACION`, «carga incompleta» con faltantes cuando corresponda
     y «sin plan» cuando no haya plan.
+- **Decisiones confirmadas por Daniel (21-dic-2026):**
+  - **`ParametroFactura` y admin:**
+    - `periodo`: `CharField(max_length=7)` con la validación `YYYY-MM`; único
+      junto con `factura` mediante `UniqueConstraint`, no único por sí solo.
+    - `factura`: `CharField(max_length=100)`, texto exacto que conserva
+      espacios exteriores y ceros iniciales (R07); el formulario del admin no
+      recorta espacios (`strip=False`) y la búsqueda contra
+      `RESUMEN EXPORTACION!C` es por igualdad exacta.
+    - `lc`: `PositiveIntegerField(null=True, blank=True)`; solo nulo o vacío
+      significa «sin LC»; `0` es un LC numérico válido.
+    - `tipo_transporte`: `CharField(max_length=50, blank=True)`, texto libre
+      sin catálogo ni `choices`.
+    - `observaciones`: `TextField(blank=True)`.
+    - Registrar `ParametroFactura` en el admin con el patrón de T02: cualquier
+      usuario activo con `is_staff` puede ver, agregar y cambiar; borrado
+      deshabilitado; no se crean roles ni grupos nuevos. Los estáticos del
+      admin siguen sin servirse.
+  - **Estados de la tabla y del plan:**
+    - Sin `LC`: mostrar «sin LC» en `LC`; `LT` conserva
+      `Lineas Ingresadas` del crudo; `LP` y estatus se muestran como «—» y no
+      se calculan.
+    - Con `LC`: `LT = Lineas Ingresadas` de la factura; `LP = LC - LT`;
+      estatus en este orden: `3` si `LP = 0`, `2` si `LT > 0`, `1` en otro
+      caso.
+    - **Sin plan:** si `resultado["plan_mes"] == 0`, mostrar «sin plan» en
+      lugar de `0`; los demás números y la tabla siguen visibles. Si el corte
+      está incompleto prevalece «carga incompleta» sin totales.
+  - **Tabla de planificación:** columnas del libro `Recepcion`: factura (`C`),
+    OC (`D`), fecha inicio (`M` formateada), fecha fin (`N` formateada), `LC`,
+    `LT` (`I`), `LP`, estatus, proveedor (`G`), tipo de transporte y
+    observaciones; además `Cant. Líneas` (`H`), `Líneas Ingresadas` (`I`),
+    `Ctd.Ln. Pendientes` (`J`), `Cant. Pedido` (`O`), `Cant. Entregado` (`P`)
+    y `Cant. por entregar` (`Q`). Reutilizar `obtener_corte()`,
+    `ultimo_corte()` y `resultado["facturas"]`; no duplicar fórmulas.
 - **No incluye:** edición de valores o fórmulas desde la pantalla, catálogo de
   KPI, gráficos, histórico, exportación ni integración SAP.
 - **Depende de:** T01.
