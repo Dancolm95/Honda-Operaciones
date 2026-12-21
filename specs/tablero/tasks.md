@@ -107,6 +107,19 @@ la información se verifica conforme avancen las tareas.
   - Persistencia, migración y permisos verificados con SQLite temporal de
     pruebas. Integración en la base piloto real pendiente de revisión; no se
     aplicaron migraciones ni cargas sobre ella.
+  - Corrección B1 de revisión (21-dic-2026). La carga de crudos sin `3001` ni
+    `3005` conserva los cuatro archivos de TABLERO y sus cuatro cargas, muestra
+    «carga incompleta» y deja `CierreProductividad`, `ReporteProductividad` y
+    `CargaProductividad` en cero. El POST solo con fecha deja también en cero
+    los archivos y cargas de TABLERO. Las dos pruebas de regresión reproducían
+    B1 antes de la corrección; al aportar después ambos reportes SAP, el corte
+    pasa a completo y registra un cierre, dos reportes y una carga.
+  - Revalidación de B1: `.venv/bin/python src/manage.py test honda_operacion.test_tablero`
+    (14 pruebas, OK); `.venv/bin/python src/manage.py test honda_operacion`
+    (129 pruebas, OK). Ambos `check`, normal y `--settings=honda_operacion.settings_ensayo`,
+    sin incidencias. `control_tablero --data-dir data` mantiene los ocho números
+    del 03-12 y packing 581 del 02-12; `git diff --check`, sin incidencias.
+    Pruebas con SQLite temporal, sin cargas en la base piloto real.
 
 ### T02 — Pantalla Local y plan mensual
 

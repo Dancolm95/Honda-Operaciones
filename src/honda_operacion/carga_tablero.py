@@ -98,29 +98,29 @@ def guardar_corte(corte, archivos, usuario):
     for tipo, ruta in archivos.items():
         filas = leer_sap(ruta, tipo) if tipo in CENTROS else leer_crudo(ruta, tipo)
         preparados[tipo] = (ruta, huella(ruta), filas)
+    reportes_sap = {centro: preparados[centro] for centro in CENTROS if centro in preparados}
     with transaction.atomic():
+        for tipo, (ruta, sha, filas) in preparados.items():
+            if tipo not in CENTROS:
+                registrar_archivo(corte, tipo, ruta, sha, filas, usuario)
+        if not reportes_sap:
+            return obtener_corte(corte)
+
         cierre, _ = CierreProductividad.objects.get_or_create(
             fecha_operativa=corte, defaults={"origen_fecha_operativa": "fecha indicada en /tablero/cargar/", "resumen": {}},
         )
         hashes_centros = {r.centro: r.sha256 for r in cierre.reportes.filter(activo=True)}
-        hashes_centros.update({centro: preparados[centro][1] for centro in CENTROS if centro in preparados})
+        hashes_centros.update({centro: sha for centro, (_, sha, _) in reportes_sap.items()})
         if hashes_centros.get("3001") and hashes_centros.get("3001") == hashes_centros.get("3005"):
             raise ValueError("3001 y 3005: los reportes SAP son idénticos. Revisa el archivo de cada centro.")
-        for tipo, (ruta, sha, filas) in preparados.items():
-            if tipo not in CENTROS:
-                registrar_archivo(corte, tipo, ruta, sha, filas, usuario)
         base = base_vigente(corte)
         codigos, _ = maestras(base.filas if base else [])
         eventos = {}
-        for centro in CENTROS:
-            if centro in preparados:
-                ruta, sha, filas = preparados[centro]
-                asignar_sap(filas, codigos, corte)
-                eventos[centro] = registrar_sap(cierre, centro, ruta, sha, filas, usuario)
-        if eventos:
-            cierre.save(update_fields=["resumen"])
-        if eventos or not preparados:
-            cierre.cargas.create(reportes=eventos)
+        for centro, (ruta, sha, filas) in reportes_sap.items():
+            asignar_sap(filas, codigos, corte)
+            eventos[centro] = registrar_sap(cierre, centro, ruta, sha, filas, usuario)
+        cierre.save(update_fields=["resumen"])
+        cierre.cargas.create(reportes=eventos)
         return obtener_corte(corte)
 
 

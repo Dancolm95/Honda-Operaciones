@@ -19,7 +19,7 @@ from django.urls import reverse
 from .acceso import ROL
 from .carga_tablero import CAMPOS
 from .management.commands.control_tablero import CONTROL_03, archivos_control
-from .models import ArchivoTablero, CargaTablero, CierreProductividad, ReporteProductividad
+from .models import ArchivoTablero, CargaProductividad, CargaTablero, CierreProductividad, ReporteProductividad
 from .tablero import BASE, PACKING, PENDIENTES, EXPORTACION, archivo_vigente, obtener_corte
 from .test_ingesta import editar_hojas, poner_celda
 
@@ -147,6 +147,39 @@ class TableroTests(TestCase):
         self.assertEqual(resultado["packing"], 570)
         self.cargar(2, omitir=("3001", "3005", PACKING, PENDIENTES, EXPORTACION))
         self.assertFalse(obtener_corte(DIA03)["base_pendiente"])
+
+    def test_carga_sin_sap_conserva_crudos_sin_crear_productividad(self):
+        respuesta = self.cargar(3, omitir=("3001", "3005"))
+        self.assertContains(respuesta, "carga incompleta")
+        self.assertContains(respuesta, "3001, 3005")
+        self.assertEqual(obtener_corte(DIA03), {
+            "estado": "carga incompleta", "faltantes": ["3001", "3005"], "base_pendiente": False,
+        })
+        self.assertCountEqual(ArchivoTablero.objects.values_list("tipo", flat=True),
+                              [PACKING, PENDIENTES, EXPORTACION, BASE])
+        self.assertEqual(CargaTablero.objects.filter(corte=DIA03).count(), 4)
+        self.assertEqual(CierreProductividad.objects.count(), 0)
+        self.assertEqual(ReporteProductividad.objects.count(), 0)
+        self.assertEqual(CargaProductividad.objects.count(), 0)
+
+        self.cargar(3, omitir=(PACKING, PENDIENTES, EXPORTACION, BASE))
+        self.assertEqual(obtener_corte(DIA03)["estado"], "carga completa")
+        self.assertEqual(CierreProductividad.objects.count(), 1)
+        self.assertEqual(ReporteProductividad.objects.count(), 2)
+        self.assertEqual(CargaProductividad.objects.count(), 1)
+
+    def test_post_solo_fecha_no_crea_productividad_ni_archivos(self):
+        respuesta = self.cargar(3, omitir=tuple(CAMPOS.values()))
+        self.assertContains(respuesta, "carga incompleta")
+        self.assertEqual(obtener_corte(DIA03), {
+            "estado": "carga incompleta",
+            "faltantes": ["3001", "3005", PACKING, PENDIENTES, EXPORTACION], "base_pendiente": True,
+        })
+        self.assertEqual(ArchivoTablero.objects.count(), 0)
+        self.assertEqual(CargaTablero.objects.count(), 0)
+        self.assertEqual(CierreProductividad.objects.count(), 0)
+        self.assertEqual(ReporteProductividad.objects.count(), 0)
+        self.assertEqual(CargaProductividad.objects.count(), 0)
 
     def test_creacion_usa_exportacion_previa_mas_cercana_aunque_incompleta(self):
         self.cargar(2, omitir=("3001", "3005", PENDIENTES, PACKING, BASE))
