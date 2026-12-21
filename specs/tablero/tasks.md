@@ -1,0 +1,153 @@
+# Tareas — TABLERO (MVP)
+
+**Spec:** [`spec.md`](spec.md), versión 0.3 **borrador — pendiente de
+aprobación de Daniel**; el enfoque técnico está en
+[`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
+**Estado:** plan definido. T01–T04 están pendientes y no se implementa ninguna
+hasta la aprobación explícita de la spec v0.3. Cada sesión implementa una sola
+tarea desbloqueada, con pruebas y commit local.
+
+## Resumen
+
+| ID | Resultado | Depende de | Hecho cuando | Estado / evidencia |
+| --- | --- | --- | --- | --- |
+| T01 | Carga delgada de los cinco crudos y control de fórmulas | spec v0.3 aprobada; PRODUCTIVIDAD | Con la fecha 03-12-2026, los cinco crudos y `Base`, la carga queda completa y el cálculo devuelve los ocho números de control; repetir un archivo no duplica; falta un crudo se marca incompleto; el caso 02-12 da packing 581 según R10. | [ ] Pendiente |
+| T02 | Pantalla Local y plan mensual | T01 | `/local/` muestra 429/570, plan mensual y `% avance`, listas por usuario con nombres de `Base`, «Sin asignar» cuando corresponda y las 47 filas del detalle de `PACKING NUEVO`; cambiar el plan recalcula sin tocar crudos. | [ ] Pendiente |
+| T03 | Pantalla Recepción y parámetros por factura | T01 | `/recepcion/` muestra plan 11531, avanzado 2464, pendiente 9067, creación 383 contra 02-12, reposición 627 y pendiente de reposición 402; la tabla por factura muestra `LC`, `LT`, `LP`, estatus, proveedor, tipo y observaciones; sin corte anterior muestra «sin corte anterior». | [ ] Pendiente |
+| T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [ ] Pendiente |
+
+## Tareas pendientes
+
+### T01 — Carga de cinco crudos y control de fórmulas
+
+- [ ] Pendiente de aprobación e implementación.
+- **Fuente:** `spec.md` R01, R02, R04, R05, R07, R08, R10 y C01; §6 y §7.2–§7.3.
+- **Alcance:**
+  - Crear `ArchivoTablero` (`tipo`, `nombre`, `sha256` único, `filas` JSON con
+    procedencia por archivo, hoja, fila y columna) y `CargaTablero` (`archivo`,
+    `corte`, `usuario`, `registrada_en`, `repetida`). Añadir el permiso
+    `ver_tablero` en la migración siguiente a la última aplicada y otorgarlo al
+    grupo «Administrador de productividad» existente, como en `0008`.
+  - Implementar `carga_tablero.py` con `/tablero/cargar/`, solo para
+    `is_staff`: fecha de corte, los cinco crudos (`3001`, `3005`,
+    `PACKING NUEVO`, `PENDIENTES`, `RESUMEN EXPORTACION`) y `Base` opcional
+    (se reutiliza la última `Base` aceptada si ya existe). Validar XLSX con el
+    límite y el lector existentes; un error de encabezado o celda rechaza toda
+    la carga completa e identifica archivo, hoja y celda.
+  - Leer `3001` y `3005` con `productividad.leer_reporte_sap` y guardarlos en
+    `CierreProductividad`/`ReporteProductividad` sin duplicar filas ni crear
+    un segundo almacén; reutilizar la clasificación MP vigente de PRODUCTIVIDAD
+    y no exigir un `Seguimiento` diario. Leer `PACKING NUEVO`, `PENDIENTES`,
+    `RESUMEN EXPORTACION` y `Base` en `ArchivoTablero`, conservando códigos y
+    documentos como texto y la fecha serial solo para presentación.
+  - Crear `tablero.py` con las lecturas y los cálculos fijos de §6: Local
+    (picking/packing real, listas por persona, detalle por transporte) y
+    Recepción (plan, avanzado, pendiente, creación contra el corte anterior
+    con `RESUMEN EXPORTACION`, reposición y pendiente de reposición). Aplicar
+    R10 a `PACKING NUEVO`: excluir solo filas sin fecha de creación, usuario de
+    cierre vacío con `% Avance = 100`, o usuario de cierre `SP0...`; calcular
+    `LINEASPENDIENTES` por fila y truncarla a entero; usar
+    `Total repuestos - LINEASPENDIENTES` como líneas avanzadas. Extender la
+    lectura de `Base` para `H:I` sin cambiar la salida actual de `leer_base`.
+  - Agregar el comando `control_tablero` para comprobar el último corte
+    completo contra los ocho números de control del 03-12 y el caso 02-12
+    (packing 581). La comprobación se ejecuta con los archivos reales; no es
+    una pantalla ni una tarea periódica.
+  - Si falta alguno de los cinco crudos, registrar el estado «carga
+    incompleta» con la lista de faltantes y no devolver totales parciales. Si
+    falta `Base`, mantener los totales y marcar «Base pendiente».
+- **No incluye:** parámetros de admin, pantallas `/local/` o `/recepcion/`,
+  enlaces desde el inicio, selector histórico, gráficos, exportación, KPI
+  genéricos, snapshots, calendario o integración SAP.
+- **Depende de:** aprobación explícita de `spec.md` v0.3 y de las reglas MP
+  ya aprobadas en PRODUCTIVIDAD.
+- **Hecho cuando:** con los archivos del 03-12 y `Base`, la carga es completa y
+  el cálculo coincide con 429, 570, 11531, 2464, 9067, 383, 627 y 402; repetir
+  un archivo con el mismo SHA-256 no duplica filas ni cambia números; una
+  versión corregida del mismo corte y tipo queda vigente conservando el intento
+  anterior; falta un crudo se muestra como carga incompleta sin totales
+  parciales; el caso 02-12 da 581 con R10.
+- **Evidencia:** pendiente. Debe incluir `.venv/bin/python src/manage.py test
+  honda_operacion.test_tablero`, la ejecución de `control_tablero` con los
+  archivos reales y los chequeos de `spec.md` §7.4.
+
+### T02 — Pantalla Local y plan mensual
+
+- [ ] Pendiente de T01.
+- **Fuente:** `spec.md` R02, R03, R05, C02 y §6.1; `data/Seguimiento
+  03-12-2026.xlsx`.
+- **Alcance:**
+  - Crear `ParametroLocal` (`periodo` único, `plan_picking`, `plan_packing`) y
+    registrarlo en el admin de Django. El plan se edita aparte y no modifica
+    ni vuelve a cargar los crudos.
+  - Crear `/local/` con `local.html`, solo lectura, para usuarios con
+    `ver_tablero` (o `is_staff`): picking real 429, packing real 570, plan
+    mensual y `% avance` de cada indicador; listas de picking y packing por
+    usuario con el nombre resuelto por `Base` y «Sin asignar» cuando no haya
+    una única persona; detalle de las 47 filas de `PACKING NUEVO` del 03-12
+    con las columnas de §6.1.
+  - Mostrar «sin plan» si no hay plan mensual, «Base pendiente» si falta la
+    maestra y «carga incompleta» con faltantes si el corte no está completo.
+    Cambiar el plan en admin recalcula solo la vista.
+- **No incluye:** editar valores o fórmulas desde la pantalla, catálogo de KPI,
+  gráficos, histórico, exportación, N+1/SLA, metas por trabajador ni rankings.
+- **Depende de:** T01.
+- **Hecho cuando:** `/local/` del 03-12 muestra los números y listas indicados,
+  el detalle contiene las 47 filas, los nombres de `Base` aparecen o se marcan
+  «Sin asignar», y modificar el plan actualiza `% avance` sin cambiar los crudos.
+- **Evidencia:** pendiente. Pruebas en `honda_operacion.test_tablero` con los
+  archivos reales del 03-12 y una prueba de cambio de plan.
+
+### T03 — Pantalla Recepción y parámetros por factura
+
+- [ ] Pendiente de T01.
+- **Fuente:** `spec.md` R02, R03, R05, R09, C03 y §6.2; `RESUMEN EXPORTACION`,
+  `PENDIENTES` y `Seguimiento` del 02-12 y 03-12.
+- **Alcance:**
+  - Crear `ParametroFactura` (`periodo`, `factura`, `lc`, `tipo_transporte`,
+    `observaciones`, único por período y factura) y registrarlo en el admin de
+    Django. `factura` se conserva como texto.
+  - Crear `/recepcion/` con `recepcion.html`, solo lectura, para usuarios con
+    `ver_tablero` (o `is_staff`): plan del mes 11531, avanzado 2464, pendiente
+    9067, creación 383 contra el corte anterior 02-12, reposición 627 y
+    pendiente de reposición 402.
+  - Mostrar la tabla de planificación por factura con los datos del resumen y
+    los parámetros administrados: `LC`, `LT`, `LP = LC - LT`, estatus (`3` si
+    `LP = 0`, `2` si `LT > 0`, `1` en otro caso), proveedor, tipo de transporte
+    y observaciones. Sin `LC`, mostrar «sin LC» y no calcular `LP`.
+  - Mostrar «sin corte anterior» cuando no exista un corte previo con
+    `RESUMEN EXPORTACION`, «carga incompleta» con faltantes cuando corresponda
+    y «sin plan» cuando no haya plan.
+- **No incluye:** edición de valores o fórmulas desde la pantalla, catálogo de
+  KPI, gráficos, histórico, exportación ni integración SAP.
+- **Depende de:** T01.
+- **Hecho cuando:** `/recepcion/` del 03-12 con 02-12 cargado muestra los seis
+  números de control de Recepción y la tabla de planificación por factura con
+  `LC`, `LT`, `LP` y estatus correctos; la ausencia de corte anterior se muestra
+  como estado; cambiar parámetros actualiza la tabla sin tocar los crudos.
+- **Evidencia:** pendiente. Pruebas en `honda_operacion.test_tablero` con los
+  archivos reales del 02-12 y 03-12 y pruebas de parámetros por factura.
+
+### T04 — Accesos, permisos y regresión
+
+- [ ] Pendiente de T01, T02 y T03.
+- **Fuente:** `spec.md` R06 y C04; §3.
+- **Alcance:**
+  - Asegurar que `/local/` y `/recepcion/` exijan sesión (redirección al
+    login) y `ver_tablero` o `is_staff` (403 en otro caso); que
+    `/tablero/cargar/` y la edición de parámetros exijan `is_staff`.
+  - Agregar en `/` los accesos a `/local/` y `/recepcion/` para quien tenga
+    `ver_tablero` o `is_staff`, y el acceso de carga solo para `is_staff`.
+    Actualizar `crear_operador` para incluir `ver_tablero` en nuevas
+    instalaciones.
+  - Verificar que los tableros no ofrecen formularios ni enlaces de edición de
+    valores y que la suite existente no se degrada.
+- **No incluye:** nuevos roles, flujos de recuperación de contraseña, permisos
+  genéricos de KPI ni cambios a PRODUCTIVIDAD, MOVIMIENTOS o INGESTA.
+- **Depende de:** T01, T02 y T03.
+- **Hecho cuando:** se cumplen las cuatro filas de acceso de §3 en pruebas HTTP
+  reales; `/` enlaza los tableros solo con permiso; los parámetros siguen
+  siendo editables solo por staff y la suite completa pasa.
+- **Evidencia:** pendiente. Debe incluir `test_tablero` y la suite completa
+  `honda_operacion`, además de `manage.py check` y `check
+  --settings=honda_operacion.settings_ensayo`.
