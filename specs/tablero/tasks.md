@@ -4,8 +4,8 @@
 Daniel el 21-dic-2026**; el enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
 **Estado:** T01, T02 y T03 revisadas con veredicto `APROBADO` y mergeadas en
-`main` (`5ef2391`, `457dec3` y `2303bc6`, 21-dic-2026); T04 pendiente y
-desbloqueada. Cada sesión implementa una sola tarea desbloqueada, con pruebas y
+`main` (`5ef2391`, `457dec3` y `2303bc6`, 21-dic-2026); T04 implementada y
+pendiente de revisión. Cada sesión implementa una sola tarea desbloqueada, con pruebas y
 commit local. Confirmado el tablero simplificado; la información se verifica
 conforme avancen las tareas.
 
@@ -16,7 +16,7 @@ conforme avancen las tareas.
 | T01 | Carga delgada de los cinco crudos y control de fórmulas | spec v0.4 aprobada; PRODUCTIVIDAD | Con la fecha 03-12-2026, los cinco crudos y `Base`, la carga queda completa y el cálculo devuelve los ocho números de control; repetir un archivo no duplica; falta un crudo se marca incompleto; el caso 02-12 da packing 581 según R10. | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`5ef2391`). |
 | T02 | Pantalla Local y plan mensual | T01 | `/local/` muestra 429/570, plan mensual y `% avance`, listas por usuario con nombres de `Base`, «Sin asignar» cuando corresponda y las 47 filas del detalle de `PACKING NUEVO`; cambiar el plan recalcula sin tocar crudos. | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`457dec3`). |
 | T03 | Pantalla Recepción y parámetros por factura | T01 | `/recepcion/` muestra plan 11531, avanzado 2464, pendiente 9067, creación 383 contra 02-12, reposición 627 y pendiente de reposición 402; la tabla por factura muestra `LC`, `LT`, `LP`, estatus, proveedor, tipo y observaciones; sin corte anterior muestra «sin corte anterior». | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`2303bc6`). |
-| T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [ ] Pendiente |
+| T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [x] Implementada 21-dic-2026. Pendiente de revisión. |
 
 ## Tareas pendientes
 
@@ -309,7 +309,7 @@ conforme avancen las tareas.
 
 ### T04 — Accesos, permisos y regresión
 
-- [ ] Pendiente; T01, T02 y T03 mergeadas en `main` (`2303bc6`).
+- [x] Implementada el 21-dic-2026 en `task/tablero-T04`. Pendiente de revisión.
 - **Fuente:** `spec.md` R06 y C04; §3.
 - **Alcance:**
   - Asegurar que `/local/` y `/recepcion/` exijan sesión (redirección al
@@ -327,6 +327,33 @@ conforme avancen las tareas.
 - **Hecho cuando:** se cumplen las cuatro filas de acceso de §3 en pruebas HTTP
   reales; `/` enlaza los tableros solo con permiso; los parámetros siguen
   siendo editables solo por staff y la suite completa pasa.
-- **Evidencia:** pendiente. Debe incluir `test_tablero` y la suite completa
-  `honda_operacion`, además de `manage.py check` y `check
-  --settings=honda_operacion.settings_ensayo`.
+- **Evidencia (21-dic-2026):**
+  - Nueve pruebas nuevas en `AccesosT04Tests` con el cliente HTTP de Django y
+    permisos reales. Sin sesión, la aplicación y el admin redirigen a sus
+    respectivos logins. Las cuentas inactivas pierden el acceso. Sin permiso
+    ni staff, las consultas y la carga devuelven 403 en GET y POST. Se reprodujo
+    el 405 previo en ambos tableros y se corrigió el orden de autorización.
+  - El inicio muestra Local y Recepción con `ver_tablero` o staff activo.
+    Solo staff ve el enlace de carga y los seis campos de archivo. El acceso
+    exclusivo al tablero no genera un resumen vacío. Se verificaron también
+    el permiso aislado de ingesta, el superusuario sin staff y las consultas
+    de solo lectura del panel.
+  - Staff sin permisos adicionales creó y cambió ambos parámetros en el admin.
+    Los intentos sin staff dejaron intactos los parámetros y no guardaron
+    archivos ni cargas. Para quienes pueden consultar, ambos tableros rechazan
+    POST con 405 y no ofrecen formularios, selectores ni enlaces al admin.
+  - `crear_operador` conserva los cinco permisos anteriores y añade
+    `ver_tablero` al grupo. El operador consulta sin ser staff. Si falta el
+    permiso, el comando indica ejecutar `migrate` y no crea grupo ni cuenta.
+    Pasó también la prueba de la migración 0010 para el grupo existente.
+  - `.venv/bin/python src/manage.py test honda_operacion.test_tablero` — 40 pruebas, OK.
+  - `.venv/bin/python src/manage.py test honda_operacion` — 155 pruebas, OK.
+  - `.venv/bin/python src/manage.py check` — sin incidencias.
+  - `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`
+    — sin incidencias.
+  - `.venv/bin/python src/manage.py makemigrations --check --dry-run` — `No changes detected`.
+  - `.venv/bin/python src/manage.py control_tablero --data-dir data` — XLSX reales
+    conformes con §4 y C01. Packing 581 el 02-12 y los ocho controles del 03-12 correctos.
+  - `git diff --check` — sin incidencias.
+  - Pruebas con SQLite temporal. La base piloto conservó su SHA-256, sin
+    migraciones ni cargas. La integración en esa base queda sin verificar.

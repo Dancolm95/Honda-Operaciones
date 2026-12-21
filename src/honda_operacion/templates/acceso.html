@@ -100,6 +100,16 @@
       <section aria-labelledby="modulos-titulo">
         <h2 id="modulos-titulo">Accesos a módulos</h2>
         <div class="bloques-panel">
+          {% if puede_ver_tablero %}
+            <article class="bloque-panel">
+              <h3>Tablero</h3>
+              <nav aria-label="Tablero">
+                <a class="accion secundario" href="{% url 'local' %}">Consultar Local</a>
+                <a class="accion secundario" href="{% url 'recepcion' %}">Consultar Recepción</a>
+                {% if puede_cargar_tablero %}<a class="accion" href="{% url 'cargar_tablero' %}">Cargar corte del tablero</a>{% endif %}
+              </nav>
+            </article>
+          {% endif %}
           {% if puede_ver_ingesta or puede_archivar %}
             <article class="bloque-panel">
               <h3>Libro de seguimiento</h3>
@@ -145,6 +155,8 @@
           {% if puede_archivar %}<li>Archivar libros de seguimiento</li>{% endif %}
           {% if puede_ver_ingesta %}<li>Consultar libros de seguimiento</li>{% endif %}
           {% if puede_ver_movimientos %}<li>Consultar movimientos archivados</li>{% endif %}
+          {% if puede_ver_tablero %}<li>Consultar el tablero</li>{% endif %}
+          {% if puede_cargar_tablero %}<li>Cargar archivos del tablero</li>{% endif %}
         </ul>
       </details>
     {% else %}

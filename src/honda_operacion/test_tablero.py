@@ -11,13 +11,13 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 
-from .acceso import ROL
+from .acceso import OPERADOR, ROL
 from .carga_tablero import CAMPOS
 from .management.commands.control_tablero import CONTROL_03, archivos_control
 from .models import (
@@ -632,8 +632,8 @@ class TableroTests(TestCase):
         self.assertFalse(ParametroFactura.objects.exists())
         self.staff.user_permissions.add(Permission.objects.get(codename="ver_ingesta"))
         inicio = self.client.get(reverse("inicio"))
-        self.assertNotContains(inicio, url)
-        self.assertNotContains(inicio, reverse("local"))
+        self.assertContains(inicio, f'href="{url}"')
+        self.assertContains(inicio, f'href="{reverse("local")}"')
 
     def test_admin_parametro_factura_validacion_y_unicidad(self):
         alta = reverse("admin:honda_operacion_parametrofactura_add")
@@ -676,6 +676,167 @@ class TableroTests(TestCase):
         self.assertEqual(list(ParametroFactura.objects.values("periodo", "factura", "lc")), [datos])
         self.assertEqual(list(Group.objects.order_by("pk").values()), grupos)
         self.assertEqual(list(Group.permissions.through.objects.order_by("pk").values()), permisos)
+
+
+class AccesosT04Tests(TestCase):
+    tableros = ("/local/", "/recepcion/")
+    carga = "/tablero/cargar/"
+    parametros = (
+        (ParametroLocal, {"periodo": "2026-12", "plan_picking": 858, "plan_packing": 760},
+         {"plan_picking": 429}),
+        (ParametroFactura, {"periodo": "2026-12", "factura": "447-A-433", "lc": 14},
+         {"lc": 15}),
+    )
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.permiso = Permission.objects.get(
+            content_type__app_label="honda_operacion", content_type__model="archivotablero",
+            codename="ver_tablero",
+        )
+        cls.lector = get_user_model().objects.create_user("lector")
+        cls.lector.user_permissions.add(cls.permiso)
+        cls.staff = get_user_model().objects.create_user("staff", is_staff=True)
+
+    def comprobar_inicio_sin_tablero(self, respuesta, estado):
+        for texto in ('aria-label="Tablero"', *self.tableros, self.carga,
+                      "Consultar el tablero", "Cargar archivos del tablero"):
+            self.assertNotContains(respuesta, texto, status_code=estado)
+
+    def comprobar_consulta(self, *, puede_cargar=False):
+        inicio = self.client.get("/")
+        self.assertContains(inicio, '<nav aria-label="Tablero">')
+        self.assertContains(inicio, "Consultar el tablero")
+        self.assertNotContains(inicio, "/admin/")
+        for texto in (f'href="{self.carga}"', "Cargar archivos del tablero"):
+            if puede_cargar:
+                self.assertContains(inicio, texto)
+            else:
+                self.assertNotContains(inicio, texto)
+        for url in self.tableros:
+            with self.subTest(url=url):
+                self.assertContains(inicio, f'href="{url}"')
+                respuesta = self.client.get(url)
+                for texto in ("<form", "<select", "/admin/", self.carga):
+                    self.assertNotContains(respuesta, texto)
+                self.assertEqual(self.client.post(url, {"lc": 1, "plan_picking": 1}).status_code, 405)
+        return inicio
+
+    def comprobar_carga_denegada(self):
+        self.assertEqual(self.client.get(self.carga).status_code, 403)
+        rutas = archivos_control(DATA, 3)
+        datos = {"corte": DIA03.isoformat()}
+        for campo in ("packing", "reporte_3001"):
+            ruta = rutas[CAMPOS[campo]]
+            datos[campo] = SimpleUploadedFile(ruta.name, ruta.read_bytes())
+        self.assertEqual(self.client.post(self.carga, datos).status_code, 403)
+        for modelo in (ArchivoTablero, CargaTablero, CierreProductividad, ReporteProductividad, CargaProductividad):
+            self.assertFalse(modelo.objects.exists(), modelo.__name__)
+
+    def comprobar_admin_denegado(self):
+        for modelo, datos, cambios in self.parametros:
+            nombre = f"admin:honda_operacion_{modelo._meta.model_name}"
+            parametro = modelo.objects.create(**datos)
+            originales = list(modelo.objects.values())
+            for url, envio in (
+                (reverse(nombre + "_add"), {**datos, "periodo": "2026-11"}),
+                (reverse(nombre + "_change", args=[parametro.pk]), {**datos, **cambios}),
+            ):
+                with self.subTest(url=url):
+                    destino = reverse("admin:login") + "?next=" + url
+                    self.assertRedirects(self.client.get(url), destino)
+                    self.assertRedirects(self.client.post(url, envio), destino)
+                    self.assertEqual(list(modelo.objects.values()), originales)
+
+    def test_sin_sesion_usa_el_login_correspondiente(self):
+        for url in ("/", *self.tableros, self.carga):
+            self.assertRedirects(self.client.get(url), "/ingresar/?next=" + url)
+        self.comprobar_admin_denegado()
+
+    def test_sin_permiso(self):
+        self.client.force_login(get_user_model().objects.create_user("sin-permiso"))
+        inicio = self.client.get("/")
+        self.assertContains(inicio, "Acceso restringido", status_code=403)
+        self.comprobar_inicio_sin_tablero(inicio, 403)
+        for url in self.tableros:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 403)
+                self.assertEqual(self.client.post(url).status_code, 403)
+        self.comprobar_carga_denegada()
+        self.comprobar_admin_denegado()
+
+    def test_solo_ver_tablero(self):
+        self.client.force_login(self.lector)
+        inicio = self.comprobar_consulta()
+        self.assertNotContains(inicio, "Resumen de datos cargados")
+        self.comprobar_carga_denegada()
+        self.comprobar_admin_denegado()
+
+    def test_staff_sin_permisos_adicionales(self):
+        self.assertFalse(self.staff.has_perm("honda_operacion.ver_tablero"))
+        self.client.force_login(self.staff)
+        inicio = self.comprobar_consulta(puede_cargar=True)
+        self.assertNotContains(inicio, "Resumen de datos cargados")
+        carga = self.client.get(self.carga)
+        self.assertContains(carga, 'type="file"', count=6)
+        for campo in CAMPOS:
+            self.assertContains(carga, f'name="{campo}"')
+        for modelo, datos, cambios in self.parametros:
+            with self.subTest(modelo=modelo):
+                nombre = f"admin:honda_operacion_{modelo._meta.model_name}"
+                lista = reverse(nombre + "_changelist")
+                alta = reverse(nombre + "_add")
+                self.assertEqual(self.client.get(lista).status_code, 200)
+                self.assertEqual(self.client.get(alta).status_code, 200)
+                self.assertRedirects(self.client.post(alta, datos), lista)
+                parametro = modelo.objects.get(**datos)
+                cambio = reverse(nombre + "_change", args=[parametro.pk])
+                self.assertEqual(self.client.get(cambio).status_code, 200)
+                actualizados = {**datos, **cambios}
+                self.assertRedirects(self.client.post(cambio, actualizados), lista)
+                self.assertEqual(modelo.objects.get(**actualizados).pk, parametro.pk)
+
+    def test_inactivos_no_acceden(self):
+        for usuario in (self.lector, self.staff):
+            self.client.force_login(usuario)
+            usuario.is_active = False
+            usuario.save(update_fields=["is_active"])
+            for url in ("/", *self.tableros, self.carga):
+                with self.subTest(usuario=usuario, url=url):
+                    self.assertRedirects(self.client.get(url), "/ingresar/?next=" + url)
+
+    def test_otro_permiso_no_habilita_tablero(self):
+        usuario = get_user_model().objects.create_user("ingesta")
+        usuario.user_permissions.add(Permission.objects.get(codename="ver_ingesta"))
+        self.client.force_login(usuario)
+        inicio = self.client.get("/")
+        self.assertContains(inicio, f'href="{reverse("consultar_ingesta")}"')
+        self.comprobar_inicio_sin_tablero(inicio, 200)
+
+    def test_superusuario_sin_staff_solo_consulta_tablero(self):
+        self.client.force_login(get_user_model().objects.create_user("super", is_superuser=True))
+        self.comprobar_consulta()
+        self.comprobar_carga_denegada()
+        self.comprobar_admin_denegado()
+
+    def test_crear_operador_incluye_consulta_del_tablero(self):
+        call_command("crear_operador", stdout=StringIO())
+        grupo = Group.objects.get(name=ROL)
+        self.assertCountEqual(grupo.permissions.values_list("codename", flat=True), [
+            "importar_cierre", "activar_reporte", "archivar_libro", "ver_ingesta",
+            "ver_movimientos", "ver_tablero",
+        ])
+        operador = grupo.user_set.get(username=OPERADOR)
+        self.assertFalse(operador.is_staff)
+        self.client.force_login(operador)
+        self.comprobar_consulta()
+
+    def test_crear_operador_sin_permiso_no_crea_grupo_ni_cuenta(self):
+        self.permiso.delete()
+        with self.assertRaisesMessage(CommandError, "Falta el permiso del tablero. Ejecuta migrate"):
+            call_command("crear_operador", stdout=StringIO())
+        self.assertFalse(Group.objects.filter(name=ROL).exists())
+        self.assertFalse(get_user_model().objects.filter(username=OPERADOR).exists())
 
 
 class MigracionTableroTests(TransactionTestCase):

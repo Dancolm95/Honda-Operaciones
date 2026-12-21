@@ -7,7 +7,8 @@ from django.db.models import Count, Max
 from django.urls import reverse
 
 from .acceso import (
-    PERMISO_ARCHIVAR, PERMISO_VER_INGESTA, PERMISO_VER_MOVIMIENTOS, permisos_productividad,
+    PERMISO_ARCHIVAR, PERMISO_VER_INGESTA, PERMISO_VER_MOVIMIENTOS, PERMISO_VER_TABLERO,
+    permisos_productividad,
 )
 from .models import (
     ArchivoMovimientos, CargaOrigen, CierreProductividad, EstadoHoja, HojaVigente, ReporteProductividad,
@@ -80,11 +81,16 @@ def contexto_panel(usuario):
     puede_archivar = usuario.has_perm(PERMISO_ARCHIVAR)
     puede_ver_ingesta = usuario.has_perm(PERMISO_VER_INGESTA)
     puede_ver_movimientos = usuario.has_perm(PERMISO_VER_MOVIMIENTOS)
-    tiene_acceso = bool(permisos) or puede_archivar or puede_ver_ingesta or puede_ver_movimientos
+    puede_ver_tablero = usuario.is_active and (usuario.is_staff or usuario.has_perm(PERMISO_VER_TABLERO))
+    puede_cargar_tablero = usuario.is_active and usuario.is_staff
+    tiene_acceso = (
+        bool(permisos) or puede_archivar or puede_ver_ingesta or puede_ver_movimientos or puede_ver_tablero
+    )
     contexto = {
         "usuario": usuario.get_username(), "permisos": permisos,
         "puede_archivar": puede_archivar, "puede_ver_ingesta": puede_ver_ingesta,
-        "puede_ver_movimientos": puede_ver_movimientos, "tiene_acceso": tiene_acceso,
+        "puede_ver_movimientos": puede_ver_movimientos, "puede_ver_tablero": puede_ver_tablero,
+        "puede_cargar_tablero": puede_cargar_tablero, "tiene_acceso": tiene_acceso,
     }
     if permisos:
         contexto["productividad"] = consultar_resumen(resumen_productividad)
