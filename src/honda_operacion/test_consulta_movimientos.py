@@ -129,6 +129,7 @@ class ConsultaMovimientosTests(TestCase):
 class MigracionMovimientosTests(TransactionTestCase):
     def test_otorga_permiso_al_grupo_existente_y_lo_retira_al_revertir(self):
         anterior = [("honda_operacion", "0007_hojas_y_contratos")]
+        movimientos = [("honda_operacion", "0008_permiso_movimientos")]
         ejecutor = MigrationExecutor(connection)
         actual = ejecutor.loader.graph.leaf_nodes()
         try:
@@ -138,7 +139,7 @@ class MigracionMovimientosTests(TransactionTestCase):
             grupo.permissions.add(previo)
             otro = Group.objects.create(name="Otro grupo")
 
-            MigrationExecutor(connection).migrate(actual)
+            MigrationExecutor(connection).migrate(movimientos)
             self.assertEqual(set(grupo.permissions.values_list("codename", flat=True)),
                              {"ver_ingesta", "ver_movimientos"})
             self.assertFalse(otro.permissions.exists())

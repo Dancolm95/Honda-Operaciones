@@ -3,8 +3,8 @@
 **Spec:** [`spec.md`](spec.md), versión 0.3 **aprobada explícitamente por
 Daniel el 21-dic-2026**; el enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
-**Estado:** T01 habilitada y pendiente de implementación; T02–T04 pendientes y
-bloqueadas por sus dependencias. Cada sesión implementa una sola tarea
+**Estado:** T01 implementada, pendiente de revisión; T02–T04 pendientes de
+sus dependencias. Cada sesión implementa una sola tarea
 desbloqueada, con pruebas y commit local. Confirmado el tablero simplificado;
 la información se verifica conforme avancen las tareas.
 
@@ -12,7 +12,7 @@ la información se verifica conforme avancen las tareas.
 
 | ID | Resultado | Depende de | Hecho cuando | Estado / evidencia |
 | --- | --- | --- | --- | --- |
-| T01 | Carga delgada de los cinco crudos y control de fórmulas | spec v0.3 aprobada; PRODUCTIVIDAD | Con la fecha 03-12-2026, los cinco crudos y `Base`, la carga queda completa y el cálculo devuelve los ocho números de control; repetir un archivo no duplica; falta un crudo se marca incompleto; el caso 02-12 da packing 581 según R10. | [ ] Pendiente |
+| T01 | Carga delgada de los cinco crudos y control de fórmulas | spec v0.3 aprobada; PRODUCTIVIDAD | Con la fecha 03-12-2026, los cinco crudos y `Base`, la carga queda completa y el cálculo devuelve los ocho números de control; repetir un archivo no duplica; falta un crudo se marca incompleto; el caso 02-12 da packing 581 según R10. | [x] Implementada 21-dic-2026. Pendiente de revisión. |
 | T02 | Pantalla Local y plan mensual | T01 | `/local/` muestra 429/570, plan mensual y `% avance`, listas por usuario con nombres de `Base`, «Sin asignar» cuando corresponda y las 47 filas del detalle de `PACKING NUEVO`; cambiar el plan recalcula sin tocar crudos. | [ ] Pendiente |
 | T03 | Pantalla Recepción y parámetros por factura | T01 | `/recepcion/` muestra plan 11531, avanzado 2464, pendiente 9067, creación 383 contra 02-12, reposición 627 y pendiente de reposición 402; la tabla por factura muestra `LC`, `LT`, `LP`, estatus, proveedor, tipo y observaciones; sin corte anterior muestra «sin corte anterior». | [ ] Pendiente |
 | T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [ ] Pendiente |
@@ -21,8 +21,8 @@ la información se verifica conforme avancen las tareas.
 
 ### T01 — Carga de cinco crudos y control de fórmulas
 
-- [ ] Habilitada el 21-dic-2026; pendiente de implementación. Es la única tarea
-  que debe implementarse en esta sesión.
+- [x] Habilitada e implementada el 21-dic-2026 en `task/tablero-T01`.
+  Pendiente de revisión por OpenCode.
 - **Fuente:** `spec.md` R01, R02, R04, R05, R07, R08, R10 y C01; §6 y §7.2–§7.3.
 - **Alcance:**
   - Crear `ArchivoTablero` (`tipo`, `nombre`, `sha256` único, `filas` JSON con
@@ -69,9 +69,42 @@ la información se verifica conforme avancen las tareas.
   versión corregida del mismo corte y tipo queda vigente conservando el intento
   anterior; falta un crudo se muestra como carga incompleta sin totales
   parciales; el caso 02-12 da 581 con R10.
-- **Evidencia:** pendiente. Debe incluir `.venv/bin/python src/manage.py test
-  honda_operacion.test_tablero`, la ejecución de `control_tablero` con los
-  archivos reales y los chequeos de `spec.md` §7.4.
+- **Evidencia (21-dic-2026):**
+  - Daniel confirmó el 21-dic-2026 que `SPT09567` pertenece a Kits hasta que se
+    confirme lo contrario. La exclusión se aplica en las cargas de TABLERO,
+    incluidas las fechas nuevas; las correcciones individuales siguen por corte.
+  - Migración `0010_tablero`: modelos `ArchivoTablero` y `CargaTablero`, permiso
+    `ver_tablero` otorgado al grupo existente y campo SHA-256 en el almacén de
+    PRODUCTIVIDAD. Los reportes anteriores conservan sus versiones; al recibir
+    un archivo con el mismo nombre y filas de origen se registra la huella de
+    esa carga en la versión existente. Los crudos restantes guardan las celdas
+    originales con sus coordenadas y huella de archivo. Las faltas se derivan
+    de los archivos vigentes del corte; la Base se reutiliza por corte.
+  - Comparación con `produccion.py` y `usuarios.py`: se conservan las filas SP y
+    Kits y los totales publicados según PRODUCTIVIDAD; las asignaciones salen
+    de `Base!A:C` y `Base!H:I`. Frente a `despacho_3001.py`, se aplicaron los tres
+    filtros aprobados por Daniel en R10 y el truncamiento de `LINEASPENDIENTES`
+    por fila. En 02-12 se conservaron 57 filas, con 9 líneas avanzadas y packing
+    581 (SAP 572); en 03-12 se conservaron 47 filas y packing 570. No se consultó
+    `ZLP_99`. `despacho_3005.py` solo es antecedente del truncamiento.
+  - `.venv/bin/python src/manage.py test honda_operacion.test_tablero` — 12
+    pruebas, OK. Cargas HTTP reales, repetición y corrección de ambos almacenes,
+    reutilización de cierre, faltantes, Base pendiente, alias ambiguos,
+    creación, controles R10, procedencia, rechazo atómico, permisos y CSRF.
+  - `.venv/bin/python src/manage.py test honda_operacion` — 127 pruebas, OK.
+  - `.venv/bin/python src/manage.py check` — sin incidencias.
+  - `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`
+    — sin incidencias.
+  - `.venv/bin/python src/manage.py makemigrations --check --dry-run` — sin
+    cambios pendientes.
+  - `.venv/bin/python src/manage.py control_tablero --data-dir data` — control
+    correcto con XLSX reales: 02-12 packing 581; 03-12 picking 429, packing
+    570, plan 11531, avanzado 2464, pendiente 9067, creación 383, reposición
+    627 y pendiente de reposición 402.
+  - `git diff --check` — sin incidencias.
+  - Persistencia, migración y permisos verificados con SQLite temporal de
+    pruebas. Integración en la base piloto real pendiente de revisión; no se
+    aplicaron migraciones ni cargas sobre ella.
 
 ### T02 — Pantalla Local y plan mensual
 

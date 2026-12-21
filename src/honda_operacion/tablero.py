@@ -1,0 +1,263 @@
+"""Lectura de crudos y cálculos fijos del tablero Local y Recepción."""
+
+from collections import defaultdict
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
+from hashlib import sha256
+
+from django.db import transaction
+from django.db.models import Min
+
+from .consulta_ingesta import mostrar_fecha
+from .models import CargaTablero, CierreProductividad
+from .productividad import (
+    REGLAS_POR_CORTE, asignar_personas, clasificar_filas, conciliar_totales_reporte,
+    leer_base, leer_hoja, numero, resolver_asignacion_base,
+)
+
+CENTROS = ("3001", "3005")
+PACKING = "PACKING NUEVO"
+PENDIENTES = "PENDIENTES"
+EXPORTACION = "RESUMEN EXPORTACION"
+BASE = "Base"
+CRUDOS = (*CENTROS, PACKING, PENDIENTES, EXPORTACION)
+SIN_ASIGNAR = "Sin asignar"
+# Confirmación de Daniel del 21-dic-2026, vigente hasta nueva confirmación.
+KITS = {"SPT09567"}
+ENCABEZADOS = {
+    PACKING: dict(zip("ABCDEFGHIJKLMNOPQ", (
+        "Transporte", "Nombre us. asig. DT", "Fecha de creación DT", "Dest. Mercancia",
+        "Fecha cierre embalaje", "% Picking", "% Segregación", "Status Embalaje", "% Avance",
+        "Numero de cajas", "Total repuestos", "Número de piezas", "Cantidad entregas",
+        "Usuario cierra embalaje", "Nombre del transportista", "Agencia transporte",
+        "Status global Trans.",
+    ))),
+    PENDIENTES: dict(zip("ABCDEFGHI", (
+        "Número de orden de transporte", "Cola", "Prioridad orden transporte",
+        "Clase de transporte", "Fecha creación", "Hora creación", "Tmp.planif.sist.WM",
+        "Un.tiempo", "Centro",
+    ))),
+    EXPORTACION: dict(zip("ABCDEFGHIJKLMNOPQRS", (
+        "Referencia", "Documento", "Nº de factura", "Documento compras", "ETA Honda",
+        "Nro Bultos", "Nombre de proveedor", "Cant. Lineas", "Lineas Ingresadas",
+        "Ctd.Ln. Pendientes", "% Avance Ln.", "Estatus Ln.", "Fecha inicio", "Fecha fin",
+        "Cant. Pedido", "Cant. Entregado", "Cant. por entregar", "% Avance", "Tratado por",
+    ))),
+    BASE: {"A": "Usuario", "B": "AREA", "C": "Personal", "H": "Personal", "I": "Personal"},
+}
+
+
+def hoja_validada(archivo, hoja, columnas=None):
+    filas = leer_hoja(archivo, hoja, con_formatos=True)
+    for fila, celdas in filas.items():
+        for columna, celda in celdas.items():
+            if (columnas is None or columna in columnas) and celda.tipo == "e":
+                raise ValueError(f"{archivo.name}, {hoja}!{columna}{fila}: error XLSX {celda.valor}")
+    return {fila: {col: celda.valor for col, celda in celdas.items()
+                   if columnas is None or col in columnas}
+            for fila, celdas in filas.items()}
+
+
+def fecha_presentacion(valor):
+    valor = valor.strip()
+    if not valor:
+        return None
+    try:
+        serial = Decimal(valor)
+    except InvalidOperation:
+        pass
+    else:
+        if serial.is_finite():
+            return mostrar_fecha(serial)
+    for formato in ("%d/%m/%Y", "%d.%m.%Y", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(valor, formato).strftime("%d/%m/%Y")
+        except ValueError:
+            continue
+    return None
+
+
+def decimal_celda(valor, archivo, fila, columna):
+    try:
+        cantidad = Decimal(valor)
+        if cantidad.is_finite():
+            return cantidad
+    except InvalidOperation:
+        pass
+    raise ValueError(f"{archivo}, Sheet1!{columna}{fila}: número inválido {valor!r}")
+
+
+def validar_fila(tipo, archivo, fila, celdas):
+    enteros = {EXPORTACION: "HIJOPQ"}
+    fechas = {PACKING: "CE", PENDIENTES: "E", EXPORTACION: "EMN"}
+    for col in enteros.get(tipo, ""):
+        numero(celdas.get(col, ""), archivo, fila, f"Sheet1!{col}")
+    if tipo == PACKING:
+        for col in "JKLM":
+            if celdas.get(col, "").strip():
+                numero(celdas[col], archivo, fila, f"Sheet1!{col}")
+        for col in "FGI":
+            if celdas.get(col, "").strip():
+                decimal_celda(celdas[col], archivo, fila, col)
+    if tipo == PENDIENTES:
+        decimal_celda(celdas.get("G", ""), archivo, fila, "G")
+    if tipo == EXPORTACION and celdas.get("F", ""):
+        numero(celdas["F"], archivo, fila, "Sheet1!F")
+    for col in fechas.get(tipo, ""):
+        valor = celdas.get(col, "")
+        if valor.strip() and fecha_presentacion(valor) is None:
+            raise ValueError(f"{archivo}, Sheet1!{col}{fila}: fecha inválida {valor!r}")
+
+
+def leer_crudo(archivo, tipo):
+    hoja = BASE if tipo == BASE else "Sheet1"
+    encabezados = ENCABEZADOS[tipo]
+    filas = hoja_validada(archivo, hoja, encabezados if tipo == BASE else None)
+    for col, esperado in encabezados.items():
+        encontrado = filas.get(1, {}).get(col)
+        if encontrado != esperado:
+            raise ValueError(f"{archivo.name}, {hoja}!{col}1: encabezado esperado {esperado!r}, encontrado {encontrado!r}")
+    if tipo == BASE:
+        leer_base(archivo, filas)
+    registros = []
+    for fila, celdas in sorted(filas.items()):
+        if fila == 1 or not any(valor.strip() for valor in celdas.values()):
+            continue
+        validar_fila(tipo, archivo.name, fila, celdas)
+        registros.append({"archivo": archivo.name, "hoja": hoja, "fila": fila, "celdas": celdas})
+    return registros
+
+
+def maestras(filas):
+    celdas = {fila["fila"]: fila["celdas"] for fila in filas}
+    celdas[1] = ENCABEZADOS[BASE]
+    codigos = leer_base(BASE, celdas)
+    alias = defaultdict(set)
+    for fila, valores in celdas.items():
+        if fila != 1 and valores.get("H", "").strip():
+            alias[valores["H"].strip()].add(valores.get("I", "").strip())
+    return codigos, alias
+
+
+def leer_sap(archivo, centro):
+    hoja_validada(archivo, "Sheet1")
+    filas = conciliar_totales_reporte(archivo, centro)
+    clasificar_filas(filas, KITS)
+    for fila in filas:
+        fila.update(hoja="Sheet1", columnas=dict(zip(
+            ("codigo_sap_original", "nombre_sap", "recepcion", "picking", "packing", "mantenimiento", "total_sap"),
+            "ABCDEFG",
+        )))
+    return filas
+
+
+def asignar_sap(filas, base, corte):
+    # Las correcciones individuales siguen limitadas al corte y a la maestra confirmada.
+    reglas = next((reglas for (fecha, _), reglas in REGLAS_POR_CORTE.items() if fecha == corte), {})
+    correcciones = {codigo: persona for codigo, persona in reglas.get("correcciones", {}).items()
+                   if persona in base.get(codigo, set())}
+    asignar_personas(filas, base, correcciones)
+
+
+def packing_vigente(filas):
+    detalle = []
+    for fila in filas:
+        celdas = fila["celdas"]
+        # El ETL usa cero cuando no se registra avance o cantidad de repuestos.
+        avance = float(celdas.get("I", "").strip() or "0")
+        cierre = celdas.get("N", "")
+        if not celdas.get("C", "").strip() or (not cierre.strip() and avance == 100) or cierre.startswith("SP0"):
+            continue
+        total = int(Decimal(celdas.get("K", "").strip() or "0"))
+        # El ETL calcula con float y trunca las líneas pendientes de cada fila.
+        pendientes = int(total - total * (avance / 100.0))
+        detalle.append({**fila, "LINEASPENDIENTES": pendientes, "lineas_avanzadas": total - pendientes,
+                        "fecha_creacion": fecha_presentacion(celdas["C"]),
+                        "fecha_cierre": fecha_presentacion(celdas.get("E", ""))})
+    return detalle
+
+
+def conteo(filas, columna):
+    return sum(int(Decimal(fila["celdas"][columna])) for fila in filas)
+
+
+def persona_unica(candidatos):
+    return resolver_asignacion_base("", candidatos, {})[0] or SIN_ASIGNAR
+
+
+def calcular(crudos, base=None, exportacion_anterior=None):
+    faltantes = [tipo for tipo in CRUDOS if tipo not in crudos]
+    resultado = {"estado": "carga incompleta" if faltantes else "carga completa",
+                 "faltantes": faltantes, "base_pendiente": base is None}
+    if faltantes:
+        return resultado
+    codigos, alias = maestras(base or [])
+    local = [fila for fila in crudos["3001"] if fila["categoria"] == "MP"]
+    exportacion = [fila for fila in crudos["3005"] if fila["categoria"] == "MP"]
+    detalle = packing_vigente(crudos[PACKING])
+    picking_por_persona = defaultdict(int)
+    packing_por_persona = defaultdict(int)
+    for fila in local:
+        persona = persona_unica(codigos.get(fila["codigo_sap"], set()))
+        picking_por_persona[persona] += fila["picking"]
+        packing_por_persona[persona] += fila["packing"]
+    for fila in detalle:
+        persona = persona_unica(alias.get(fila["celdas"].get("B", "").strip(), set()))
+        packing_por_persona[persona] += fila["lineas_avanzadas"]
+    facturas = crudos[EXPORTACION]
+    avanzado = conteo(facturas, "I")
+    pendiente_reposicion = sum((Decimal(fila["celdas"]["G"]) for fila in crudos[PENDIENTES]
+                               if fila["celdas"].get("D") == "E"), Decimal(0))
+    if pendiente_reposicion == pendiente_reposicion.to_integral_value():
+        pendiente_reposicion = int(pendiente_reposicion)
+    resultado.update(
+        picking=sum(picking_por_persona.values()), packing=sum(packing_por_persona.values()),
+        plan_mes=conteo(facturas, "H"), avanzado=avanzado, pendiente=conteo(facturas, "J"),
+        creacion=None if exportacion_anterior is None else avanzado - conteo(exportacion_anterior, "I"),
+        reposicion=sum(fila["recepcion"] for fila in local + exportacion),
+        pendiente_reposicion=pendiente_reposicion,
+        picking_por_persona=dict(picking_por_persona), packing_por_persona=dict(packing_por_persona),
+        detalle_packing=detalle, facturas=[{**fila, "fecha_inicio": fecha_presentacion(fila["celdas"].get("M", "")),
+                                         "fecha_fin": fecha_presentacion(fila["celdas"].get("N", ""))} for fila in facturas],
+    )
+    return resultado
+
+
+def archivo_vigente(corte, tipo):
+    # Una repetición de una versión histórica no reemplaza la versión vigente.
+    carga = (CargaTablero.objects.filter(corte=corte, archivo__tipo=tipo)
+             .values("archivo_id").annotate(primera=Min("pk")).order_by("-primera").first())
+    if carga is None:
+        return None
+    return CargaTablero.objects.select_related("archivo").get(pk=carga["primera"]).archivo
+
+
+def base_vigente(corte):
+    fecha = (CargaTablero.objects.filter(corte__lte=corte, archivo__tipo=BASE)
+             .order_by("-corte").values_list("corte", flat=True).first())
+    return archivo_vigente(fecha, BASE) if fecha is not None else None
+
+
+@transaction.atomic
+def obtener_corte(corte):
+    crudos = {}
+    try:
+        cierre = CierreProductividad.objects.get(fecha_operativa=corte)
+    except CierreProductividad.DoesNotExist:
+        pass
+    else:
+        crudos.update({reporte.centro: reporte.filas for reporte in cierre.reportes.filter(activo=True)})
+    for tipo in (PACKING, PENDIENTES, EXPORTACION):
+        archivo = archivo_vigente(corte, tipo)
+        if archivo is not None:
+            crudos[tipo] = archivo.filas
+    base = base_vigente(corte)
+    anterior = (CargaTablero.objects.filter(corte__lt=corte, archivo__tipo=EXPORTACION)
+                .order_by("-corte").values_list("corte", flat=True).first())
+    exportacion_anterior = archivo_vigente(anterior, EXPORTACION) if anterior is not None else None
+    return calcular(crudos, base.filas if base else None,
+                    exportacion_anterior.filas if exportacion_anterior else None)
+
+
+def huella(archivo):
+    return sha256(archivo.read_bytes()).hexdigest()

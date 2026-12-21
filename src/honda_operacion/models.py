@@ -1,4 +1,5 @@
 from django.db import models
+from django.conf import settings
 
 
 class CierreProductividad(models.Model):
@@ -14,6 +15,7 @@ class ReporteProductividad(models.Model):
     )
     centro = models.CharField(max_length=4)
     archivo = models.CharField(max_length=255)
+    sha256 = models.CharField(max_length=64, null=True, blank=True)
     extraido_en = models.DateTimeField(null=True, blank=True)
     filas = models.JSONField()
     activo = models.BooleanField(default=True)
@@ -147,3 +149,24 @@ class HojaVigente(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["corte", "nombre"], name="una_hoja_vigente_por_corte_nombre"),
         ]
+
+
+class ArchivoTablero(models.Model):
+    tipo = models.CharField(max_length=30)
+    nombre = models.CharField(max_length=255)
+    sha256 = models.CharField(max_length=64, unique=True)
+    filas = models.JSONField()
+
+    class Meta:
+        permissions = [("ver_tablero", "Puede consultar el tablero")]
+
+
+class CargaTablero(models.Model):
+    archivo = models.ForeignKey(ArchivoTablero, on_delete=models.PROTECT, related_name="cargas")
+    corte = models.DateField()
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    registrada_en = models.DateTimeField(auto_now_add=True)
+    repetida = models.BooleanField()
+
+    class Meta:
+        ordering = ["-pk"]

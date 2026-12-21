@@ -137,7 +137,7 @@ def _leer_hoja(archivo, nombre_hoja, *, contenido=None, con_formatos=False):
             referencia = celda.get("r", "")
             coincidencia = CELL_REF.fullmatch(referencia)
             if coincidencia is None:
-                raise ValueError(f"{archivo}: referencia de celda inválida {referencia!r}")
+                raise ValueError(f"{archivo}, {nombre_hoja}: referencia de celda inválida {referencia!r}")
 
             columna, numero_fila = coincidencia.groups()
             tipo = celda.get("t", "n")
@@ -338,7 +338,7 @@ def leer_reporte_sap(archivo, centro):
         filas_por_codigo[codigo] = fila
 
         componentes = [
-            numero(celdas.get(columna, ""), archivo, fila, columna)
+            numero(celdas.get(columna, ""), archivo, fila, f"Sheet1!{columna}")
             for columna in ACTIVIDADES
         ]
         registros.append({
@@ -352,7 +352,7 @@ def leer_reporte_sap(archivo, centro):
             "picking": componentes[1],
             "packing": componentes[2],
             "mantenimiento": componentes[3],
-            "total_sap": numero(celdas.get("G", ""), archivo, fila, "G"),
+            "total_sap": numero(celdas.get("G", ""), archivo, fila, "Sheet1!G"),
         })
     return registros
 
@@ -383,7 +383,7 @@ def clasificar_filas(registros, kits):
             categoria, motivo = "Honda", "personal Honda"
         else:
             fila = registro["fila"]
-            raise ValueError(f"{registro['archivo']}, A{fila}: prefijo SAP desconocido {codigo!r}")
+            raise ValueError(f"{registro['archivo']}, Sheet1!A{fila}: prefijo SAP desconocido {codigo!r}")
 
         registro["categoria"] = categoria
         registro["motivo_exclusion"] = motivo

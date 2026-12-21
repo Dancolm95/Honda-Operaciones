@@ -9,6 +9,7 @@ from django.views.decorators.http import require_safe
 
 from .carga import cargar
 from .carga_ingesta import cargar_ingesta
+from .carga_tablero import cargar_tablero
 from .consulta import consultar, versiones
 from .consulta_ingesta import consultar_ingesta
 from .consulta_movimientos import consultar_movimientos, detalle_movimiento
@@ -27,6 +28,7 @@ urlpatterns = [
     path("static/<path:path>", serve, {"document_root": Path(__file__).with_name("static")}),
     path("", inicio, name="inicio"),
     path("cargar/", cargar, name="cargar"),
+    path("tablero/cargar/", cargar_tablero, name="cargar_tablero"),
     path("ingesta/", consultar_ingesta, name="consultar_ingesta"),
     path("ingesta/cargar/", cargar_ingesta, name="cargar_ingesta"),
     path("movimientos/", consultar_movimientos, name="consultar_movimientos"),

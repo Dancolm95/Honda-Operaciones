@@ -1,0 +1,251 @@
+"""Controles del tablero sobre XLSX reales y persistencia SQLite de pruebas."""
+
+from datetime import date
+from hashlib import sha256
+from io import BytesIO, StringIO
+from zipfile import ZipFile
+import xml.etree.ElementTree as ET
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group, Permission
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+from django.test import Client, TestCase, TransactionTestCase
+from django.urls import reverse
+
+from .acceso import ROL
+from .carga_tablero import CAMPOS
+from .management.commands.control_tablero import CONTROL_03, archivos_control
+from .models import ArchivoTablero, CargaTablero, CierreProductividad, ReporteProductividad
+from .tablero import BASE, PACKING, PENDIENTES, EXPORTACION, archivo_vigente, obtener_corte
+from .test_ingesta import editar_hojas, poner_celda
+
+
+DATA = settings.BASE_DIR / "data"
+DIA02 = date(2026, 12, 2)
+DIA03 = date(2026, 12, 3)
+
+
+def archivo_editado(ruta, cambios):
+    salida = BytesIO()
+    with ZipFile(ruta) as origen, ZipFile(salida, "w") as destino:
+        for parte in origen.infolist():
+            datos = origen.read(parte)
+            if parte.filename == "xl/worksheets/sheet1.xml":
+                hoja = ET.fromstring(datos)
+                for celda, valor in cambios.items():
+                    poner_celda(hoja, celda, valor)
+                datos = ET.tostring(hoja)
+            destino.writestr(parte, datos)
+    return SimpleUploadedFile(ruta.name, salida.getvalue())
+
+
+class TableroTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.staff = get_user_model().objects.create_user("staff-tablero", is_staff=True)
+        cls.lector = get_user_model().objects.create_user("lector-tablero")
+        cls.lector.user_permissions.add(Permission.objects.get(codename="ver_tablero"))
+
+    def setUp(self):
+        self.url = reverse("cargar_tablero")
+        self.client.force_login(self.staff)
+
+    def datos(self, dia, *, omitir=(), corte=None):
+        rutas = archivos_control(DATA, dia)
+        return {"corte": (corte or date(2026, 12, dia)).isoformat(), **{
+            campo: SimpleUploadedFile(rutas[tipo].name, rutas[tipo].read_bytes())
+            for campo, tipo in CAMPOS.items() if tipo not in omitir
+        }}
+
+    def cargar(self, dia, *, omitir=(), corte=None, cambios=None):
+        datos = self.datos(dia, omitir=omitir, corte=corte)
+        datos.update(cambios or {})
+        respuesta = self.client.post(self.url, datos, follow=True)
+        self.assertEqual(respuesta.redirect_chain, [(self.url, 302)], respuesta.content.decode())
+        return respuesta
+
+    def test_controles_reales_y_creacion(self):
+        respuesta = self.cargar(2)
+        self.assertContains(respuesta, "sin corte anterior")
+        resultado02 = obtener_corte(DIA02)
+        self.assertEqual(resultado02["packing"], 581)
+        self.assertEqual(sum(fila["lineas_avanzadas"] for fila in resultado02["detalle_packing"]), 9)
+        self.assertEqual(len(resultado02["detalle_packing"]), 57)
+        self.cargar(3, omitir=(BASE,))
+        resultado = obtener_corte(DIA03)
+        self.assertEqual({campo: resultado[campo] for campo in CONTROL_03}, CONTROL_03)
+        self.assertEqual(resultado["estado"], "carga completa")
+        self.assertFalse(resultado["base_pendiente"])
+        self.assertEqual(len(resultado["detalle_packing"]), 47)
+        self.assertEqual(sum(resultado["picking_por_persona"].values()), 429)
+        self.assertEqual(sum(resultado["packing_por_persona"].values()), 570)
+        self.assertEqual(ReporteProductividad.objects.count(), 4)
+        self.assertEqual(ArchivoTablero.objects.count(), 7)
+        packing = archivo_vigente(DIA03, PACKING)
+        primera = packing.filas[0]
+        self.assertEqual((primera["hoja"], primera["fila"], primera["celdas"]["C"]), ("Sheet1", 2, "46359"))
+        self.assertEqual(packing.sha256, sha256((DATA / packing.nombre).read_bytes()).hexdigest())
+
+    def test_repetir_y_corregir_conserva_versiones(self):
+        self.cargar(3)
+        original = obtener_corte(DIA03)
+        self.cargar(3)
+        self.assertEqual(obtener_corte(DIA03), original)
+        self.assertEqual(ArchivoTablero.objects.count(), 4)
+        self.assertEqual(CargaTablero.objects.count(), 8)
+        self.assertEqual(CargaTablero.objects.filter(repetida=True).count(), 4)
+        self.assertEqual(ReporteProductividad.objects.count(), 2)
+        self.assertEqual(CierreProductividad.objects.get().cargas.count(), 2)
+        rutas = archivos_control(DATA, 3)
+        correccion = archivo_editado(rutas[EXPORTACION], {"I2": "15"})
+        self.cargar(3, cambios={"exportacion": correccion})
+        vigente = archivo_vigente(DIA03, EXPORTACION)
+        self.assertEqual(obtener_corte(DIA03)["avanzado"], 2465)
+        self.assertEqual(ArchivoTablero.objects.filter(tipo=EXPORTACION).count(), 2)
+        self.cargar(3)
+        self.assertEqual(archivo_vigente(DIA03, EXPORTACION), vigente)
+        self.assertEqual(obtener_corte(DIA03)["avanzado"], 2465)
+        # Una versión SAP corregida activa sus valores sin duplicar el cierre.
+        fila = next(f for f in ReporteProductividad.objects.get(centro="3001").filas if f["categoria"] == "MP")
+        corregido = archivo_editado(rutas["3001"], {f"D{fila['fila']}": str(fila["picking"] + 1)})
+        self.cargar(3, cambios={"reporte_3001": corregido})
+        self.assertEqual(obtener_corte(DIA03)["picking"], 430)
+        self.assertEqual(ReporteProductividad.objects.filter(centro="3001").count(), 2)
+        self.cargar(3)
+        self.assertEqual(obtener_corte(DIA03)["picking"], 430)
+        self.assertEqual(CierreProductividad.objects.count(), 1)
+
+    def test_reutiliza_cierre_productividad_anterior_a_t01(self):
+        call_command("guardar_cierre", stdout=StringIO())
+        cierre = CierreProductividad.objects.get()
+        versiones = list(cierre.reportes.values_list("pk", flat=True))
+        self.cargar(2)
+        self.assertEqual(CierreProductividad.objects.get().pk, cierre.pk)
+        self.assertCountEqual(cierre.reportes.values_list("pk", flat=True), versiones)
+        self.assertTrue(all(reporte.sha256 for reporte in cierre.reportes.all()))
+        self.assertEqual(obtener_corte(DIA02)["packing"], 581)
+
+    def test_faltantes_base_pendiente_y_completar_corte(self):
+        respuesta = self.cargar(3, omitir=("3005", PENDIENTES, BASE))
+        self.assertContains(respuesta, "carga incompleta")
+        self.assertContains(respuesta, "3005, PENDIENTES")
+        self.assertContains(respuesta, "Base pendiente")
+        self.assertNotContains(respuesta, "Picking real 3001")
+        self.assertEqual(obtener_corte(DIA03), {
+            "estado": "carga incompleta", "faltantes": ["3005", PENDIENTES], "base_pendiente": True,
+        })
+        respuesta = self.cargar(3, omitir=("3001", PACKING, EXPORTACION, BASE))
+        self.assertContains(respuesta, "carga completa")
+        self.assertContains(respuesta, "Base pendiente")
+        self.assertContains(respuesta, "429")
+        resultado = obtener_corte(DIA03)
+        self.assertEqual(resultado["picking_por_persona"], {"Sin asignar": 429})
+        self.assertEqual(resultado["packing"], 570)
+        self.cargar(2, omitir=("3001", "3005", PACKING, PENDIENTES, EXPORTACION))
+        self.assertFalse(obtener_corte(DIA03)["base_pendiente"])
+
+    def test_creacion_usa_exportacion_previa_mas_cercana_aunque_incompleta(self):
+        self.cargar(2, omitir=("3001", "3005", PENDIENTES, PACKING, BASE))
+        self.cargar(3)
+        self.assertEqual(obtener_corte(DIA03)["creacion"], 383)
+
+    def test_r10_filtros_y_truncamiento_por_fila(self):
+        rutas = archivos_control(DATA, 2)
+        # Cada una de estas tres filas tiene avance pero se excluye por una condición distinta.
+        packing = archivo_editado(rutas[PACKING], {
+            "C2": "", "I3": "100", "N3": "", "I4": "50", "N4": "SP01234",
+            "I5": "50", "K5": "3", "N5": "SPT12345",
+        })
+        self.cargar(2, cambios={"packing": packing})
+        filas = obtener_corte(DIA02)["detalle_packing"]
+        self.assertEqual(len(filas), 54)
+        fila5 = next(fila for fila in filas if fila["fila"] == 5)
+        self.assertEqual(fila5["LINEASPENDIENTES"], 1)
+        self.assertEqual(fila5["lineas_avanzadas"], 2)
+        self.assertEqual(len(archivo_vigente(DIA02, PACKING).filas), 57)
+
+    def test_clasificacion_mp_en_fecha_nueva(self):
+        corte = date(2026, 12, 4)
+        self.cargar(3, corte=corte, omitir=(BASE,))
+        reporte = ReporteProductividad.objects.get(centro="3001")
+        self.assertEqual(next(f["categoria"] for f in reporte.filas if f["codigo_sap"] == "SPT09567"), "Kits")
+        self.assertEqual(obtener_corte(corte)["picking"], 429)
+
+    def test_base_alias_y_procedencia_textual(self):
+        rutas = archivos_control(DATA, 2)
+        alias = "AROCHA SANCHEZ, ALBERTO EMILIO"
+
+        def asignar_alias(hoja):
+            poner_celda(hoja, "H2", alias)
+            poner_celda(hoja, "I2", "AROCHA SANCHEZ ALBERTO EMILIO")
+            poner_celda(hoja, "H3", "ROSALES ESTRELLA, JHOSVET RAFAEL")
+            poner_celda(hoja, "I3", "Persona A")
+            poner_celda(hoja, "H4", "ROSALES ESTRELLA, JHOSVET RAFAEL")
+            poner_celda(hoja, "I4", "Persona B")
+
+        base = SimpleUploadedFile("base.xlsx", editar_hojas({"Base": asignar_alias}))
+        packing = archivo_editado(rutas[PACKING], {"A2": " 000390868 ", "C2": "46358.0"})
+        self.cargar(2, cambios={"base": base, "packing": packing})
+        resultado = obtener_corte(DIA02)
+        self.assertEqual(resultado["packing_por_persona"]["AROCHA SANCHEZ ALBERTO EMILIO"], 118)
+        self.assertEqual(resultado["packing_por_persona"]["Sin asignar"], 3)
+        self.assertEqual(resultado["detalle_packing"][0]["celdas"]["A"], " 000390868 ")
+        self.assertEqual(resultado["detalle_packing"][0]["celdas"]["C"], "46358.0")
+        self.assertEqual(resultado["detalle_packing"][0]["fecha_creacion"], "02/12/2026")
+
+    def test_rechaza_archivo_invalido_sin_guardar_ninguno(self):
+        rutas = archivos_control(DATA, 3)
+        for cambios, espera in (({"G1": "No es el encabezado"}, "Sheet1!G1"), ({"G2": "error"}, "Sheet1!G2")):
+            with self.subTest(cambios=cambios):
+                respuesta = self.client.post(self.url, {**self.datos(3), "pendientes": archivo_editado(rutas[PENDIENTES], cambios)})
+                self.assertContains(respuesta, "No se guardó la carga")
+                self.assertContains(respuesta, rutas[PENDIENTES].name)
+                self.assertContains(respuesta, espera)
+                self.assertFalse(ArchivoTablero.objects.exists())
+                self.assertFalse(CierreProductividad.objects.exists())
+        respuesta = self.client.post(self.url, {**self.datos(3), "packing": SimpleUploadedFile("ilegible.xlsx", b"no XLSX")})
+        self.assertContains(respuesta, "ilegible.xlsx")
+        self.assertFalse(CargaTablero.objects.exists())
+
+    def test_permisos_y_csrf(self):
+        self.client.logout()
+        self.assertRedirects(self.client.get(self.url), reverse("ingresar") + "?next=" + self.url)
+        self.client.force_login(self.lector)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(self.client.post(self.url, self.datos(3)).status_code, 403)
+        cliente = Client(enforce_csrf_checks=True)
+        cliente.force_login(self.staff)
+        self.assertEqual(cliente.post(self.url, self.datos(3)).status_code, 403)
+        self.assertFalse(ArchivoTablero.objects.exists())
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get(self.url), 'type="file"', count=6)
+
+    def test_comando_control(self):
+        salida = StringIO()
+        call_command("control_tablero", "--data-dir", str(DATA), stdout=salida)
+        self.assertIn("packing: 581", salida.getvalue())
+        self.assertIn("creacion: 383", salida.getvalue())
+        self.assertFalse(CierreProductividad.objects.exists())
+
+
+class MigracionTableroTests(TransactionTestCase):
+    def test_permiso_grupo_existente(self):
+        anterior = [("honda_operacion", "0009_hojas_por_carga")]
+        ejecutor = MigrationExecutor(connection)
+        actual = ejecutor.loader.graph.leaf_nodes()
+        try:
+            ejecutor.migrate(anterior)
+            grupo = Group.objects.create(name=ROL)
+            otro = Group.objects.create(name="Otro grupo")
+            grupo.permissions.add(Permission.objects.get(codename="ver_movimientos"))
+            MigrationExecutor(connection).migrate(actual)
+            self.assertEqual(set(grupo.permissions.values_list("codename", flat=True)), {"ver_movimientos", "ver_tablero"})
+            self.assertFalse(otro.permissions.exists())
+            MigrationExecutor(connection).migrate(anterior)
+            self.assertEqual(list(grupo.permissions.values_list("codename", flat=True)), ["ver_movimientos"])
+        finally:
+            MigrationExecutor(connection).migrate(actual)
