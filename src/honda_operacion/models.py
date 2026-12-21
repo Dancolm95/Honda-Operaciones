@@ -1,5 +1,6 @@
 from django.db import models
 from django.conf import settings
+from django.core.validators import RegexValidator
 
 
 class CierreProductividad(models.Model):
@@ -170,3 +171,22 @@ class CargaTablero(models.Model):
 
     class Meta:
         ordering = ["-pk"]
+
+
+class ParametroLocal(models.Model):
+    periodo = models.CharField(
+        max_length=7, unique=True,
+        validators=[RegexValidator(
+            r"\A(?!0000)[0-9]{4}-(0[1-9]|1[0-2])\Z",
+            message="Ingrese un período con formato YYYY-MM.",
+        )],
+    )
+    plan_picking = models.PositiveIntegerField(null=True, blank=True)
+    plan_packing = models.PositiveIntegerField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "parámetro local"
+        verbose_name_plural = "parámetros locales"
+
+    def __str__(self):
+        return self.periodo

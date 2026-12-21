@@ -15,6 +15,7 @@ PERMISOS = {codigo for codigo, _ in ReporteProductividad._meta.permissions}
 PERMISO_ARCHIVAR = "honda_operacion.archivar_libro"
 PERMISO_VER_INGESTA = "honda_operacion.ver_ingesta"
 PERMISO_VER_MOVIMIENTOS = "honda_operacion.ver_movimientos"
+PERMISO_VER_TABLERO = "honda_operacion.ver_tablero"
 
 
 def permisos_productividad(usuario):

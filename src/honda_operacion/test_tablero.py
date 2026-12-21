@@ -1,6 +1,7 @@
 """Controles del tablero sobre XLSX reales y persistencia SQLite de pruebas."""
 
 from datetime import date
+from decimal import Decimal
 from hashlib import sha256
 from io import BytesIO, StringIO
 from zipfile import ZipFile
@@ -19,7 +20,10 @@ from django.urls import reverse
 from .acceso import ROL
 from .carga_tablero import CAMPOS
 from .management.commands.control_tablero import CONTROL_03, archivos_control
-from .models import ArchivoTablero, CargaProductividad, CargaTablero, CierreProductividad, ReporteProductividad
+from .models import (
+    ArchivoTablero, CargaProductividad, CargaTablero, CierreProductividad, ParametroLocal,
+    ReporteProductividad,
+)
 from .tablero import BASE, PACKING, PENDIENTES, EXPORTACION, archivo_vigente, obtener_corte
 from .test_ingesta import editar_hojas, poner_celda
 
@@ -263,6 +267,209 @@ class TableroTests(TestCase):
         self.assertIn("packing: 581", salida.getvalue())
         self.assertIn("creacion: 383", salida.getvalue())
         self.assertFalse(CierreProductividad.objects.exists())
+
+    def comprobar_local_sin_totales(self, respuesta):
+        self.assertNotContains(respuesta, "Picking real 3001")
+        self.assertNotContains(respuesta, "Packing real")
+        self.assertNotContains(respuesta, "Plan mensual")
+        self.assertNotContains(respuesta, "Detalle de PACKING NUEVO")
+        self.assertNotIn("picking", respuesta.context["resultado"])
+        self.assertNotIn("packing", respuesta.context["resultado"])
+
+    def estado_crudos(self):
+        return {
+            modelo: list(modelo.objects.order_by("pk").values())
+            for modelo in (ArchivoTablero, CargaTablero, CierreProductividad,
+                           ReporteProductividad, CargaProductividad)
+        }
+
+    def test_local_corte_real_y_cambio_de_plan_en_admin(self):
+        self.cargar(3)
+        crudos = self.estado_crudos()
+        url = reverse("local")
+        alta = reverse("admin:honda_operacion_parametrolocal_add")
+        ParametroLocal.objects.create(periodo="2026-11", plan_picking=1, plan_packing=1)
+        self.assertRedirects(self.client.post(alta, {
+            "periodo": "2026-12", "plan_picking": 858, "plan_packing": 760,
+        }), reverse("admin:honda_operacion_parametrolocal_changelist"))
+        parametro = ParametroLocal.objects.get(periodo="2026-12")
+        respuesta = self.client.get(url)
+        self.assertEqual(respuesta.context["corte"], DIA03)
+        self.assertEqual(respuesta.context["periodo"], "2026-12")
+        indicadores = respuesta.context["indicadores"]
+        self.assertEqual([(i["real"], i["plan"], i["avance"]) for i in indicadores],
+                         [(429, 858, Decimal("50")), (570, 760, Decimal("75"))])
+        for cifra in (429, 570):
+            self.assertContains(respuesta, f'<strong class="total">{cifra}</strong>', html=True)
+        for cifra in (858, 760):
+            self.assertContains(respuesta, f"<dd>{cifra}</dd>", html=True)
+        self.assertRegex(respuesta.content.decode(), r"50[.,]00%")
+        self.assertRegex(respuesta.content.decode(), r"75[.,]00%")
+        self.assertEqual(indicadores[0]["personas"]["SONCCO RODRIGUEZ ROSA ISABEL"], 135)
+        self.assertEqual(indicadores[1]["personas"]["NEGRETTE ACOSTA ANTONY DEIVI"], 242)
+        self.assertEqual(indicadores[1]["personas"]["Sin asignar"], 0)
+        self.assertContains(respuesta, '<tr><th scope="row" class="texto">SONCCO RODRIGUEZ ROSA ISABEL</th><td>135</td></tr>', html=True)
+        self.assertContains(respuesta, '<tr><th scope="row" class="texto">NEGRETTE ACOSTA ANTONY DEIVI</th><td>242</td></tr>', html=True)
+        self.assertContains(respuesta, '<tr><th scope="row" class="texto">Sin asignar</th><td>0</td></tr>', html=True)
+        self.assertContains(respuesta, "Detalle de PACKING NUEVO (47 filas)")
+        self.assertContains(respuesta, '<td class="original">', count=47)
+        self.assertContains(respuesta, """
+            <tr>
+              <th scope="col">OT (Transporte)</th><th scope="col">Usuario asignado</th>
+              <th scope="col">Fecha de creación</th><th scope="col">Destino</th>
+              <th scope="col">Fecha de cierre</th><th scope="col">% Avance</th>
+              <th scope="col">Cajas</th><th scope="col">Total de repuestos</th>
+              <th scope="col">Piezas</th><th scope="col">Entregas</th>
+              <th scope="col">Transportista</th><th scope="col">Agencia</th>
+              <th scope="col">Estado global</th><th scope="col">% Picking</th>
+            </tr>
+        """, html=True)
+        self.assertContains(respuesta, """
+            <tr>
+              <td class="original">391036</td><td class="texto"></td><td>03/12/2026</td>
+              <td class="texto">PANA AUTOS SURQUILLO</td><td></td><td>0.00</td>
+              <td>0</td><td>1</td><td>5</td><td>1</td>
+              <td class="texto">GALA&#x27;TEL S.A.C.</td><td class="texto"></td><td>0</td><td>0.00</td>
+            </tr>
+        """, html=True)
+        self.assertEqual(self.estado_crudos(), crudos)
+
+        cambio = reverse("admin:honda_operacion_parametrolocal_change", args=[parametro.pk])
+        self.assertRedirects(self.client.post(cambio, {
+            "periodo": "2026-12", "plan_picking": 429, "plan_packing": 1140,
+        }), reverse("admin:honda_operacion_parametrolocal_changelist"))
+        actual = self.client.get(url)
+        self.assertEqual([(i["real"], i["plan"], i["avance"]) for i in actual.context["indicadores"]],
+                         [(429, 429, Decimal("100")), (570, 1140, Decimal("50"))])
+        self.assertRegex(actual.content.decode(), r"100[.,]00%")
+        self.assertRegex(actual.content.decode(), r"50[.,]00%")
+        self.assertEqual(actual.context["resultado"], respuesta.context["resultado"])
+        self.assertEqual(self.estado_crudos(), crudos)
+
+    def test_local_sin_plan_y_planes_independientes(self):
+        corte = date(2026, 11, 30)
+        self.cargar(3, corte=corte)
+        ParametroLocal.objects.create(periodo="2026-12", plan_picking=1, plan_packing=1)
+        url = reverse("local")
+        respuesta = self.client.get(url)
+        self.assertEqual(respuesta.context["periodo"], "2026-11")
+        self.assertContains(respuesta, "sin plan", count=4)
+        parametro = ParametroLocal.objects.create(periodo="2026-11", plan_picking=0)
+        respuesta = self.client.get(url)
+        self.assertContains(respuesta, "sin plan", count=4)
+        self.assertContains(respuesta, '<strong class="total">429</strong>', html=True)
+        self.assertContains(respuesta, '<strong class="total">570</strong>', html=True)
+        parametro.plan_packing = 760
+        parametro.save()
+        respuesta = self.client.get(url)
+        self.assertContains(respuesta, "sin plan", count=2)
+        self.assertRegex(respuesta.content.decode(), r"75[.,]00%")
+
+    def test_local_base_pendiente(self):
+        self.cargar(3, omitir=(BASE,))
+        respuesta = self.client.get(reverse("local"))
+        self.assertContains(respuesta, "Base pendiente")
+        self.assertContains(respuesta, '<strong class="total">429</strong>', html=True)
+        self.assertContains(respuesta, '<strong class="total">570</strong>', html=True)
+        self.assertContains(respuesta, '<tr><th scope="row" class="texto">Sin asignar</th><td>429</td></tr>', html=True)
+        self.assertContains(respuesta, '<tr><th scope="row" class="texto">Sin asignar</th><td>570</td></tr>', html=True)
+
+    def test_local_sin_corte_y_corte_incompleto(self):
+        url = reverse("local")
+        respuesta = self.client.get(url)
+        self.assertContains(respuesta, "sin corte cargado")
+        self.comprobar_local_sin_totales(respuesta)
+        self.cargar(3, omitir=("3005", PENDIENTES, BASE))
+        respuesta = self.client.get(url)
+        self.assertContains(respuesta, "carga incompleta")
+        self.assertContains(respuesta, "3005, PENDIENTES")
+        self.assertContains(respuesta, "Base pendiente")
+        self.comprobar_local_sin_totales(respuesta)
+
+    def test_local_ultimo_corte_solo_crudos_no_sap(self):
+        self.cargar(2)
+        self.cargar(3, omitir=("3001", "3005", BASE))
+        self.assertFalse(CierreProductividad.objects.filter(fecha_operativa=DIA03).exists())
+        respuesta = self.client.get(reverse("local"), {"corte": DIA02.isoformat()})
+        self.assertEqual(respuesta.context["corte"], DIA03)
+        self.assertContains(respuesta, "03/12/2026")
+        self.assertContains(respuesta, "3001, 3005")
+        self.comprobar_local_sin_totales(respuesta)
+
+    def test_local_ultimo_corte_heredado_sin_carga_tablero(self):
+        call_command("guardar_cierre", "--data-dir", str(DATA), "--fecha", DIA03.isoformat(),
+                     "--seguimiento", "Seguimiento 03-12-2026.xlsx",
+                     "--reporte-3001", "3001-3.xlsx", "--reporte-3005", "3005-3.XLSX",
+                     stdout=StringIO())
+        url = reverse("local")
+        self.assertFalse(CargaTablero.objects.exists())
+        respuesta = self.client.get(url)
+        self.assertEqual(respuesta.context["corte"], DIA03)
+        self.assertContains(respuesta, "carga incompleta")
+        self.assertContains(respuesta, "PACKING NUEVO, PENDIENTES, RESUMEN EXPORTACION")
+        self.comprobar_local_sin_totales(respuesta)
+        self.cargar(2)
+        respuesta = self.client.get(url)
+        self.assertEqual(respuesta.context["corte"], DIA03)
+        self.comprobar_local_sin_totales(respuesta)
+
+    def test_local_permisos_y_solo_lectura(self):
+        url = reverse("local")
+        self.cargar(3)
+        self.client.logout()
+        self.assertRedirects(self.client.get(url), reverse("ingresar") + "?next=" + url)
+        otro = get_user_model().objects.create_user("sin-permiso")
+        self.client.force_login(otro)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        for usuario in (self.lector, self.staff):
+            self.client.force_login(usuario)
+            respuesta = self.client.get(url)
+            self.assertContains(respuesta, "Picking real 3001")
+            self.assertIn("no-store", respuesta.headers["Cache-Control"])
+            self.assertNotContains(respuesta, "<form")
+            self.assertNotContains(respuesta, "<select")
+            self.assertNotContains(respuesta, "/admin/")
+            self.assertNotContains(respuesta, self.url)
+            self.assertEqual(self.client.post(url, {"plan_picking": 1}).status_code, 405)
+            self.assertEqual(self.client.head(url).status_code, 200)
+        self.assertFalse(ParametroLocal.objects.exists())
+
+    def test_admin_parametro_local_acceso_validacion_y_sin_grupos(self):
+        grupos = list(Group.objects.order_by("pk").values())
+        lista = reverse("admin:honda_operacion_parametrolocal_changelist")
+        alta = reverse("admin:honda_operacion_parametrolocal_add")
+        self.assertFalse(self.staff.has_perm("honda_operacion.add_parametrolocal"))
+        self.assertContains(self.client.get(reverse("admin:index")), lista)
+        self.assertContains(self.client.get(alta), 'name="plan_picking"')
+        for datos, campo in (
+            ({"periodo": "2026-13", "plan_picking": 0}, "periodo"),
+            ({"periodo": "2026-1", "plan_picking": 0}, "periodo"),
+            ({"periodo": "2026-12", "plan_picking": -1}, "plan_picking"),
+        ):
+            respuesta = self.client.post(alta, datos)
+            self.assertTrue(respuesta.context["adminform"].form.errors[campo])
+        self.assertFalse(ParametroLocal.objects.exists())
+        self.assertRedirects(self.client.post(alta, {
+            "periodo": "2026-12", "plan_picking": "0", "plan_packing": "",
+        }), lista)
+        parametro = ParametroLocal.objects.get()
+        self.assertEqual((parametro.plan_picking, parametro.plan_packing), (0, None))
+        self.assertContains(self.client.get(lista), "2026-12")
+        cambio = reverse("admin:honda_operacion_parametrolocal_change", args=[parametro.pk])
+        self.assertContains(self.client.get(cambio), 'name="plan_packing"')
+        respuesta = self.client.post(alta, {"periodo": "2026-12"})
+        self.assertTrue(respuesta.context["adminform"].form.errors["periodo"])
+        self.client.force_login(self.lector)
+        for url_admin in (lista, alta, cambio):
+            destino = reverse("admin:login") + "?next=" + url_admin
+            self.assertRedirects(self.client.get(url_admin), destino)
+            self.assertRedirects(self.client.post(url_admin, {
+                "periodo": "2026-12", "plan_picking": 1, "plan_packing": 1,
+            }), destino)
+        parametro.refresh_from_db()
+        self.assertEqual((parametro.plan_picking, parametro.plan_packing), (0, None))
+        self.assertEqual(ParametroLocal.objects.count(), 1)
+        self.assertEqual(list(Group.objects.order_by("pk").values()), grupos)
 
 
 class MigracionTableroTests(TransactionTestCase):

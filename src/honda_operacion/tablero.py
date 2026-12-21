@@ -6,10 +6,10 @@ from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 
 from django.db import transaction
-from django.db.models import Min
+from django.db.models import Max, Min
 
 from .consulta_ingesta import mostrar_fecha
-from .models import CargaTablero, CierreProductividad
+from .models import CargaTablero, CierreProductividad, ParametroLocal
 from .productividad import (
     REGLAS_POR_CORTE, asignar_personas, clasificar_filas, conciliar_totales_reporte,
     leer_base, leer_hoja, numero, resolver_asignacion_base,
@@ -257,6 +257,39 @@ def obtener_corte(corte):
     exportacion_anterior = archivo_vigente(anterior, EXPORTACION) if anterior is not None else None
     return calcular(crudos, base.filas if base else None,
                     exportacion_anterior.filas if exportacion_anterior else None)
+
+
+def ultimo_corte():
+    fechas = (
+        CargaTablero.objects.aggregate(ultima=Max("corte"))["ultima"],
+        CierreProductividad.objects.aggregate(ultima=Max("fecha_operativa"))["ultima"],
+    )
+    return max((fecha for fecha in fechas if fecha is not None), default=None)
+
+
+@transaction.atomic
+def contexto_local():
+    corte = ultimo_corte()
+    if corte is None:
+        return {"resultado": {"estado": "sin corte cargado"}}
+    resultado = obtener_corte(corte)
+    contexto = {"corte": corte, "resultado": resultado}
+    if resultado["estado"] == "carga completa":
+        periodo = corte.strftime("%Y-%m")
+        parametro = ParametroLocal.objects.filter(periodo=periodo).first()
+        indicadores = []
+        for clave, nombre in (("picking", "Picking real 3001"), ("packing", "Packing real")):
+            real = resultado[clave]
+            plan = getattr(parametro, f"plan_{clave}", None)
+            indicadores.append({
+                "nombre": nombre,
+                "real": real,
+                "plan": plan,
+                "avance": Decimal(real) * 100 / plan if plan and plan > 0 else None,
+                "personas": resultado[f"{clave}_por_persona"],
+            })
+        contexto.update(periodo=periodo, indicadores=indicadores)
+    return contexto
 
 
 def huella(archivo):

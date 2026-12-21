@@ -15,5 +15,8 @@ def aviso_ensayo(request):
 
 
 TEMPLATES = [{**TEMPLATES[0], "OPTIONS": {
-    "context_processors": ["honda_operacion.settings_ensayo.aviso_ensayo"],
+    "context_processors": [
+        *TEMPLATES[0]["OPTIONS"]["context_processors"],
+        "honda_operacion.settings_ensayo.aviso_ensayo",
+    ],
 }}]

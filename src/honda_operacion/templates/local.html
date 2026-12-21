@@ -1,0 +1,87 @@
+{% extends "base_consulta.html" %}
+{% block titulo %}Local{% endblock %}
+{% block contenido %}
+  <nav><a href="{% url 'inicio' %}">Volver a mi acceso</a></nav>
+  <h1>Local</h1>
+  {% if corte %}<p>Corte {{ corte|date:"d/m/Y" }}</p>{% endif %}
+  <p{% if resultado.estado != 'carga completa' %} class="aviso"{% endif %}>{{ resultado.estado }}</p>
+  {% if resultado.faltantes %}<p>Faltantes: {{ resultado.faltantes|join:", " }}</p>{% endif %}
+  {% if resultado.base_pendiente %}<p class="aviso">Base pendiente</p>{% endif %}
+  {% if resultado.estado == 'carga completa' %}
+    <p>Período del plan mensual: {{ periodo }}</p>
+    <section class="centros" aria-label="Avance del plan mensual">
+      {% for indicador in indicadores %}
+        <article>
+          <h2>{{ indicador.nombre }}</h2>
+          <p class="indicador"><strong class="total">{{ indicador.real }}</strong></p>
+          <dl>
+            <dt>Plan mensual</dt>
+            <dd>{% if indicador.avance is None %}sin plan{% else %}{{ indicador.plan }}{% endif %}</dd>
+            <dt>% Avance</dt>
+            <dd>{% if indicador.avance is None %}sin plan{% else %}{{ indicador.avance|floatformat:2 }}%{% endif %}</dd>
+          </dl>
+        </article>
+      {% endfor %}
+    </section>
+    {% for indicador in indicadores %}
+      <section class="detalle">
+        <h2>{{ indicador.nombre }} por usuario</h2>
+        <div class="tabla">
+          <table>
+            <thead><tr><th scope="col" class="texto">Usuario</th><th scope="col">Líneas</th></tr></thead>
+            <tbody>
+              {% for persona, cantidad in indicador.personas.items %}
+                <tr><th scope="row" class="texto">{{ persona }}</th><td>{{ cantidad }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endfor %}
+    <section class="detalle">
+      <h2>Detalle de PACKING NUEVO ({{ resultado.detalle_packing|length }} filas)</h2>
+      <div class="tabla">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">OT (Transporte)</th>
+              <th scope="col">Usuario asignado</th>
+              <th scope="col">Fecha de creación</th>
+              <th scope="col">Destino</th>
+              <th scope="col">Fecha de cierre</th>
+              <th scope="col">% Avance</th>
+              <th scope="col">Cajas</th>
+              <th scope="col">Total de repuestos</th>
+              <th scope="col">Piezas</th>
+              <th scope="col">Entregas</th>
+              <th scope="col">Transportista</th>
+              <th scope="col">Agencia</th>
+              <th scope="col">Estado global</th>
+              <th scope="col">% Picking</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for fila in resultado.detalle_packing %}
+              <tr>
+                <td class="original">{{ fila.celdas.A }}</td>
+                <td class="texto">{{ fila.celdas.B }}</td>
+                <td>{{ fila.fecha_creacion|default_if_none:"" }}</td>
+                <td class="texto">{{ fila.celdas.D }}</td>
+                <td>{{ fila.fecha_cierre|default_if_none:"" }}</td>
+                <td>{{ fila.celdas.I }}</td>
+                <td>{{ fila.celdas.J }}</td>
+                <td>{{ fila.celdas.K }}</td>
+                <td>{{ fila.celdas.L }}</td>
+                <td>{{ fila.celdas.M }}</td>
+                <td class="texto">{{ fila.celdas.O }}</td>
+                <td class="texto">{{ fila.celdas.P }}</td>
+                <td>{{ fila.celdas.Q }}</td>
+                <td>{{ fila.celdas.F }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}
