@@ -119,10 +119,12 @@ Ricardo (`RicardoMP360`) y Anderson, dueño (`AndersonMP360`), solo consultarán
 Local y Recepción con cuentas propias. D02 quedó registrada en la spec sin
 cambiar las reglas de acceso. [T07](tablero/tasks.md#t07--habilitación-de-cuentas-de-operación-y-lectura)
 separa la habilitación de cuentas de la decisión y de la verificación.
-T05 espera revisión documental. Daniel aprobó explícitamente T06 el
-22-dic-2026: queda habilitada para ejecución por Codex solo sobre una copia
-aislada, seguida de revisión formal. T07 continúa sin aprobar. Ninguna de
-ellas autoriza escrituras en el piloto original.
+T05 recibió revisión documental `APROBADO`. T06 se ejecutó en copia aislada
+y su revisión dio `APROBADO` para ese alcance, no para el despliegue real.
+Daniel aprobó explícitamente el alcance de T07 el 22-dic-2026, pero no
+autorizó escribir en el piloto original: antes de habilitar cuentas allí
+se requieren respaldo y migraciones en un paso separado y autorizado y,
+después, permiso específico para modificar las cuentas.
 
 ## Calendario original hasta la entrega
 

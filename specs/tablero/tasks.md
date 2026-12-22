@@ -7,10 +7,10 @@ Daniel el 21-dic-2026**; el enfoque técnico está en
 (`5ef2391`, `457dec3`, `2303bc6` y `46dfc6a`). T04 recibió veredicto de
 revisión y confirmación explícita de Daniel el 22-dic-2026; su commit ya estaba
 en `main` antes de la revisión. El MVP está cerrado a nivel de desarrollo.
-T05 (decisión operativa D02) quedó documentada y espera revisión. T06
-(verificación en copia) se ejecutó el 22-dic-2026 tras la aprobación
-explícita de Daniel y espera revisión independiente. T07 (habilitación de
-cuentas) sigue pendiente de aprobación y ejecución.
+T05 (decisión operativa D02) y T06 (verificación en copia) recibieron
+veredicto `APROBADO` el 22-dic-2026. Daniel aprobó explícitamente el
+alcance de T07 ese día; sigue bloqueada para el piloto original hasta
+definir y autorizar por separado las migraciones y la escritura de cuentas.
 
 ## Resumen
 
@@ -20,9 +20,9 @@ cuentas) sigue pendiente de aprobación y ejecución.
 | T02 | Pantalla Local y plan mensual | T01 | `/local/` muestra 429/570, plan mensual y `% avance`, listas por usuario con nombres de `Base`, «Sin asignar» cuando corresponda y las 47 filas del detalle de `PACKING NUEVO`; cambiar el plan recalcula sin tocar crudos. | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`457dec3`). |
 | T03 | Pantalla Recepción y parámetros por factura | T01 | `/recepcion/` muestra plan 11531, avanzado 2464, pendiente 9067, creación 383 contra 02-12, reposición 627 y pendiente de reposición 402; la tabla por factura muestra `LC`, `LT`, `LP`, estatus, proveedor, tipo y observaciones; sin corte anterior muestra «sin corte anterior». | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`2303bc6`). |
 | T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [x] Implementada 21-dic-2026; revisión `APROBADO` y confirmación de Daniel 22-dic-2026. En `main` (`46dfc6a`). |
-| T05 | Definir responsable de los parámetros (D02) | Confirmación de Daniel | Identificados quién mantiene el plan mensual y quién mantiene `LC`, tipo de transporte y observaciones por factura; decisión y forma de habilitar su acceso registradas sin inventar cuentas. | [x] Decisión documentada el 22-dic-2026; pendiente de revisión documental. No se habilitaron cuentas. |
-| T06 | Verificar integración de TABLERO en copia del piloto | Spec v0.4 y alcance aprobados; T01–T04 | Migraciones y flujo de TABLERO comprobados en copia aislada, con evidencia de estado y huella del piloto original antes/después; incidencias y límites documentados. | [x] Ejecutada en copia el 22-dic-2026. Controles conformes y SHA-256 original idéntico. Pendiente de revisión independiente. |
-| T07 | Habilitar cuentas operativas y de consulta | T05 revisada; T06 verificada; autorización expresa para escribir en la base destino | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Propuesta de puesta en marcha; sin autorización de ejecución sobre el piloto original. |
+| T05 | Definir responsable de los parámetros (D02) | Confirmación de Daniel | Identificados quién mantiene el plan mensual y quién mantiene `LC`, tipo de transporte y observaciones por factura; decisión y forma de habilitar su acceso registradas sin inventar cuentas. | [x] Decisión documentada y revisión documental `APROBADO`, 22-dic-2026. No se habilitaron cuentas. |
+| T06 | Verificar integración de TABLERO en copia del piloto | Spec v0.4 y alcance aprobados; T01–T04 | Migraciones y flujo de TABLERO comprobados en copia aislada, con evidencia de estado y huella del piloto original antes/después; incidencias y límites documentados. | [x] Ejecutada en copia y revisada `APROBADO` el 22-dic-2026. No valida despliegue real. |
+| T07 | Habilitar cuentas operativas y de consulta | T05 revisada; T06 verificada; autorización expresa para escribir en la base destino | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Alcance aprobado explícitamente por Daniel el 22-dic-2026. Bloqueada en el piloto original: faltan migraciones autorizadas y permiso separado para escribir cuentas. Sin ejecución. |
 
 ## Detalle de tareas
 
@@ -395,14 +395,14 @@ D02 se resolvió después, el 22-dic-2026; ver T05.
 
 Estas tareas **no cambian las reglas ni los criterios de aceptación** de
 `spec.md` v0.4. Daniel confirmó la decisión de T05 y los nombres de cuenta,
-y aprobó explícitamente el alcance de T06 el 22-dic-2026. Solo T07 conserva
-pendiente la aprobación de su alcance. No se infieren contraseñas ni
-autorización de escritura en el piloto original.
+y aprobó explícitamente el alcance de T06 y T07 el 22-dic-2026.
+La aprobación de T07 no autoriza migrar ni modificar el piloto original.
+No se infieren contraseñas ni autorización de escritura.
 
 ### T05 — Responsable de los parámetros (D02)
 
-- [x] Decisión confirmada por Daniel el 22-dic-2026 y registrada en D02.
-  Pendiente de revisión documental; no se habilitaron cuentas.
+- [x] Decisión confirmada por Daniel el 22-dic-2026, registrada en D02 y
+  revisada `APROBADO` ese día. No se habilitaron cuentas.
 - **Fuente:** `spec.md` §2.1 (Parámetros), §3 y D02; `tasks.md` T02 y T03.
 - **Alcance:** registrar que Alberto mantiene por la web el plan mensual de
   Local y `LC`, tipo de transporte y observaciones por factura de Recepción,
@@ -421,11 +421,16 @@ autorización de escritura en el piloto original.
   Si una decisión futura exige cambiar la regla de
   acceso de staff, antes de avanzar se actualiza la spec a borrador para
   nueva aprobación.
+- **Revisión documental (22-dic-2026): `APROBADO`.** La decisión D02 identifica
+  a Alberto para ambos tipos de parámetros, las cuentas de Ricardo y Anderson
+  solo para consulta y T07 como paso separado para habilitarlas. La regla
+  `is_staff`/`ver_tablero` de §3 no cambió; la revisión no acredita la
+  existencia ni los permisos efectivos de esas cuentas.
 
 ### T06 — Verificación de integración en copia del piloto
 
-- [x] Alcance aprobado explícitamente por Daniel el 22-dic-2026 y ejecutado
-  ese día en copia aislada. Pendiente de revisión independiente.
+- [x] Alcance aprobado explícitamente por Daniel el 22-dic-2026, ejecutado
+  en copia aislada y revisado `APROBADO` ese día.
 - **Fuente:** `spec.md` R01, R04–R09, C01–C04 y §7.4; evidencia y límites de
   T01–T04. Es una verificación de puesta en marcha, no otra implementación.
 - **Alcance:** registrar ruta, estado de migraciones, conteos de referencia y
@@ -563,12 +568,29 @@ validó 392, 1866 y 1773 filas respectivamente.
 edición con valores se probó solo en la suite temporal. Quedan sin verificar
 el despliegue real, el inicio con credenciales definitivas y los parámetros
 operativos. No se habilitaron cuentas ni se escribió en el piloto original.
-T06 queda pendiente de revisión independiente.
+La revisión independiente consta a continuación.
+
+#### Revisión independiente de T06 — 22-dic-2026
+
+**Veredicto: `APROBADO` para la verificación sobre copia.** La revisión
+inspeccionó el cambio documental de `aa66523`, ya en `main` (por ello
+`git diff main...HEAD` estaba vacío), y contrastó la evidencia anterior con
+la spec y el «Hecho cuando». Reejecutó 155 pruebas (OK), ambos `check`
+(sin incidencias) y `control_tablero --data-dir data` (nueve controles
+correctos). Leyó el original en modo solo lectura: `quick_check` dio `ok`,
+había 23 migraciones aplicadas hasta `honda_operacion 0008`, y el SHA-256
+`4165311da28a9decd59d69c7bb9be6c4c3b6babe7a00c99e58f1a15130200286`
+se mantuvo estable. El informe de ejecución registra migraciones, cargas,
+repeticiones, controles y accesos en una copia temporal que fue retirada;
+el revisor no pudo reproducir por sí mismo esa integración. La aprobación
+no valida el despliegue real ni habilita escrituras en el piloto original.
 
 ### T07 — Habilitación de cuentas de operación y lectura
 
-- [ ] Pendiente de revisión de T05, verificación de T06, aprobación explícita
-  de este alcance y autorización de escritura sobre la base destino.
+- [ ] Alcance aprobado explícitamente por Daniel el 22-dic-2026; T05 y T06
+  revisadas `APROBADO`. Sin ejecución. Para el piloto original faltan un
+  paso separado y autorizado de migraciones con respaldo, y autorización
+  específica posterior para escribir las cuentas.
 - **Fuente:** `spec.md` §3, D02 y R06; `tasks.md` T04–T06. No cambia las
   reglas existentes; si se desea exclusividad técnica para Alberto frente a
   otras cuentas staff, primero debe decidirse y aprobarse una nueva spec.

@@ -16,15 +16,17 @@ comprobado.
   ensayo no reportaron incidencias. La integración en la base piloto real
   sigue sin verificar (sin migraciones ni cargas de TABLERO).
   [Acta de T04](specs/tablero/tasks.md#revisión-de-t04--22-dic-2026).
-- **TABLERO T05 documentada; T06 aprobada y T07 pendiente (22-dic-2026).** Daniel
+- **TABLERO T05 y T06 revisadas `APROBADO`; T07 aprobada de alcance y
+  bloqueada (22-dic-2026).** Daniel
   confirmó a Alberto (`AlbertoMP-H`) para cargar y mantener ambos parámetros
   desde la web; Ricardo (`RicardoMP360`) y Anderson, dueño
   (`AndersonMP360`), tendrán cuentas individuales solo para Local y
-  Recepción. T05 registra D02 y espera revisión documental. Daniel aprobó
-  explícitamente T06 para verificar la integración en copia aislada; está
-  habilitada y no ejecutada. T07 sigue sin aprobar y habilitará cuentas solo
-  después de T06 y de la autorización específica del entorno. No se
-  modificaron cuentas ni el piloto original.
+  Recepción. T05 registra D02 y fue revisada documentalmente. T06 se
+  ejecutó en copia aislada y obtuvo veredicto `APROBADO` limitado a esa
+  verificación. Daniel aprobó explícitamente el alcance de T07; falta
+  autorizar en un paso separado el respaldo y las migraciones del piloto
+  original y luego la escritura de cuentas. No se modificaron cuentas ni
+  el piloto original.
   [Tareas](specs/tablero/tasks.md#puesta-en-marcha--tareas-definidas-el-22-dic-2026).
 - **V01 (PANEL) está cerrada.** Se implementó en `6ac27a5` (10-dic-2026
   16:51), se mergeó a `main` el 11-dic-2026 11:02 y se revisó formalmente ese
@@ -167,11 +169,10 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 
 ## Próximo paso
 
-**TABLERO — Codex puede ejecutar solo T06 sobre copia aislada; después,
-revisión formal.** T05 espera revisión documental y T07 permanece sin
-aprobar. Para el piloto original se necesitarían respaldo y autorización
-separados para las migraciones pendientes y, posteriormente, para modificar
-las cuentas.
+**TABLERO — acordar la base destino para T07.** T05 y T06 están revisadas;
+el alcance de T07 está aprobado, pero no se ejecuta sobre el piloto original
+sin un paso separado y expresamente autorizado de respaldo y migraciones
+pendientes, seguido de autorización específica para modificar las cuentas.
 No se ha autorizado escribir en el piloto original. En paralelo, M05
 (MOVIMIENTOS) sigue pendiente de la
 comparación por centro de `LT22` y `MOVIMIENTOS-3` del 03-12, según la
