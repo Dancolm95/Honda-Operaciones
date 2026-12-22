@@ -6,8 +6,9 @@ Daniel el 21-dic-2026**; el enfoque técnico está en
 **Estado:** T01–T04 revisadas con veredicto `APROBADO` y en `main`
 (`5ef2391`, `457dec3`, `2303bc6` y `46dfc6a`). T04 recibió veredicto de
 revisión y confirmación explícita de Daniel el 22-dic-2026; su commit ya estaba
-en `main` antes de la revisión. El MVP queda cerrado a nivel de tareas; la
-integración con la base piloto y la decisión operativa D02 siguen pendientes.
+en `main` antes de la revisión. El MVP está cerrado a nivel de desarrollo.
+T05 (decisión operativa D02) y T06 (verificación en copia del piloto) son
+tareas separadas de puesta en marcha, pendientes de aprobación de su alcance.
 
 ## Resumen
 
@@ -17,6 +18,8 @@ integración con la base piloto y la decisión operativa D02 siguen pendientes.
 | T02 | Pantalla Local y plan mensual | T01 | `/local/` muestra 429/570, plan mensual y `% avance`, listas por usuario con nombres de `Base`, «Sin asignar» cuando corresponda y las 47 filas del detalle de `PACKING NUEVO`; cambiar el plan recalcula sin tocar crudos. | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`457dec3`). |
 | T03 | Pantalla Recepción y parámetros por factura | T01 | `/recepcion/` muestra plan 11531, avanzado 2464, pendiente 9067, creación 383 contra 02-12, reposición 627 y pendiente de reposición 402; la tabla por factura muestra `LC`, `LT`, `LP`, estatus, proveedor, tipo y observaciones; sin corte anterior muestra «sin corte anterior». | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`2303bc6`). |
 | T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [x] Implementada 21-dic-2026; revisión `APROBADO` y confirmación de Daniel 22-dic-2026. En `main` (`46dfc6a`). |
+| T05 | Definir responsable de los parámetros (D02) | Confirmación de Daniel | Identificados quién mantiene el plan mensual y quién mantiene `LC`, tipo de transporte y observaciones por factura; decisión y forma de habilitar su acceso registradas sin inventar cuentas. | [ ] Propuesta documental; decisión y aprobación del alcance pendientes. |
+| T06 | Verificar integración de TABLERO en copia del piloto | Aprobación de su alcance; T01–T04 | Migraciones y flujo de TABLERO comprobados en copia aislada, con evidencia de estado y huella del piloto original antes/después; incidencias y límites documentados. | [ ] Propuesta de verificación; no autorizada para ejecutarse ni para escribir en el piloto original. |
 
 ## Detalle de tareas
 
@@ -384,3 +387,62 @@ al merge. El árbol de trabajo estaba limpio.
 **Pendiente fuera del cierre de T04:** la integración en la base piloto real
 no está verificada; no se aplicaron migraciones ni cargas durante esta revisión.
 La decisión operativa D02 (responsable de los parámetros) sigue abierta.
+
+## Puesta en marcha — tareas propuestas el 22-dic-2026
+
+Estas tareas **no cambian las reglas ni los criterios de aceptación** de
+`spec.md` v0.4. Su alcance queda pendiente de aprobación explícita; no se
+infieren nombres, cuentas ni autorización de escritura en el piloto original.
+T05 y T06 son independientes y se cierran con evidencias distintas.
+
+### T05 — Responsable de los parámetros (D02)
+
+- [ ] Pendiente de decisión operativa y aprobación del alcance por Daniel.
+- **Fuente:** `spec.md` §2.1 (Parámetros), §3 y D02; `tasks.md` T02 y T03.
+- **Alcance:** confirmar por separado quién mantiene el plan mensual de Local
+  y quién mantiene `LC`, tipo de transporte y observaciones por factura de
+  Recepción; dejar constancia de quién autorizó la decisión y de cómo se
+  habilitará el acceso ya existente de staff para esas personas.
+- **No incluye:** crear usuarios o credenciales, modificar permisos, añadir
+  roles, cambiar el admin ni escribir parámetros reales sin autorización.
+- **Depende de:** confirmación de Daniel sobre responsables y aprobación
+  explícita de este alcance. No depende de T06.
+- **Hecho cuando:** D02 registra los responsables confirmados, su ámbito
+  (Local y/o Recepción) y la decisión de habilitación; si no hay responsable,
+  queda bloqueada y no se presenta como cerrada.
+- **Evidencia:** confirmación de Daniel y referencia a la actualización de
+  `spec.md` D02 y de esta tarea. Si la decisión exige cambiar la regla de
+  acceso de staff, antes de avanzar se actualiza la spec a borrador para
+  nueva aprobación.
+
+### T06 — Verificación de integración en copia del piloto
+
+- [ ] Pendiente de aprobación explícita del alcance; sin ejecución.
+- **Fuente:** `spec.md` R01, R04–R09, C01–C04 y §7.4; evidencia y límites de
+  T01–T04. Es una verificación de puesta en marcha, no otra implementación.
+- **Alcance:** registrar ruta, estado de migraciones, conteos de referencia y
+  SHA-256 del piloto original mediante lectura; crear una copia aislada fuera
+  de Git; aplicar en la **copia** las migraciones pendientes (`0009`–`0012`
+  según su estado real, sin presuponer que falten todas); comprobar
+  `manage.py check`, permisos y accesos, carga y repetición con los XLSX
+  reales de control del 02-12 y 03-12 en la copia, y los ocho números del
+  03-12 y packing 581 del 02-12. Registrar comandos, resultados, diferencias
+  y SHA-256 del original antes y después. No imprimir datos personales en
+  la evidencia.
+- **No incluye:** migrar o cargar el piloto original, crear cuentas reales,
+  asignar responsables o parámetros operativos, alterar archivos de datos,
+  ampliar el MVP ni afirmar que una prueba sobre copia valida el despliegue
+  real. Si falta un archivo o acceso, registrar el bloqueo en vez de
+  completar valores supuestos.
+- **Depende de:** T01–T04 y aprobación explícita de este alcance. No depende
+  de T05; la comprobación de parámetros puede usar estados sin valores
+  operativos, sin atribuirlos a personas.
+- **Hecho cuando:** consta la compatibilidad o incidencia de migración y
+  carga en copia aislada, la verificación de permisos y controles indicados,
+  y el original conserva la misma huella antes y después. Si alguna
+  comprobación no puede hacerse, se informa «no verificable» con su causa,
+  no se da por cerrada.
+- **Evidencia:** comandos y resultados sobre la copia, estado de migraciones,
+  controles cotejados, huellas del original y límites de la verificación;
+  revisión formal posterior según `AGENTS.md`. Cualquier aplicación futura
+  al piloto original requiere decisión y autorización separadas.

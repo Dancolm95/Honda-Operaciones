@@ -110,6 +110,12 @@ El MVP queda cerrado a nivel de tareas. Para la puesta en marcha faltan
 definir el responsable de los parámetros (D02) y verificar la integración
 en una copia de la base piloto; no se han aplicado migraciones ni cargas
 de TABLERO al piloto original.
+Daniel solicitó separar ambos asuntos: [T05](tablero/tasks.md#t05--responsable-de-los-parámetros-d02)
+registra la decisión operativa de D02 y
+[T06](tablero/tasks.md#t06--verificación-de-integración-en-copia-del-piloto)
+verifica la integración en una copia aislada. Los alcances propuestos aún
+requieren aprobación explícita; ninguna tarea autoriza escrituras en el
+piloto original.
 
 ## Calendario original hasta la entrega
 

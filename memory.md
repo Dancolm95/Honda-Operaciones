@@ -16,6 +16,12 @@ comprobado.
   ensayo no reportaron incidencias. Quedan pendientes la decisión operativa
   D02 sobre quién mantiene los parámetros y la integración en la base piloto
   real (sin migraciones ni cargas de TABLERO). [Acta de T04](specs/tablero/tasks.md#revisión-de-t04--22-dic-2026).
+- **Puesta en marcha de TABLERO separada en T05 y T06 (propuestas,
+  22-dic-2026).** T05 documenta la decisión operativa de quién mantiene los
+  parámetros (D02); T06 verifica migraciones, carga y controles en una copia
+  aislada del piloto. Son independientes y sus alcances aún no están
+  aprobados. Ninguna autoriza escribir en el piloto original.
+  [Tareas](specs/tablero/tasks.md#puesta-en-marcha--tareas-propuestas-el-22-dic-2026).
 - **V01 (PANEL) está cerrada.** Se implementó en `6ac27a5` (10-dic-2026
   16:51), se mergeó a `main` el 11-dic-2026 11:02 y se revisó formalmente ese
   mismo día con veredicto `APROBADO`. La evidencia, el recorrido de C01–C05 y
@@ -157,11 +163,11 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 
 ## Próximo paso
 
-**TABLERO — preparación de puesta en marcha.** Con T04 revisada y confirmada,
-acordar quién mantiene el plan mensual y los parámetros por factura (D02) y
-planificar la verificación de las migraciones e integración en una copia de
-la base piloto antes de aplicarlas al original. No se ha autorizado escribir
-en la base piloto. En paralelo, M05 (MOVIMIENTOS) sigue pendiente de la
+**TABLERO — aprobar por separado los alcances propuestos de T05 y T06.**
+Para T05 falta que Daniel confirme quién mantiene los parámetros de Local y
+Recepción (D02); para T06, aprobar la verificación en copia aislada del
+piloto. No se ha autorizado escribir en el piloto original. En paralelo,
+M05 (MOVIMIENTOS) sigue pendiente de la
 comparación por centro de `LT22` y `MOVIMIENTOS-3` del 03-12, según la
 [tarea M05](specs/movimientos/tasks.md#m05--lt22-como-control-de-movimientos).
 D-A sigue pendiente para el avance por hora y P16/P17.
