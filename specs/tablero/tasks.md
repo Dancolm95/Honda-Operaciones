@@ -9,8 +9,10 @@ revisión y confirmación explícita de Daniel el 22-dic-2026; su commit ya esta
 en `main` antes de la revisión. El MVP está cerrado a nivel de desarrollo.
 T05 (decisión operativa D02) y T06 (verificación en copia) recibieron
 veredicto `APROBADO` el 22-dic-2026. Daniel aprobó explícitamente el
-alcance de T07 ese día; sigue bloqueada para el piloto original hasta
-definir y autorizar por separado las migraciones y la escritura de cuentas.
+alcance de T06.1 (respaldo y migraciones del piloto original) y autorizó
+esas escrituras el mismo día. T06.1 está pendiente de ejecución. T07 también
+tiene el alcance aprobado, pero no se habilita hasta revisar T06.1 y
+autorizar por separado la escritura de cuentas.
 
 ## Resumen
 
@@ -22,7 +24,8 @@ definir y autorizar por separado las migraciones y la escritura de cuentas.
 | T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [x] Implementada 21-dic-2026; revisión `APROBADO` y confirmación de Daniel 22-dic-2026. En `main` (`46dfc6a`). |
 | T05 | Definir responsable de los parámetros (D02) | Confirmación de Daniel | Identificados quién mantiene el plan mensual y quién mantiene `LC`, tipo de transporte y observaciones por factura; decisión y forma de habilitar su acceso registradas sin inventar cuentas. | [x] Decisión documentada y revisión documental `APROBADO`, 22-dic-2026. No se habilitaron cuentas. |
 | T06 | Verificar integración de TABLERO en copia del piloto | Spec v0.4 y alcance aprobados; T01–T04 | Migraciones y flujo de TABLERO comprobados en copia aislada, con evidencia de estado y huella del piloto original antes/después; incidencias y límites documentados. | [x] Ejecutada en copia y revisada `APROBADO` el 22-dic-2026. No valida despliegue real. |
-| T07 | Habilitar cuentas operativas y de consulta | T05 revisada; T06 verificada; autorización expresa para escribir en la base destino | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Alcance aprobado explícitamente por Daniel el 22-dic-2026. Bloqueada en el piloto original: faltan migraciones autorizadas y permiso separado para escribir cuentas. Sin ejecución. |
+| T06.1 | Respaldar y migrar el piloto original | T06 revisada; autorización expresa para migrar el original | Respaldo externo a Git, íntegro y recuperable antes de escribir; migraciones pendientes aplicadas solo al piloto original identificado; datos previos conservados y evidencia posterior registrada. | [ ] Alcance y escritura de migraciones en `productividad_piloto.sqlite3` aprobados explícitamente por Daniel el 22-dic-2026. Pendiente de ejecución; no autoriza cuentas ni cargas. |
+| T07 | Habilitar cuentas operativas y de consulta | T05 revisada; T06.1 revisada; autorización específica para escribir cuentas | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Alcance aprobado explícitamente por Daniel el 22-dic-2026. Bloqueada hasta cerrar T06.1 y autorizar por separado la escritura de cuentas. Sin ejecución. |
 
 ## Detalle de tareas
 
@@ -396,8 +399,9 @@ D02 se resolvió después, el 22-dic-2026; ver T05.
 Estas tareas **no cambian las reglas ni los criterios de aceptación** de
 `spec.md` v0.4. Daniel confirmó la decisión de T05 y los nombres de cuenta,
 y aprobó explícitamente el alcance de T06 y T07 el 22-dic-2026.
-La aprobación de T07 no autoriza migrar ni modificar el piloto original.
-No se infieren contraseñas ni autorización de escritura.
+Después aprobó T06.1 y autorizó migrar el piloto original identificado,
+previo respaldo. Esta autorización se limita a T06.1: la aprobación de T07
+no autoriza modificar cuentas ni cargar datos. No se infieren contraseñas.
 
 ### T05 — Responsable de los parámetros (D02)
 
@@ -585,12 +589,60 @@ repeticiones, controles y accesos en una copia temporal que fue retirada;
 el revisor no pudo reproducir por sí mismo esa integración. La aprobación
 no valida el despliegue real ni habilita escrituras en el piloto original.
 
+### T06.1 — Respaldo y migraciones del piloto original
+
+- [ ] Alcance aprobado explícitamente por Daniel el 22-dic-2026, incluida la
+  autorización para escribir **solo las migraciones de esta tarea** en
+  `productividad_piloto.sqlite3`. Pendiente de ejecución y revisión.
+- **Fuente:** `spec.md` §7.2, §7.4 y R04/R06; `tasks.md` T06 y su revisión;
+  `AGENTS.md` (base piloto solo se escribe cuando una tarea lo justifica).
+  Las migraciones de `admin` y `honda_operacion` se verificaron en copia en T06.
+- **Alcance:**
+  - Confirmar que la ruta absoluta corresponde al piloto original y que no
+    está en uso por la aplicación u otro proceso de escritura. Registrar
+    SHA-256, integridad, migraciones, cuentas/permisos y conteos de datos
+    antes de actuar; contrastar con la evidencia T06. Si difieren o no se
+    puede garantizar exclusividad, detenerse y consultar.
+  - Crear **antes de migrar** un respaldo consistente y recuperable, en un
+    lugar protegido fuera de Git, sin sobrescribir respaldos existentes.
+    Comprobar su integridad, estado lógico previo y capacidad de abrirse
+    de forma aislada; registrar ruta, tamaño y SHA-256 sin divulgar datos.
+    Conservar el respaldo después de terminar.
+  - Inspeccionar el plan de migraciones y aplicar al piloto original
+    exclusivamente las que falten de `admin` y `honda_operacion`
+    (incluidas `0009`–`0012` solo si siguen pendientes); no suponer que
+    conserva el mismo estado de T06. Verificar que Django apunta
+    inequívocamente al archivo autorizado antes de cualquier comando que
+    escriba. Si el plan difiere de lo validado en T06, detenerse y consultar.
+  - Comprobar `migrate --check`, `manage.py check`, integridad y relaciones
+    SQLite, permiso `ver_tablero` en el grupo existente, y persistencia de
+    cuentas, cierres, reportes y conteos anteriores. Registrar migraciones
+    finales y huellas del respaldo y del original: **se espera que la huella
+    del original cambie** al migrarlo; la del respaldo debe permanecer igual.
+- **No incluye:** crear o modificar usuarios, asignar contraseñas, `is_staff`
+  ni permisos individuales, cargar XLSX o parámetros, cambiar código,
+  ampliar el alcance de la spec, hacer push o restaurar/descartar datos de
+  forma automática. T07 es una sesión y autorización diferentes.
+- **Depende de:** T06 revisada `APROBADO` y autorización explícita de Daniel
+  del 22-dic-2026 para las escrituras limitadas de T06.1. El respaldo
+  verificado y la ausencia de escritores concurrentes son condiciones
+  **obligatorias antes de la primera migración**.
+- **Hecho cuando:** el respaldo está identificado, íntegro y se conserva;
+  las migraciones previstas se aplicaron sin incidencias y no quedan
+  pendientes; la base original pasa controles de integridad, mantiene
+  cuentas y datos anteriores y tiene el permiso esperado, sin altas ni
+  cambios de cuentas. Si falla una comprobación, detenerse, preservar
+  original y respaldo, informar el estado exacto y no declarar cierre.
+- **Evidencia:** comandos, plan y resultado de migraciones, comprobaciones
+  previas y posteriores, rutas y huellas, comparativa de conteos y límites,
+  sin contraseñas ni datos personales. Revisión independiente antes de T07.
+
 ### T07 — Habilitación de cuentas de operación y lectura
 
 - [ ] Alcance aprobado explícitamente por Daniel el 22-dic-2026; T05 y T06
-  revisadas `APROBADO`. Sin ejecución. Para el piloto original faltan un
-  paso separado y autorizado de migraciones con respaldo, y autorización
-  específica posterior para escribir las cuentas.
+  revisadas `APROBADO`. Sin ejecución. Para el piloto original falta
+  ejecutar y revisar T06.1; después, autorización específica para escribir
+  las cuentas. La autorización de T06.1 no cubre T07.
 - **Fuente:** `spec.md` §3, D02 y R06; `tasks.md` T04–T06. No cambia las
   reglas existentes; si se desea exclusividad técnica para Alberto frente a
   otras cuentas staff, primero debe decidirse y aprobarse una nueva spec.
@@ -608,11 +660,11 @@ no valida el despliegue real ni habilita escrituras en el piloto original.
   otros módulos a Ricardo o Anderson, modificar reglas de acceso, divulgar
   contraseñas, cargar XLSX o parámetros reales, ni escribir sobre el piloto
   original sin autorización específica.
-- **Depende de:** T05 revisada, T06 verificada y aprobación de este alcance.
-  Para operar en el piloto original, este debe tener aplicadas las migraciones
-  necesarias, mediante un paso separado con respaldo y autorización expresa;
-  después se solicita autorización específica para modificar sus cuentas.
-  T06 sobre copia **no** autoriza por sí sola ninguna de esas escrituras.
+- **Depende de:** T05 revisada, T06 verificada, T06.1 ejecutada y revisada
+  `APROBADO`, y aprobación de este alcance (ya otorgada). Para modificar
+  cuentas en el piloto original se solicita después autorización
+  **específica para esas escrituras**. Ni T06 sobre copia ni la autorización
+  de migraciones de T06.1 cubren la provisión de cuentas.
 - **Hecho cuando:** las tres cuentas y los permisos efectivos coinciden con
   D02 en el entorno autorizado; Alberto entra a la carga y al admin, Ricardo
   y Anderson consultan ambos tableros pero reciben `403` al cargar y no

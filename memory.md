@@ -16,17 +16,18 @@ comprobado.
   ensayo no reportaron incidencias. La integración en la base piloto real
   sigue sin verificar (sin migraciones ni cargas de TABLERO).
   [Acta de T04](specs/tablero/tasks.md#revisión-de-t04--22-dic-2026).
-- **TABLERO T05 y T06 revisadas `APROBADO`; T07 aprobada de alcance y
+- **TABLERO T05 y T06 revisadas `APROBADO`; T06.1 autorizada y T07
   bloqueada (22-dic-2026).** Daniel
   confirmó a Alberto (`AlbertoMP-H`) para cargar y mantener ambos parámetros
   desde la web; Ricardo (`RicardoMP360`) y Anderson, dueño
   (`AndersonMP360`), tendrán cuentas individuales solo para Local y
   Recepción. T05 registra D02 y fue revisada documentalmente. T06 se
   ejecutó en copia aislada y obtuvo veredicto `APROBADO` limitado a esa
-  verificación. Daniel aprobó explícitamente el alcance de T07; falta
-  autorizar en un paso separado el respaldo y las migraciones del piloto
-  original y luego la escritura de cuentas. No se modificaron cuentas ni
-  el piloto original.
+  verificación. Daniel aprobó explícitamente T06.1 y autorizó respaldar
+  y aplicar las migraciones pendientes a `productividad_piloto.sqlite3`;
+  **T06.1 aún no se ejecutó**. El alcance de T07 también está aprobado,
+  pero después de T06.1 requiere autorización separada para modificar
+  cuentas. No se modificaron cuentas ni el piloto original.
   [Tareas](specs/tablero/tasks.md#puesta-en-marcha--tareas-definidas-el-22-dic-2026).
 - **V01 (PANEL) está cerrada.** Se implementó en `6ac27a5` (10-dic-2026
   16:51), se mergeó a `main` el 11-dic-2026 11:02 y se revisó formalmente ese
@@ -169,11 +170,11 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 
 ## Próximo paso
 
-**TABLERO — acordar la base destino para T07.** T05 y T06 están revisadas;
-el alcance de T07 está aprobado, pero no se ejecuta sobre el piloto original
-sin un paso separado y expresamente autorizado de respaldo y migraciones
-pendientes, seguido de autorización específica para modificar las cuentas.
-No se ha autorizado escribir en el piloto original. En paralelo, M05
+**TABLERO — Codex ejecuta una sola tarea, T06.1, sobre
+`productividad_piloto.sqlite3`.** Debe asegurar exclusividad y verificar y
+conservar el respaldo antes de aplicar únicamente las migraciones
+autorizadas; después corresponde revisión independiente. La escritura de
+cuentas de T07 sigue sin autorización y no se adelanta. En paralelo, M05
 (MOVIMIENTOS) sigue pendiente de la
 comparación por centro de `LT22` y `MOVIMIENTOS-3` del 03-12, según la
 [tarea M05](specs/movimientos/tasks.md#m05--lt22-como-control-de-movimientos).

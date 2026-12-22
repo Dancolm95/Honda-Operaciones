@@ -125,6 +125,12 @@ Daniel aprobó explícitamente el alcance de T07 el 22-dic-2026, pero no
 autorizó escribir en el piloto original: antes de habilitar cuentas allí
 se requieren respaldo y migraciones en un paso separado y autorizado y,
 después, permiso específico para modificar las cuentas.
+En esa misma fecha, Daniel aprobó
+[T06.1](tablero/tasks.md#t061--respaldo-y-migraciones-del-piloto-original)
+como paso previo y autorizó el respaldo y las migraciones pendientes en
+`productividad_piloto.sqlite3`. Aún no se ejecutaron; la autorización
+**no** cubre la creación ni los cambios de cuentas de T07, que siguen
+esperando autorización específica de escritura después de revisar T06.1.
 
 ## Calendario original hasta la entrega
 
