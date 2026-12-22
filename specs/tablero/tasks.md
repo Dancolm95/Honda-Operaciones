@@ -10,7 +10,7 @@ en `main` antes de la revisión. El MVP está cerrado a nivel de desarrollo.
 T05 (decisión operativa D02) y T06 (verificación en copia) recibieron
 veredicto `APROBADO` el 22-dic-2026. Daniel aprobó explícitamente el
 alcance de T06.1 (respaldo y migraciones del piloto original) y autorizó
-esas escrituras el mismo día. T06.1 está pendiente de ejecución. T07 también
+esas escrituras el mismo día. T06.1 se ejecutó y espera revisión independiente. T07 también
 tiene el alcance aprobado, pero no se habilita hasta revisar T06.1 y
 autorizar por separado la escritura de cuentas.
 
@@ -24,7 +24,7 @@ autorizar por separado la escritura de cuentas.
 | T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [x] Implementada 21-dic-2026; revisión `APROBADO` y confirmación de Daniel 22-dic-2026. En `main` (`46dfc6a`). |
 | T05 | Definir responsable de los parámetros (D02) | Confirmación de Daniel | Identificados quién mantiene el plan mensual y quién mantiene `LC`, tipo de transporte y observaciones por factura; decisión y forma de habilitar su acceso registradas sin inventar cuentas. | [x] Decisión documentada y revisión documental `APROBADO`, 22-dic-2026. No se habilitaron cuentas. |
 | T06 | Verificar integración de TABLERO en copia del piloto | Spec v0.4 y alcance aprobados; T01–T04 | Migraciones y flujo de TABLERO comprobados en copia aislada, con evidencia de estado y huella del piloto original antes/después; incidencias y límites documentados. | [x] Ejecutada en copia y revisada `APROBADO` el 22-dic-2026. No valida despliegue real. |
-| T06.1 | Respaldar y migrar el piloto original | T06 revisada; autorización expresa para migrar el original | Respaldo externo a Git, íntegro y recuperable antes de escribir; migraciones pendientes aplicadas solo al piloto original identificado; datos previos conservados y evidencia posterior registrada. | [ ] Alcance y escritura de migraciones en `productividad_piloto.sqlite3` aprobados explícitamente por Daniel el 22-dic-2026. Pendiente de ejecución; no autoriza cuentas ni cargas. |
+| T06.1 | Respaldar y migrar el piloto original | T06 revisada; autorización expresa para migrar el original | Respaldo externo a Git, íntegro y recuperable antes de escribir; migraciones pendientes aplicadas solo al piloto original identificado; datos previos conservados y evidencia posterior registrada. | [x] Ejecutada el 22-dic-2026. Respaldo conservado, 7 migraciones aplicadas, 0 pendientes. Pendiente de revisión independiente. |
 | T07 | Habilitar cuentas operativas y de consulta | T05 revisada; T06.1 revisada; autorización específica para escribir cuentas | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Alcance aprobado explícitamente por Daniel el 22-dic-2026. Bloqueada hasta cerrar T06.1 y autorizar por separado la escritura de cuentas. Sin ejecución. |
 
 ## Detalle de tareas
@@ -591,9 +591,10 @@ no valida el despliegue real ni habilita escrituras en el piloto original.
 
 ### T06.1 — Respaldo y migraciones del piloto original
 
-- [ ] Alcance aprobado explícitamente por Daniel el 22-dic-2026, incluida la
+- [x] Alcance aprobado explícitamente por Daniel el 22-dic-2026, incluida la
   autorización para escribir **solo las migraciones de esta tarea** en
-  `productividad_piloto.sqlite3`. Pendiente de ejecución y revisión.
+  `productividad_piloto.sqlite3`. Ejecutada ese día y pendiente de revisión
+  independiente.
 - **Fuente:** `spec.md` §7.2, §7.4 y R04/R06; `tasks.md` T06 y su revisión;
   `AGENTS.md` (base piloto solo se escribe cuando una tarea lo justifica).
   Las migraciones de `admin` y `honda_operacion` se verificaron en copia en T06.
@@ -636,6 +637,97 @@ no valida el despliegue real ni habilita escrituras en el piloto original.
 - **Evidencia:** comandos, plan y resultado de migraciones, comprobaciones
   previas y posteriores, rutas y huellas, comparativa de conteos y límites,
   sin contraseñas ni datos personales. Revisión independiente antes de T07.
+
+#### Evidencia de T06.1 — 22-dic-2026
+
+**Identificación y exclusividad.** `git status --porcelain` sin salida en
+`main` (`84d6b82`). `git diff --stat 5854949 HEAD -- src` sin diferencias
+desde T06. Se contrastaron las rutas absolutas con `Path.resolve(strict=True)`.
+Se abrevia el directorio personal como `$HOME` para omitir el nombre local.
+
+- Piloto original: `$HOME/DevProjects/Honda-Operacion/productividad_piloto.sqlite3`.
+- Respaldo conservado: `$HOME/Honda-Operacion-respaldo-T06.1-20261222-dqdmvluo/productividad_piloto_pre_0009.sqlite3`.
+
+Antes del respaldo y de migrar, `/bin/ps -axww -o pid=,ppid=,command=` sin
+procesos de la aplicación ni escritores detectados. `/usr/sbin/lsof -nP -t "$piloto"`
+y `/usr/sbin/lsof -nP -t -iTCP:8000 -sTCP:LISTEN` sin PID ni avisos.
+Piloto sin enlaces adicionales ni archivos auxiliares. Se comprobó además
+la exclusividad durante la migración desde un segundo proceso.
+
+**Estado previo y recuperación.** Con `.venv/bin/python -B -u -`, SQLite
+`mode=ro&immutable=1` y `PRAGMA query_only=ON`, se consultaron
+`django_migrations`, conteos por tabla, cuentas y permisos. Integridad
+correcta y cero errores de claves foráneas. Huella, tamaño, 23 migraciones
+y datos de referencia coincidentes con T06. El plan de Django en modo
+lectura coincidió en aplicaciones, nombres, orden y sentido con T06.
+
+Con SQLite en modo de diario `delete`, se mantuvo una transacción de
+lectura (`mode=ro`, `BEGIN` y consulta) mientras `shutil.copyfileobj` copió
+el archivo de `rb` a `xb` en un directorio nuevo fuera de Git. Se aplicó
+`fsync`. Directorio 0700 y respaldo 0400. Antes de migrar se abrió solo el
+respaldo, se verificó `PRAGMA database_list` y se recuperó con
+`sqlite3.Connection.backup` en `:memory:`. Ambos pasaron `integrity_check`
+(`ok`), `foreign_key_check` (0 filas), las 23 migraciones y los conteos
+previos. La recuperación en memoria no tocó el piloto.
+
+| Archivo y momento | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Original antes de migrar | 8.802.304 | `4165311da28a9decd59d69c7bb9be6c4c3b6babe7a00c99e58f1a15130200286` |
+| Respaldo antes y después | 8.802.304 | `4165311da28a9decd59d69c7bb9be6c4c3b6babe7a00c99e58f1a15130200286` |
+| Original después de migrar | 8.880.128 | `3dd8985e51821c237747da83dec149130c5d93d9abd8ad018d3c08ff57082ddf` |
+
+**Migración del original.** Django 5.2.20 con `honda_operacion.settings`
+y SQLite 3.54.1. Única conexión configurada, `default`. Se exigió que
+`DATABASES.default.NAME` y `PRAGMA database_list` coincidieran exactamente
+con la ruta del piloto. Con `PRAGMA locking_mode=EXCLUSIVE` y
+`BEGIN EXCLUSIVE` seguido de `COMMIT`, se verificó `SQLITE_BUSY` en otro
+proceso antes y después de migrar, sin cerrar la conexión entre pasos.
+Se volvió a cotejar el SHA-256 y el plan de `MigrationExecutor` bajo bloqueo.
+Se denegaron por autorizador SQLite las escrituras en usuarios, grupos,
+membresías y permisos individuales. En esa conexión se ejecutó
+`call_command("migrate", "--noinput", database="default")`.
+
+| Aplicación | Antes | Aplicadas, todas con resultado OK | Después |
+| --- | --- | --- | --- |
+| `admin` | Ninguna | `0001_initial`, `0002_logentry_remove_auto_add`, `0003_logentry_add_action_flag_choices` | 0001–0003 |
+| `honda_operacion` | 0001–0008 | `0009_hojas_por_carga`, `0010_tablero`, `0011_parametro_local`, `0012_parametro_factura` | 0001–0012 |
+| `auth` | 0001–0012 | Ninguna | 0001–0012 |
+| `contenttypes` | 0001–0002 | Ninguna | 0001–0002 |
+| `sessions` | 0001 | Ninguna | 0001 |
+
+**Verificación posterior.** 30 migraciones en total. Tras cerrar la conexión,
+`.venv/bin/python src/manage.py migrate --check` terminó con código 0,
+`.venv/bin/python src/manage.py check` sin incidencias y
+`.venv/bin/python src/manage.py migrate --plan` sin operaciones. En lectura
+aislada, `PRAGMA integrity_check` dio `ok` y `PRAGMA foreign_key_check` cero
+filas tanto en el original como en el respaldo. `shasum -a 256` confirmó
+las huellas finales de ambos.
+
+Se compararon todas las filas, con su multiplicidad y columnas previas, de
+las 19 tablas de aplicación y Django del respaldo contra el original migrado.
+Se conservaron todas, incluidas las sesiones y la cuenta completa.
+
+| Control | Antes | Después |
+| --- | ---: | ---: |
+| Cuentas / activas / staff / superusuarios | 1 / 1 / 0 / 0 | 1 / 1 / 0 / 0 |
+| Grupos / membresías / permisos individuales | 1 / 1 / 0 | 1 / 1 / 0 |
+| Tipos de contenido / permisos del catálogo / permisos de grupo | 15 / 65 / 5 | 20 / 86 / 6 |
+| Orígenes / cargas / hojas / vigencias / contratos | 2 / 5 / 20 / 20 / 10 | 2 / 5 / 20 / 20 / 10 |
+| Archivos / cargas de movimientos | 3 / 3 | 3 / 3 |
+| Cierres / reportes / reportes activos / cargas de productividad | 2 / 5 / 4 / 3 | 2 / 5 / 4 / 3 |
+
+Los 50 vínculos nuevos de 0009 coinciden exactamente con las hojas de cada
+archivo. Los cierres del 02 y 03-12 permanecen intactos. Los cinco reportes
+conservan sus datos y tienen la nueva columna `sha256` a NULL. La única
+asignación adicional de grupo es `honda_operacion.ver_tablero` sobre
+`archivotablero` para el grupo existente `Administrador de productividad`
+por 0010. Su miembro hereda la consulta. No cambiaron la cuenta, contraseña,
+`is_staff`, membresía ni permisos individuales.
+
+**Límites.** Sin incidencias. Las cuatro tablas de TABLERO y el registro
+del admin quedaron vacíos. No se cargaron XLSX ni parámetros, no se inició
+sesión con cuentas reales ni se ejecutó T07. El respaldo se conserva en el
+mismo equipo. T06.1 queda pendiente de revisión independiente.
 
 ### T07 — Habilitación de cuentas de operación y lectura
 
