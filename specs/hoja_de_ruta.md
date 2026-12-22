@@ -106,10 +106,10 @@ ya estaba en `main` al revisarse; recibió veredicto `APROBADO` y
 confirmación explícita de Daniel el 22-dic-2026. La revisión reejecutó
 155 pruebas y ambos checks sin incidencias.
 [Evidencia y acta](tablero/tasks.md#revisión-de-t04--22-dic-2026).
-El MVP queda cerrado a nivel de tareas. Para la puesta en marcha faltan
-definir el responsable de los parámetros (D02) y verificar la integración
-en una copia de la base piloto; no se han aplicado migraciones ni cargas
-de TABLERO al piloto original.
+El MVP queda cerrado a nivel de tareas. Para la puesta en marcha se
+identificaron los responsables de D02; queda verificar la integración en
+una copia de la base piloto. No se han aplicado migraciones ni cargas de
+TABLERO al piloto original.
 Daniel solicitó separar ambos asuntos: [T05](tablero/tasks.md#t05--responsable-de-los-parámetros-d02)
 registra la decisión operativa de D02 y
 [T06](tablero/tasks.md#t06--verificación-de-integración-en-copia-del-piloto)
@@ -119,8 +119,10 @@ Ricardo (`RicardoMP360`) y Anderson, dueño (`AndersonMP360`), solo consultarán
 Local y Recepción con cuentas propias. D02 quedó registrada en la spec sin
 cambiar las reglas de acceso. [T07](tablero/tasks.md#t07--habilitación-de-cuentas-de-operación-y-lectura)
 separa la habilitación de cuentas de la decisión y de la verificación.
-T05 espera revisión documental, y T06/T07 aprobación de alcance. Ninguna
-de ellas autoriza escrituras en el piloto original.
+T05 espera revisión documental. Daniel aprobó explícitamente T06 el
+22-dic-2026: queda habilitada para ejecución por Codex solo sobre una copia
+aislada, seguida de revisión formal. T07 continúa sin aprobar. Ninguna de
+ellas autoriza escrituras en el piloto original.
 
 ## Calendario original hasta la entrega
 

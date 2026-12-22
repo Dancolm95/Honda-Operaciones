@@ -8,8 +8,9 @@ Daniel el 21-dic-2026**; el enfoque técnico está en
 revisión y confirmación explícita de Daniel el 22-dic-2026; su commit ya estaba
 en `main` antes de la revisión. El MVP está cerrado a nivel de desarrollo.
 T05 (decisión operativa D02) quedó documentada y espera revisión. T06
-(verificación en copia) y T07 (habilitación de cuentas) son tareas distintas
-de puesta en marcha, pendientes de aprobación y ejecución.
+(verificación en copia) fue aprobada explícitamente por Daniel el
+22-dic-2026 y está habilitada, aún sin ejecutar. T07 (habilitación de
+cuentas) sigue pendiente de aprobación y ejecución.
 
 ## Resumen
 
@@ -20,7 +21,7 @@ de puesta en marcha, pendientes de aprobación y ejecución.
 | T03 | Pantalla Recepción y parámetros por factura | T01 | `/recepcion/` muestra plan 11531, avanzado 2464, pendiente 9067, creación 383 contra 02-12, reposición 627 y pendiente de reposición 402; la tabla por factura muestra `LC`, `LT`, `LP`, estatus, proveedor, tipo y observaciones; sin corte anterior muestra «sin corte anterior». | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`2303bc6`). |
 | T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [x] Implementada 21-dic-2026; revisión `APROBADO` y confirmación de Daniel 22-dic-2026. En `main` (`46dfc6a`). |
 | T05 | Definir responsable de los parámetros (D02) | Confirmación de Daniel | Identificados quién mantiene el plan mensual y quién mantiene `LC`, tipo de transporte y observaciones por factura; decisión y forma de habilitar su acceso registradas sin inventar cuentas. | [x] Decisión documentada el 22-dic-2026; pendiente de revisión documental. No se habilitaron cuentas. |
-| T06 | Verificar integración de TABLERO en copia del piloto | Aprobación de su alcance; T01–T04 | Migraciones y flujo de TABLERO comprobados en copia aislada, con evidencia de estado y huella del piloto original antes/después; incidencias y límites documentados. | [ ] Propuesta de verificación; no autorizada para ejecutarse ni para escribir en el piloto original. |
+| T06 | Verificar integración de TABLERO en copia del piloto | Spec v0.4 y alcance aprobados; T01–T04 | Migraciones y flujo de TABLERO comprobados en copia aislada, con evidencia de estado y huella del piloto original antes/después; incidencias y límites documentados. | [ ] Aprobada explícitamente por Daniel el 22-dic-2026; habilitada, pendiente de ejecución. Prohibido escribir en el piloto original. |
 | T07 | Habilitar cuentas operativas y de consulta | T05 revisada; T06 verificada; autorización expresa para escribir en la base destino | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Propuesta de puesta en marcha; sin autorización de ejecución sobre el piloto original. |
 
 ## Detalle de tareas
@@ -393,9 +394,10 @@ D02 se resolvió después, el 22-dic-2026; ver T05.
 ## Puesta en marcha — tareas definidas el 22-dic-2026
 
 Estas tareas **no cambian las reglas ni los criterios de aceptación** de
-`spec.md` v0.4. Daniel confirmó la decisión de T05 y los nombres de cuenta;
-T06 y T07 conservan pendiente la aprobación de sus alcances. No se infieren
-contraseñas ni autorización de escritura en el piloto original.
+`spec.md` v0.4. Daniel confirmó la decisión de T05 y los nombres de cuenta,
+y aprobó explícitamente el alcance de T06 el 22-dic-2026. Solo T07 conserva
+pendiente la aprobación de su alcance. No se infieren contraseñas ni
+autorización de escritura en el piloto original.
 
 ### T05 — Responsable de los parámetros (D02)
 
@@ -422,7 +424,8 @@ contraseñas ni autorización de escritura en el piloto original.
 
 ### T06 — Verificación de integración en copia del piloto
 
-- [ ] Pendiente de aprobación explícita del alcance; sin ejecución.
+- [ ] Alcance aprobado explícitamente por Daniel el 22-dic-2026; habilitada
+  para su verificación en copia aislada. Sin ejecución ni evidencia aún.
 - **Fuente:** `spec.md` R01, R04–R09, C01–C04 y §7.4; evidencia y límites de
   T01–T04. Es una verificación de puesta en marcha, no otra implementación.
 - **Alcance:** registrar ruta, estado de migraciones, conteos de referencia y
@@ -439,9 +442,9 @@ contraseñas ni autorización de escritura en el piloto original.
   ampliar el MVP ni afirmar que una prueba sobre copia valida el despliegue
   real. Si falta un archivo o acceso, registrar el bloqueo en vez de
   completar valores supuestos.
-- **Depende de:** T01–T04 y aprobación explícita de este alcance. No depende
-  de T05; la comprobación de parámetros puede usar estados sin valores
-  operativos, sin atribuirlos a personas.
+- **Depende de:** T01–T04 y aprobación explícita de este alcance (cumplidas).
+  No depende de la revisión de T05; la comprobación de parámetros puede usar
+  estados sin valores operativos, sin atribuirlos a personas.
 - **Hecho cuando:** consta la compatibilidad o incidencia de migración y
   carga en copia aislada, la verificación de permisos y controles indicados,
   y el original conserva la misma huella antes y después. Si alguna
