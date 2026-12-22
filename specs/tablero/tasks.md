@@ -8,8 +8,8 @@ Daniel el 21-dic-2026**; el enfoque técnico está en
 revisión y confirmación explícita de Daniel el 22-dic-2026; su commit ya estaba
 en `main` antes de la revisión. El MVP está cerrado a nivel de desarrollo.
 T05 (decisión operativa D02) quedó documentada y espera revisión. T06
-(verificación en copia) fue aprobada explícitamente por Daniel el
-22-dic-2026 y está habilitada, aún sin ejecutar. T07 (habilitación de
+(verificación en copia) se ejecutó el 22-dic-2026 tras la aprobación
+explícita de Daniel y espera revisión independiente. T07 (habilitación de
 cuentas) sigue pendiente de aprobación y ejecución.
 
 ## Resumen
@@ -21,7 +21,7 @@ cuentas) sigue pendiente de aprobación y ejecución.
 | T03 | Pantalla Recepción y parámetros por factura | T01 | `/recepcion/` muestra plan 11531, avanzado 2464, pendiente 9067, creación 383 contra 02-12, reposición 627 y pendiente de reposición 402; la tabla por factura muestra `LC`, `LT`, `LP`, estatus, proveedor, tipo y observaciones; sin corte anterior muestra «sin corte anterior». | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`2303bc6`). |
 | T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [x] Implementada 21-dic-2026; revisión `APROBADO` y confirmación de Daniel 22-dic-2026. En `main` (`46dfc6a`). |
 | T05 | Definir responsable de los parámetros (D02) | Confirmación de Daniel | Identificados quién mantiene el plan mensual y quién mantiene `LC`, tipo de transporte y observaciones por factura; decisión y forma de habilitar su acceso registradas sin inventar cuentas. | [x] Decisión documentada el 22-dic-2026; pendiente de revisión documental. No se habilitaron cuentas. |
-| T06 | Verificar integración de TABLERO en copia del piloto | Spec v0.4 y alcance aprobados; T01–T04 | Migraciones y flujo de TABLERO comprobados en copia aislada, con evidencia de estado y huella del piloto original antes/después; incidencias y límites documentados. | [ ] Aprobada explícitamente por Daniel el 22-dic-2026; habilitada, pendiente de ejecución. Prohibido escribir en el piloto original. |
+| T06 | Verificar integración de TABLERO en copia del piloto | Spec v0.4 y alcance aprobados; T01–T04 | Migraciones y flujo de TABLERO comprobados en copia aislada, con evidencia de estado y huella del piloto original antes/después; incidencias y límites documentados. | [x] Ejecutada en copia el 22-dic-2026. Controles conformes y SHA-256 original idéntico. Pendiente de revisión independiente. |
 | T07 | Habilitar cuentas operativas y de consulta | T05 revisada; T06 verificada; autorización expresa para escribir en la base destino | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Propuesta de puesta en marcha; sin autorización de ejecución sobre el piloto original. |
 
 ## Detalle de tareas
@@ -424,8 +424,8 @@ autorización de escritura en el piloto original.
 
 ### T06 — Verificación de integración en copia del piloto
 
-- [ ] Alcance aprobado explícitamente por Daniel el 22-dic-2026; habilitada
-  para su verificación en copia aislada. Sin ejecución ni evidencia aún.
+- [x] Alcance aprobado explícitamente por Daniel el 22-dic-2026 y ejecutado
+  ese día en copia aislada. Pendiente de revisión independiente.
 - **Fuente:** `spec.md` R01, R04–R09, C01–C04 y §7.4; evidencia y límites de
   T01–T04. Es una verificación de puesta en marcha, no otra implementación.
 - **Alcance:** registrar ruta, estado de migraciones, conteos de referencia y
@@ -454,6 +454,116 @@ autorización de escritura en el piloto original.
   controles cotejados, huellas del original y límites de la verificación;
   revisión formal posterior según `AGENTS.md`. Cualquier aplicación futura
   al piloto original requiere decisión y autorización separadas.
+
+#### Evidencia de T06 — 22-dic-2026
+
+**Original y aislamiento.** En `main` (`5854949`), `git status --porcelain`
+sin salida y `git merge-base --is-ancestor` correcto para T01–T04.
+Ruta desde la raíz del repositorio: `./productividad_piloto.sqlite3`
+(8.802.304 bytes). Con `.venv/bin/python -`, lectura binaria y SQLite
+`mode=ro&immutable=1`, `PRAGMA query_only=ON`, sin archivos auxiliares.
+`PRAGMA quick_check` dio `ok` antes y después. Se compararon las huellas con
+`hashlib.file_digest` y SHA-256.
+
+| Piloto original | SHA-256 |
+| --- | --- |
+| Antes | `4165311da28a9decd59d69c7bb9be6c4c3b6babe7a00c99e58f1a15130200286` |
+| Después | `4165311da28a9decd59d69c7bb9be6c4c3b6babe7a00c99e58f1a15130200286` |
+
+- `SELECT app, name FROM django_migrations ORDER BY app, name` registró
+  23 aplicadas en el original: `auth` 0001–0012, `contenttypes` 0001–0002,
+  `sessions` 0001 y `honda_operacion` 0001–0008 (`0008_permiso_movimientos`).
+  Ninguna de `admin`. Mismo estado al terminar.
+- `SELECT COUNT(*)` por tabla antes de copiar y tras migrar la copia:
+  2 orígenes, 5 cargas de origen, 20 hojas, 20 vigencias, 10 contratos,
+  3 archivos y 3 cargas de movimientos, 2 cierres (02 y 03-12), 5 reportes
+  y 3 cargas de productividad. Sin diferencias en esos conteos.
+- `tempfile.mkdtemp` y `shutil.copyfileobj` de `rb` a `xb` en
+  `/private/tmp/t06-tchbsutd/copia.sqlite3` (directorio 0700, archivo 0600).
+  Archivo independiente con la misma huella inicial. Configuración temporal
+  `t06_settings` derivada de la local, con `DATABASES.default.NAME` dirigido
+  a la copia. Se verificó el destino con `PRAGMA database_list` y se bloqueó
+  por auditoría de `sqlite3.connect` toda otra base en disco en Django.
+
+**Migraciones en copia.** Con `PYTHONPATH=$T06:src` y
+`DJANGO_SETTINGS_MODULE=t06_settings` (`$T06` era el directorio temporal),
+se ejecutó `.venv/bin/python src/manage.py` con estos argumentos:
+
+- `showmigrations`, `migrate --plan` y `migrate --noinput`. Faltaban también
+  las tres de `admin` (0001–0003). Se aplicaron esas tres y únicamente
+  `0009_hojas_por_carga`, `0010_tablero`, `0011_parametro_local` y
+  `0012_parametro_factura` de la aplicación. Las siete dieron `OK`.
+- `migrate --plan` quedó vacío, `migrate --check` y `check` sin errores.
+  30 migraciones aplicadas. Los 50 vínculos de 0009 coinciden con las
+  hojas de cada archivo (10 por carga). 0010 creó un único permiso
+  `ver_tablero` y lo vinculó al grupo de administración de productividad
+  existente en la copia. Las cuatro tablas nuevas estaban vacías.
+
+**Accesos en copia.** Se usaron scripts temporales con
+`.venv/bin/python "$T06/verificar.py"` y `.venv/bin/python "$T06/cargas.py"`,
+cliente Django con CSRF activo y `force_login` para tres usuarios temporales
+sin contraseña utilizable, grupos ni privilegios de superusuario.
+
+| Perfil | GET inicio, Local y Recepción | POST Local y Recepción | GET / POST carga | Admin de ambos parámetros |
+| --- | --- | --- | --- | --- |
+| Sin sesión | 302 al login | 302 | 302 / 302 | 302 al login del admin |
+| Sin permisos | 403 | 403 | 403 / 403 | 302 al login del admin |
+| Solo `ver_tablero` | 200 | 405 | 403 / 403 | 302 al login del admin |
+| Solo `is_staff` | 200 | 405 | 200 / 302 al recibo | Listas y altas 200, permiso de cambio y sin borrado |
+
+El inicio enlazó ambas consultas y solo ofreció carga a staff. Tableros
+sin formularios de edición. Staff sin token recibió 403. Los rechazos no
+alteraron los conteos de cargas ni parámetros. Al inicio, el cierre heredado
+del 03-12 se mostró incompleto, con Base pendiente y sin totales parciales.
+
+**Carga real en copia.** Se enviaron cuatro POST a `/tablero/cargar/` con
+token válido, en orden 02, 02, 03, 03 de diciembre de 2026. En cada envío
+se usaron los seis XLSX de `archivos_control(Path("data"), dia)` asignados
+según `CAMPOS`: 3001, 3005, PACKING NUEVO, PENDIENTES, RESUMEN EXPORTACION
+y la hoja Base del Seguimiento del día. Los cuatro recibos dieron 200 y
+«carga completa». Se contrastaron los SHA-256 de los adjuntos con lo guardado.
+
+| Tras cada envío | Archivos TABLERO | Intentos TABLERO | Cierres | Reportes SAP | Cargas PRODUCTIVIDAD |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 02-12 | 4 | 4 | 2 | 5 | 4 |
+| Repetición 02-12 | 4 | 8 | 2 | 5 | 5 |
+| 03-12 | 8 | 12 | 2 | 5 | 6 |
+| Repetición 03-12 | 8 | 16 | 2 | 5 | 7 |
+
+Cada repetición conservó íntegros los archivos, cierres, reportes y el
+resultado de `obtener_corte`. Quedaron 8 intentos TABLERO marcados como
+repetidos. Ambos centros SAP ya existían en ambos cortes y registraron
+«Repetición» desde el primer envío. Los 4 reportes activos quedaron con
+huella y el histórico inactivo siguió sin ella.
+
+- **02-12:** packing **581** (572 + 9 líneas avanzadas en 57 filas, R10).
+  Avanzado 2081 y «sin corte anterior». Se verificó por recibo y por
+  `obtener_corte` porque las vistas ya seleccionaban el cierre del 03 (R09).
+- **03-12:** recibo, contexto y HTML de Local y Recepción conformes.
+  Picking **429**, packing **570**, plan **11531**, avanzado **2464**,
+  pendiente **9067**, creación **383** (2464 − 2081), reposición **627**
+  y pendiente de reposición **402**. Detalle de 47 filas y planificación
+  de 76 filas. Local mostró «sin plan» y Recepción «sin LC».
+- Al cerrar y reabrir la conexión se confirmaron los nueve controles.
+  `PRAGMA integrity_check` dio `ok` y `PRAGMA foreign_key_check` cero filas.
+  Los 12 XLSX de control y los 3 de movimientos conservaron sus SHA-256.
+  Se retiró el directorio temporal con la copia, identidades y scripts.
+
+**Comprobaciones separadas de la integración.** Con el mismo intérprete y
+`src/manage.py`, `test honda_operacion.test_tablero` (40/40) y
+`test honda_operacion` (155/155, incluye las 40) con
+`--settings=honda_operacion.settings` pasaron en bases de prueba temporales.
+`check` con `--settings=honda_operacion.settings` y con
+`--settings=honda_operacion.settings_ensayo` sin incidencias.
+`control_tablero --data-dir data` confirmó los nueve valores por lectura
+directa. `PYTHONPATH=$T06:src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`
+validó 392, 1866 y 1773 filas respectivamente.
+
+**Límites.** Sin errores de migración, carga ni controles en copia. La
+edición con valores se probó solo en la suite temporal. Quedan sin verificar
+el despliegue real, el inicio con credenciales definitivas y los parámetros
+operativos. No se habilitaron cuentas ni se escribió en el piloto original.
+T06 queda pendiente de revisión independiente.
 
 ### T07 — Habilitación de cuentas de operación y lectura
 
