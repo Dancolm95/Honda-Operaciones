@@ -3,11 +3,11 @@
 **Spec:** [`spec.md`](spec.md), versión 0.4 **aprobada explícitamente por
 Daniel el 21-dic-2026**; el enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
-**Estado:** T01, T02 y T03 revisadas con veredicto `APROBADO` y mergeadas en
-`main` (`5ef2391`, `457dec3` y `2303bc6`, 21-dic-2026); T04 implementada y
-pendiente de revisión. Cada sesión implementa una sola tarea desbloqueada, con pruebas y
-commit local. Confirmado el tablero simplificado; la información se verifica
-conforme avancen las tareas.
+**Estado:** T01–T04 revisadas con veredicto `APROBADO` y en `main`
+(`5ef2391`, `457dec3`, `2303bc6` y `46dfc6a`). T04 recibió veredicto de
+revisión y confirmación explícita de Daniel el 22-dic-2026; su commit ya estaba
+en `main` antes de la revisión. El MVP queda cerrado a nivel de tareas; la
+integración con la base piloto y la decisión operativa D02 siguen pendientes.
 
 ## Resumen
 
@@ -16,9 +16,9 @@ conforme avancen las tareas.
 | T01 | Carga delgada de los cinco crudos y control de fórmulas | spec v0.4 aprobada; PRODUCTIVIDAD | Con la fecha 03-12-2026, los cinco crudos y `Base`, la carga queda completa y el cálculo devuelve los ocho números de control; repetir un archivo no duplica; falta un crudo se marca incompleto; el caso 02-12 da packing 581 según R10. | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`5ef2391`). |
 | T02 | Pantalla Local y plan mensual | T01 | `/local/` muestra 429/570, plan mensual y `% avance`, listas por usuario con nombres de `Base`, «Sin asignar» cuando corresponda y las 47 filas del detalle de `PACKING NUEVO`; cambiar el plan recalcula sin tocar crudos. | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`457dec3`). |
 | T03 | Pantalla Recepción y parámetros por factura | T01 | `/recepcion/` muestra plan 11531, avanzado 2464, pendiente 9067, creación 383 contra 02-12, reposición 627 y pendiente de reposición 402; la tabla por factura muestra `LC`, `LT`, `LP`, estatus, proveedor, tipo y observaciones; sin corte anterior muestra «sin corte anterior». | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`2303bc6`). |
-| T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [x] Implementada 21-dic-2026. Pendiente de revisión. |
+| T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [x] Implementada 21-dic-2026; revisión `APROBADO` y confirmación de Daniel 22-dic-2026. En `main` (`46dfc6a`). |
 
-## Tareas pendientes
+## Detalle de tareas
 
 ### T01 — Carga de cinco crudos y control de fórmulas
 
@@ -309,7 +309,8 @@ conforme avancen las tareas.
 
 ### T04 — Accesos, permisos y regresión
 
-- [x] Implementada el 21-dic-2026 en `task/tablero-T04`. Pendiente de revisión.
+- [x] Implementada el 21-dic-2026 en `task/tablero-T04`. Revisada `APROBADO`
+  y confirmada por Daniel el 22-dic-2026. En `main` (`46dfc6a`).
 - **Fuente:** `spec.md` R06 y C04; §3.
 - **Alcance:**
   - Asegurar que `/local/` y `/recepcion/` exijan sesión (redirección al
@@ -357,3 +358,29 @@ conforme avancen las tareas.
   - `git diff --check` — sin incidencias.
   - Pruebas con SQLite temporal. La base piloto conservó su SHA-256, sin
     migraciones ni cargas. La integración en esa base queda sin verificar.
+
+## Revisión de T04 — 22-dic-2026
+
+**Veredicto: `APROBADO`.** Daniel confirmó explícitamente la aprobación de T04
+el 22-dic-2026. La revisión se hizo sobre `a1c38dc..46dfc6a`, porque `main`
+ya apuntaba a `46dfc6a` antes del veredicto; no se presume una revisión previa
+al merge. El árbol de trabajo estaba limpio.
+
+- C04 y las cuatro filas de acceso de la spec §3: `consulta_tablero.py` exige
+  sesión y autorización antes de rechazar métodos; la carga y el admin quedan
+  restringidos a staff. Las nueve pruebas de `AccesosT04Tests` cubren login,
+  403 sin permiso, GET/POST, cuentas inactivas, solo lectura y cambios de
+  parámetros por staff.
+- El inicio enlaza `/local/` y `/recepcion/` para `ver_tablero` o staff, y
+  muestra la carga solo a staff. `crear_operador` otorga `ver_tablero` a
+  nuevas instalaciones sin crear grupo ni cuenta si falta el permiso.
+- Reejecución del 22-dic-2026: `.venv/bin/python src/manage.py test
+  honda_operacion` — 155 pruebas, OK; `.venv/bin/python src/manage.py check`
+  y `check --settings=honda_operacion.settings_ensayo` — sin incidencias.
+  `git diff --check` — sin incidencias. Los controles XLSX y migraciones
+  constan en la evidencia de implementación del 21-dic-2026; no se
+  reejecutaron en esta revisión.
+
+**Pendiente fuera del cierre de T04:** la integración en la base piloto real
+no está verificada; no se aplicaron migraciones ni cargas durante esta revisión.
+La decisión operativa D02 (responsable de los parámetros) sigue abierta.

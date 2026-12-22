@@ -1,6 +1,6 @@
 # Memoria de continuidad
 
-**Última actualización:** 2026-12-17
+**Última actualización:** 2026-12-22
 
 Bitácora para retomar el trabajo. No sustituye `AGENTS.md`, las specs ni las
 tareas. Se actualiza solo después de un avance verificado o de un bloqueo
@@ -8,6 +8,14 @@ comprobado.
 
 ## Estado actual
 
+- **TABLERO v0.4 aprobado; T01–T04 cerradas a nivel de tareas.** T01–T03
+  constan revisadas `APROBADO` y en `main`. T04 (`46dfc6a`) ya estaba en
+  `main` cuando se revisó el 22-dic-2026; la revisión sobre
+  `a1c38dc..46dfc6a` dio `APROBADO` y Daniel confirmó expresamente su
+  aprobación. La suite completa pasó 155 pruebas y los checks local y de
+  ensayo no reportaron incidencias. Quedan pendientes la decisión operativa
+  D02 sobre quién mantiene los parámetros y la integración en la base piloto
+  real (sin migraciones ni cargas de TABLERO). [Acta de T04](specs/tablero/tasks.md#revisión-de-t04--22-dic-2026).
 - **V01 (PANEL) está cerrada.** Se implementó en `6ac27a5` (10-dic-2026
   16:51), se mergeó a `main` el 11-dic-2026 11:02 y se revisó formalmente ese
   mismo día con veredicto `APROBADO`. La evidencia, el recorrido de C01–C05 y
@@ -149,12 +157,14 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 
 ## Próximo paso
 
-**M05 (MOVIMIENTOS) — `LT22` como control de movimientos.** Sigue pendiente
-la comparación por centro de `LT22` y `MOVIMIENTOS-3` del 03-12, según la
+**TABLERO — preparación de puesta en marcha.** Con T04 revisada y confirmada,
+acordar quién mantiene el plan mensual y los parámetros por factura (D02) y
+planificar la verificación de las migraciones e integración en una copia de
+la base piloto antes de aplicarlas al original. No se ha autorizado escribir
+en la base piloto. En paralelo, M05 (MOVIMIENTOS) sigue pendiente de la
+comparación por centro de `LT22` y `MOVIMIENTOS-3` del 03-12, según la
 [tarea M05](specs/movimientos/tasks.md#m05--lt22-como-control-de-movimientos).
-Quedan la preparación de la demostración en vivo sobre una copia del piloto
-y las decisiones de Operaciones. D-A sigue pendiente para la ingesta de
-crudos y el avance por hora, y condiciona el contenido de P16/P17.
+D-A sigue pendiente para el avance por hora y P16/P17.
 
 ## Bloqueos conocidos
 

@@ -98,6 +98,19 @@ existentes. `0009` se verificó en una copia del piloto y queda pendiente de
 aplicar a su base original. M05 sigue pendiente y D-A continúa abierta.
 [Revisión de cierre de I04](ingesta/tasks.md#revisión-de-cierre-de-i04--17-dic-2026).
 
+## Martes 22 de diciembre
+
+TABLERO v0.4 quedó aprobado explícitamente por Daniel el 21-dic-2026.
+T01–T03 se revisaron `APROBADO` y quedaron en `main`. T04 (`46dfc6a`)
+ya estaba en `main` al revisarse; recibió veredicto `APROBADO` y
+confirmación explícita de Daniel el 22-dic-2026. La revisión reejecutó
+155 pruebas y ambos checks sin incidencias.
+[Evidencia y acta](tablero/tasks.md#revisión-de-t04--22-dic-2026).
+El MVP queda cerrado a nivel de tareas. Para la puesta en marcha faltan
+definir el responsable de los parámetros (D02) y verificar la integración
+en una copia de la base piloto; no se han aplicado migraciones ni cargas
+de TABLERO al piloto original.
+
 ## Calendario original hasta la entrega
 
 La meta es el **viernes 18 de diciembre de 2026**. El plan reserva **54 horas en nueve jornadas de seis horas**, incluida la entrega. El 8 y el 9 son feriados nacionales en Perú y se dejan fuera del cálculo. Si decides trabajarlos, aportan hasta 12 horas de margen. [Calendario oficial de feriados](https://www.gob.pe/feriados)
