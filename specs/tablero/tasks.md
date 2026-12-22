@@ -10,9 +10,9 @@ en `main` antes de la revisión. El MVP está cerrado a nivel de desarrollo.
 T05 (decisión operativa D02) y T06 (verificación en copia) recibieron
 veredicto `APROBADO` el 22-dic-2026. Daniel aprobó explícitamente el
 alcance de T06.1 (respaldo y migraciones del piloto original) y autorizó
-esas escrituras el mismo día. T06.1 se ejecutó y espera revisión independiente. T07 también
-tiene el alcance aprobado, pero no se habilita hasta revisar T06.1 y
-autorizar por separado la escritura de cuentas.
+esas escrituras el mismo día. T06.1 se ejecutó y recibió veredicto
+`APROBADO`. Daniel autorizó después la escritura de cuentas de T07
+en el piloto original. T07 está habilitada; aún no se ejecutó.
 
 ## Resumen
 
@@ -24,8 +24,8 @@ autorizar por separado la escritura de cuentas.
 | T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [x] Implementada 21-dic-2026; revisión `APROBADO` y confirmación de Daniel 22-dic-2026. En `main` (`46dfc6a`). |
 | T05 | Definir responsable de los parámetros (D02) | Confirmación de Daniel | Identificados quién mantiene el plan mensual y quién mantiene `LC`, tipo de transporte y observaciones por factura; decisión y forma de habilitar su acceso registradas sin inventar cuentas. | [x] Decisión documentada y revisión documental `APROBADO`, 22-dic-2026. No se habilitaron cuentas. |
 | T06 | Verificar integración de TABLERO en copia del piloto | Spec v0.4 y alcance aprobados; T01–T04 | Migraciones y flujo de TABLERO comprobados en copia aislada, con evidencia de estado y huella del piloto original antes/después; incidencias y límites documentados. | [x] Ejecutada en copia y revisada `APROBADO` el 22-dic-2026. No valida despliegue real. |
-| T06.1 | Respaldar y migrar el piloto original | T06 revisada; autorización expresa para migrar el original | Respaldo externo a Git, íntegro y recuperable antes de escribir; migraciones pendientes aplicadas solo al piloto original identificado; datos previos conservados y evidencia posterior registrada. | [x] Ejecutada el 22-dic-2026. Respaldo conservado, 7 migraciones aplicadas, 0 pendientes. Pendiente de revisión independiente. |
-| T07 | Habilitar cuentas operativas y de consulta | T05 revisada; T06.1 revisada; autorización específica para escribir cuentas | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Alcance aprobado explícitamente por Daniel el 22-dic-2026. Bloqueada hasta cerrar T06.1 y autorizar por separado la escritura de cuentas. Sin ejecución. |
+| T06.1 | Respaldar y migrar el piloto original | T06 revisada; autorización expresa para migrar el original | Respaldo externo a Git, íntegro y recuperable antes de escribir; migraciones pendientes aplicadas solo al piloto original identificado; datos previos conservados y evidencia posterior registrada. | [x] Ejecutada el 22-dic-2026; revisión `APROBADO` y confirmación explícita de Daniel. Respaldo conservado, 7 migraciones aplicadas, 0 pendientes. |
+| T07 | Habilitar cuentas operativas y de consulta | T05 y T06.1 revisadas; autorización específica para escribir cuentas | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Alcance aprobado y escritura de cuentas en el piloto original autorizada explícitamente por Daniel el 22-dic-2026. Habilitada, sin ejecución. No autoriza cargas ni parámetros reales. |
 
 ## Detalle de tareas
 
@@ -727,14 +727,32 @@ por 0010. Su miembro hereda la consulta. No cambiaron la cuenta, contraseña,
 **Límites.** Sin incidencias. Las cuatro tablas de TABLERO y el registro
 del admin quedaron vacíos. No se cargaron XLSX ni parámetros, no se inició
 sesión con cuentas reales ni se ejecutó T07. El respaldo se conserva en el
-mismo equipo. T06.1 queda pendiente de revisión independiente.
+mismo equipo. La revisión independiente consta a continuación.
+
+#### Revisión independiente de T06.1 — 22-dic-2026
+
+**Veredicto: `APROBADO`, confirmado explícitamente por Daniel.** El revisor
+inspeccionó el cambio documental de `6bb1615`, ya en `main` (por ello
+`git diff main...HEAD` estaba vacío), y contrastó la evidencia con el «Hecho
+cuando». Comprobó en lectura aislada el respaldo conservado (SHA-256
+`4165311da28a9decd59d69c7bb9be6c4c3b6babe7a00c99e58f1a15130200286`,
+directorio 0700, archivo 0400) y el original migrado (SHA-256
+`3dd8985e51821c237747da83dec149130c5d93d9abd8ad018d3c08ff57082ddf`).
+Ambos pasaron `integrity_check` y `foreign_key_check`. El original tiene
+30 migraciones hasta `admin 0003` y `honda_operacion 0012`; se conservaron
+cuentas y datos anteriores, y `ver_tablero` se asignó al grupo existente.
+La suite completa pasó 155 pruebas y ambos `check`, sin incidencias.
+La ausencia de escritores antes de migrar solo puede contrastarse con la
+evidencia registrada en la ejecución, no retrospectivamente. No se
+habilitaron cuentas ni se cargaron datos de TABLERO.
 
 ### T07 — Habilitación de cuentas de operación y lectura
 
-- [ ] Alcance aprobado explícitamente por Daniel el 22-dic-2026; T05 y T06
-  revisadas `APROBADO`. Sin ejecución. Para el piloto original falta
-  ejecutar y revisar T06.1; después, autorización específica para escribir
-  las cuentas. La autorización de T06.1 no cubre T07.
+- [ ] Alcance aprobado explícitamente por Daniel el 22-dic-2026. T05,
+  T06 y T06.1 revisadas `APROBADO`; Daniel autorizó específicamente
+  escribir las cuentas de T07 en `productividad_piloto.sqlite3` el
+  22-dic-2026. Habilitada y sin ejecución. No se autorizan cargas de
+  XLSX ni escrituras de parámetros operativos.
 - **Fuente:** `spec.md` §3, D02 y R06; `tasks.md` T04–T06. No cambia las
   reglas existentes; si se desea exclusividad técnica para Alberto frente a
   otras cuentas staff, primero debe decidirse y aprobarse una nueva spec.
@@ -747,22 +765,28 @@ mismo equipo. T06.1 queda pendiente de revisión independiente.
   `/local/`, `/recepcion/`, carga y admin, y que Ricardo y Anderson solo vean
   los dos accesos del tablero en el inicio. Acordar por canal seguro la
   activación de contraseñas, sin registrar secretos en Git ni en evidencias.
+  Antes de escribir, constatar estado e integridad y conservar un respaldo
+  actualizado del piloto migrado; verificar la base destino. Las pruebas
+  HTTP que creen sesiones se hacen sobre una copia, no sobre el original.
 - **No incluye:** crear una segunda cuenta para Alberto, cambiar los permisos
   existentes del grupo «Administrador de productividad», otorgar acceso a
   otros módulos a Ricardo o Anderson, modificar reglas de acceso, divulgar
   contraseñas, cargar XLSX o parámetros reales, ni escribir sobre el piloto
   original sin autorización específica.
 - **Depende de:** T05 revisada, T06 verificada, T06.1 ejecutada y revisada
-  `APROBADO`, y aprobación de este alcance (ya otorgada). Para modificar
-  cuentas en el piloto original se solicita después autorización
-  **específica para esas escrituras**. Ni T06 sobre copia ni la autorización
-  de migraciones de T06.1 cubren la provisión de cuentas.
+  `APROBADO`, aprobación del alcance y autorización específica de Daniel
+  para escribir **solo las cuentas y sus permisos** en el piloto original
+  (cumplidas). Ni T06 sobre copia ni la autorización de migraciones de
+  T06.1 cubrían por sí solas la provisión de cuentas.
 - **Hecho cuando:** las tres cuentas y los permisos efectivos coinciden con
   D02 en el entorno autorizado; Alberto entra a la carga y al admin, Ricardo
   y Anderson consultan ambos tableros pero reciben `403` al cargar y no
   pueden editar parámetros; el inicio de estos últimos no muestra módulos
   ajenos. Se registran estado anterior y posterior y las pruebas de acceso
-  sin contraseñas ni datos personales innecesarios.
+  sin contraseñas ni datos personales innecesarios. Las pruebas simuladas
+  en copia no acreditan un ingreso real con credenciales definitivas.
 - **Evidencia:** autorización de la base destino, comprobaciones de usuarios
-  y permisos, resultados HTTP y estado final; si no hay autorización para
-  escribir en el piloto original, la tarea permanece bloqueada allí.
+  y permisos, respaldo verificado, resultados HTTP en copia y estado final.
+  Si la activación de contraseñas no se puede acordar por un canal seguro,
+  registrar los ingresos reales como no verificados y no declarar cumplido
+  ese tramo del «Hecho cuando», sin inventar ni divulgar credenciales.

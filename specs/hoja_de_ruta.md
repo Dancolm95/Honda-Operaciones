@@ -128,9 +128,12 @@ después, permiso específico para modificar las cuentas.
 En esa misma fecha, Daniel aprobó
 [T06.1](tablero/tasks.md#t061--respaldo-y-migraciones-del-piloto-original)
 como paso previo y autorizó el respaldo y las migraciones pendientes en
-`productividad_piloto.sqlite3`. Aún no se ejecutaron; la autorización
-**no** cubre la creación ni los cambios de cuentas de T07, que siguen
-esperando autorización específica de escritura después de revisar T06.1.
+`productividad_piloto.sqlite3`. La tarea se ejecutó: respaldo conservado,
+7 migraciones aplicadas y datos anteriores intactos. La revisión independiente
+emitió `APROBADO`, confirmado explícitamente por Daniel. Después Daniel
+autorizó específicamente la escritura de cuentas de T07 en el piloto
+original. T07 aún no se ejecutó; no se autorizaron cargas de XLSX ni
+parámetros operativos.
 
 ## Calendario original hasta la entrega
 
