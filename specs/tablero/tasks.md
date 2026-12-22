@@ -12,7 +12,9 @@ veredicto `APROBADO` el 22-dic-2026. Daniel aprobó explícitamente el
 alcance de T06.1 (respaldo y migraciones del piloto original) y autorizó
 esas escrituras el mismo día. T06.1 se ejecutó y recibió veredicto
 `APROBADO`. Daniel autorizó después la escritura de cuentas de T07
-en el piloto original. T07 está habilitada; aún no se ejecutó.
+en el piloto original. T07 tiene las cuentas aplicadas y queda abierta
+para revisión independiente. Pasaron las pruebas HTTP simuladas en copia.
+Faltan la activación segura de los lectores y la verificación del ingreso real.
 
 ## Resumen
 
@@ -25,7 +27,7 @@ en el piloto original. T07 está habilitada; aún no se ejecutó.
 | T05 | Definir responsable de los parámetros (D02) | Confirmación de Daniel | Identificados quién mantiene el plan mensual y quién mantiene `LC`, tipo de transporte y observaciones por factura; decisión y forma de habilitar su acceso registradas sin inventar cuentas. | [x] Decisión documentada y revisión documental `APROBADO`, 22-dic-2026. No se habilitaron cuentas. |
 | T06 | Verificar integración de TABLERO en copia del piloto | Spec v0.4 y alcance aprobados; T01–T04 | Migraciones y flujo de TABLERO comprobados en copia aislada, con evidencia de estado y huella del piloto original antes/después; incidencias y límites documentados. | [x] Ejecutada en copia y revisada `APROBADO` el 22-dic-2026. No valida despliegue real. |
 | T06.1 | Respaldar y migrar el piloto original | T06 revisada; autorización expresa para migrar el original | Respaldo externo a Git, íntegro y recuperable antes de escribir; migraciones pendientes aplicadas solo al piloto original identificado; datos previos conservados y evidencia posterior registrada. | [x] Ejecutada el 22-dic-2026; revisión `APROBADO` y confirmación explícita de Daniel. Respaldo conservado, 7 migraciones aplicadas, 0 pendientes. |
-| T07 | Habilitar cuentas operativas y de consulta | T05 y T06.1 revisadas; autorización específica para escribir cuentas | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Alcance aprobado y escritura de cuentas en el piloto original autorizada explícitamente por Daniel el 22-dic-2026. Habilitada, sin ejecución. No autoriza cargas ni parámetros reales. |
+| T07 | Habilitar cuentas operativas y de consulta | T05 y T06.1 revisadas; autorización específica para escribir cuentas | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Cuentas aplicadas, permisos verificados en el original y HTTP simulado conforme en copia el 22-dic-2026. Pendientes activación segura de lectores, ingreso real y revisión independiente. |
 
 ## Detalle de tareas
 
@@ -751,8 +753,9 @@ habilitaron cuentas ni se cargaron datos de TABLERO.
 - [ ] Alcance aprobado explícitamente por Daniel el 22-dic-2026. T05,
   T06 y T06.1 revisadas `APROBADO`; Daniel autorizó específicamente
   escribir las cuentas de T07 en `productividad_piloto.sqlite3` el
-  22-dic-2026. Habilitada y sin ejecución. No se autorizan cargas de
-  XLSX ni escrituras de parámetros operativos.
+  22-dic-2026. Cuentas aplicadas y accesos simulados en copia ese día.
+  Pendientes ingreso real y revisión independiente. No se autorizan
+  cargas de XLSX ni escrituras de parámetros operativos.
 - **Fuente:** `spec.md` §3, D02 y R06; `tasks.md` T04–T06. No cambia las
   reglas existentes; si se desea exclusividad técnica para Alberto frente a
   otras cuentas staff, primero debe decidirse y aprobarse una nueva spec.
@@ -790,3 +793,117 @@ habilitaron cuentas ni se cargaron datos de TABLERO.
   Si la activación de contraseñas no se puede acordar por un canal seguro,
   registrar los ingresos reales como no verificados y no declarar cumplido
   ese tramo del «Hecho cuando», sin inventar ni divulgar credenciales.
+
+#### Evidencia de T07 — 22-dic-2026
+
+**Autorización y estado inicial.** Daniel autorizó únicamente las cuentas
+y sus permisos en el piloto original según D02. `git status --porcelain`
+sin salida en `main` (`b7f57bf`). `git check-ignore -v` confirmó la exclusión
+del piloto. `Path.resolve(strict=True)`, la configuración local de Django y
+`PRAGMA database_list` identificaron el mismo archivo. Se abrevia el
+directorio personal como `$HOME`.
+
+- Original en `$HOME/DevProjects/Honda-Operacion/productividad_piloto.sqlite3`.
+- Respaldo nuevo en `$HOME/Honda-Operacion-respaldo-T07-20261222-whkagdnx/productividad_piloto_pre_T07.sqlite3`.
+- Se conservó el respaldo previo en la ruta de T06.1.
+
+`/bin/ps -axww -o pid=,ppid=,command=` filtrado sin procesos de la
+aplicación. `/usr/sbin/lsof -nP -t "$piloto"` y
+`/usr/sbin/lsof -nP -t -iTCP:8000 -sTCP:LISTEN` sin PID ni avisos,
+también antes de la transacción. Sin enlaces adicionales ni auxiliares
+SQLite. Diario `delete`. Tamaño, SHA-256, conteos y migraciones conformes
+con la revisión de T06.1.
+
+**Respaldo y escritura.** Se ejecutaron comprobaciones por entrada estándar
+con `PYTHONPATH=src .venv/bin/python -B -u -` (Django 5.2.20, SQLite 3.54.1).
+En lectura con `mode=ro`, `PRAGMA query_only=ON` y `BEGIN`, se comprobó
+el estado previo y se mantuvo la lectura durante `shutil.copyfileobj`
+de `rb` a `xb`. Directorio nuevo fuera de Git (0700), archivo 0400 y
+`fsync`. Se abrió ese respaldo por separado y se recuperó mediante
+`sqlite3.Connection.backup` en `:memory:`. Esquema y filas de las 26
+tablas coincidentes en original, respaldo y recuperación. En los tres,
+`PRAGMA integrity_check` dio `ok` y `PRAGMA foreign_key_check` cero filas.
+
+Se usó una única conexión Django al original con `mode=rw`, espera cero
+y `transaction.atomic()` con `BEGIN EXCLUSIVE`. Un segundo proceso confirmó
+`SQLITE_BUSY` al iniciar la transacción y justo antes del `COMMIT`. Bajo
+bloqueo se repitieron huella, comparación completa, control de permisos y
+`MigrationExecutor.migration_plan` (vacío). El autorizador SQLite limitó
+los cambios a actualizar `auth_user.is_staff` e insertar en `auth_user`
+y `auth_user_user_permissions`. Se usó `update(is_staff=True)` por clave
+y usuario, y para cada alta `set_unusable_password()`, `full_clean()`,
+`save(force_insert=True)` y `user_permissions.add(ver_tablero)`.
+Cinco cambios de fila. Antes del `COMMIT` pasaron integridad, relaciones,
+permisos efectivos y comparación de datos.
+
+| Archivo y momento | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Original antes y respaldo T07 verificado | 8.880.128 | `3dd8985e51821c237747da83dec149130c5d93d9abd8ad018d3c08ff57082ddf` |
+| Original tras el cambio de cuentas | 8.880.128 | `4ebcefd250ca16c5fcfd7fc782ee0b0eff75d9df59416ae87ac35a117a1971ea` |
+| Respaldo T06.1 conservado | 8.802.304 | `4165311da28a9decd59d69c7bb9be6c4c3b6babe7a00c99e58f1a15130200286` |
+
+**Incidencias y relectura.** Después del `COMMIT`, el filtro de conexiones
+del proceso de escritura rechazó la URI `mode=ro` porque solo admitía
+la URI `mode=rw`. Se detuvieron las escrituras. En otro proceso de solo
+lectura, tras comprobar datos y permisos, una aserción que esperaba solo
+`main` falló al aparecer también `temp`. El diagnóstico con
+`PRAGMA database_list` mostró el piloto como único archivo y el esquema
+interno `temp` con ruta vacía. No se repitió la transacción ni se restauró
+o descartó información.
+
+La relectura independiente con `mode=ro` y `query_only` confirmó
+integridad `ok`, cero errores de claves foráneas y los siguientes resultados
+frente al respaldo mediante comparación de filas y `get_all_permissions()`.
+
+| Cuenta | Antes | Después |
+| --- | --- | --- |
+| `AlbertoMP-H` | Activa, sin staff, seis permisos de grupo | Misma fila salvo `is_staff=True`. Conserva contraseña, grupo, seis permisos heredados y cero directos. |
+| `RicardoMP360` | Ausente | Activa, solo `honda_operacion.ver_tablero` directo, sin grupos, staff ni contraseña utilizable. |
+| `AndersonMP360` | Ausente | Activa, solo `honda_operacion.ver_tablero` directo, sin grupos, staff ni contraseña utilizable. |
+
+Cero superusuarios. Las únicas diferencias adicionales son los dos
+contadores de altas de `sqlite_sequence`. Se conservaron el esquema, el grupo, su única
+membresía, los 86 permisos del catálogo, las 9 sesiones, las 30 migraciones,
+los 2 cierres, 5 reportes (4 activos), 3 cargas de productividad y todos
+los datos de origen y movimientos. Las cuatro tablas de TABLERO y el
+registro del admin siguen vacíos. `shasum -a 256` confirmó las tres huellas
+de la tabla tras la relectura.
+
+**Pruebas HTTP simuladas en copia posterior.** Tras la pausa, Daniel
+autorizó continuar solo en copia y registrar la evidencia. Con el mismo
+comando de Python se abrió el original en lectura, se comparó con el respaldo
+y se copió mediante `shutil.copyfileobj` a un archivo independiente en
+`/private/tmp/T07-http-bvzn4337/posterior.sqlite3` (0700/0600). Su SHA-256
+inicial coincidió con el del original posterior a T07. El filtro de
+`sqlite3.connect` en Django solo admitió la URI de la copia. Se comprobó
+antes y después de cada petición que `main` era esa copia y que cualquier
+`temp` carecía de ruta. El autorizador solo permitió escrituras de sesiones
+y de `last_login` en la copia.
+
+Se usó un `Client(enforce_csrf_checks=True)` por identidad, `force_login`
+y POST sin archivos ni valores de parámetros, con token CSRF válido.
+
+| Identidad | GET inicio, Local y Recepción | POST Local y Recepción | Carga TABLERO | Admin y ambos parámetros |
+| --- | --- | --- | --- | --- |
+| `RicardoMP360` | 200, solo dos enlaces en el inicio | 405 | GET y POST 403 | 302 al login del admin, sin alta ni cambio |
+| `AndersonMP360` | 200, solo dos enlaces en el inicio | 405 | GET y POST 403 | 302 al login del admin, sin alta ni cambio |
+| `AlbertoMP-H` | 200, incluye enlace de carga | 405 | GET 200, seis campos de archivo | Índice, listas y altas 200, permiso de alta y cambio |
+
+Para cada lector se comprobaron los enlaces exactos `/local/` y
+`/recepcion/`, sin resumen de otros módulos. El admin redirigió al login
+en el índice, listas y GET/POST de alta y cambio de ambos modelos. Se
+comprobaron además `has_add_permission`, `has_change_permission` y la
+ausencia de permiso de borrado para los tres. Ambos tableros mostraron
+«carga incompleta» y «Base pendiente», sin formularios de edición.
+
+La copia pasó integridad y claves foráneas. Solo cambiaron `last_login`
+y las sesiones (9 a 12). Su SHA-256 final fue
+`e59dc6ae92fdff1a1b944ba0da8b934307531dfa8a84ef3dc8490f02157e1ee3`.
+Se retiró únicamente la copia temporal de prueba. El piloto y ambos
+respaldos conservaron sus huellas.
+
+**Límites.** Sin canal seguro acordado, queda pendiente activar las dos
+cuentas nuevas. **Ingreso real sin verificar para las tres cuentas.**
+No se cargaron XLSX ni se guardaron parámetros. Se verificó el acceso
+de Alberto a los formularios y sus permisos, sin enviar datos. T07 queda
+abierta para revisión independiente.
