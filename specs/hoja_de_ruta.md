@@ -113,9 +113,14 @@ de TABLERO al piloto original.
 Daniel solicitó separar ambos asuntos: [T05](tablero/tasks.md#t05--responsable-de-los-parámetros-d02)
 registra la decisión operativa de D02 y
 [T06](tablero/tasks.md#t06--verificación-de-integración-en-copia-del-piloto)
-verifica la integración en una copia aislada. Los alcances propuestos aún
-requieren aprobación explícita; ninguna tarea autoriza escrituras en el
-piloto original.
+verifica la integración en una copia aislada. Luego confirmó que Alberto
+(`AlbertoMP-H`) mantiene el plan de Local y los parámetros por factura;
+Ricardo (`RicardoMP360`) y Anderson, dueño (`AndersonMP360`), solo consultarán
+Local y Recepción con cuentas propias. D02 quedó registrada en la spec sin
+cambiar las reglas de acceso. [T07](tablero/tasks.md#t07--habilitación-de-cuentas-de-operación-y-lectura)
+separa la habilitación de cuentas de la decisión y de la verificación.
+T05 espera revisión documental, y T06/T07 aprobación de alcance. Ninguna
+de ellas autoriza escrituras en el piloto original.
 
 ## Calendario original hasta la entrega
 

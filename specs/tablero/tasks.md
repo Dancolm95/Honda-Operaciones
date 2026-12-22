@@ -7,8 +7,9 @@ Daniel el 21-dic-2026**; el enfoque técnico está en
 (`5ef2391`, `457dec3`, `2303bc6` y `46dfc6a`). T04 recibió veredicto de
 revisión y confirmación explícita de Daniel el 22-dic-2026; su commit ya estaba
 en `main` antes de la revisión. El MVP está cerrado a nivel de desarrollo.
-T05 (decisión operativa D02) y T06 (verificación en copia del piloto) son
-tareas separadas de puesta en marcha, pendientes de aprobación de su alcance.
+T05 (decisión operativa D02) quedó documentada y espera revisión. T06
+(verificación en copia) y T07 (habilitación de cuentas) son tareas distintas
+de puesta en marcha, pendientes de aprobación y ejecución.
 
 ## Resumen
 
@@ -18,8 +19,9 @@ tareas separadas de puesta en marcha, pendientes de aprobación de su alcance.
 | T02 | Pantalla Local y plan mensual | T01 | `/local/` muestra 429/570, plan mensual y `% avance`, listas por usuario con nombres de `Base`, «Sin asignar» cuando corresponda y las 47 filas del detalle de `PACKING NUEVO`; cambiar el plan recalcula sin tocar crudos. | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`457dec3`). |
 | T03 | Pantalla Recepción y parámetros por factura | T01 | `/recepcion/` muestra plan 11531, avanzado 2464, pendiente 9067, creación 383 contra 02-12, reposición 627 y pendiente de reposición 402; la tabla por factura muestra `LC`, `LT`, `LP`, estatus, proveedor, tipo y observaciones; sin corte anterior muestra «sin corte anterior». | [x] Implementada 21-dic-2026. Revisada `APROBADO` y mergeada en `main` (`2303bc6`). |
 | T04 | Accesos, permisos y regresión | T01–T03 | Sin sesión redirige al login; sin `ver_tablero` devuelve 403; solo `is_staff` carga o edita parámetros; `/` enlaza `/local/` y `/recepcion/`; no hay edición de valores y la suite completa sigue pasando. | [x] Implementada 21-dic-2026; revisión `APROBADO` y confirmación de Daniel 22-dic-2026. En `main` (`46dfc6a`). |
-| T05 | Definir responsable de los parámetros (D02) | Confirmación de Daniel | Identificados quién mantiene el plan mensual y quién mantiene `LC`, tipo de transporte y observaciones por factura; decisión y forma de habilitar su acceso registradas sin inventar cuentas. | [ ] Propuesta documental; decisión y aprobación del alcance pendientes. |
+| T05 | Definir responsable de los parámetros (D02) | Confirmación de Daniel | Identificados quién mantiene el plan mensual y quién mantiene `LC`, tipo de transporte y observaciones por factura; decisión y forma de habilitar su acceso registradas sin inventar cuentas. | [x] Decisión documentada el 22-dic-2026; pendiente de revisión documental. No se habilitaron cuentas. |
 | T06 | Verificar integración de TABLERO en copia del piloto | Aprobación de su alcance; T01–T04 | Migraciones y flujo de TABLERO comprobados en copia aislada, con evidencia de estado y huella del piloto original antes/después; incidencias y límites documentados. | [ ] Propuesta de verificación; no autorizada para ejecutarse ni para escribir en el piloto original. |
+| T07 | Habilitar cuentas operativas y de consulta | T05 revisada; T06 verificada; autorización expresa para escribir en la base destino | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Propuesta de puesta en marcha; sin autorización de ejecución sobre el piloto original. |
 
 ## Detalle de tareas
 
@@ -386,32 +388,35 @@ al merge. El árbol de trabajo estaba limpio.
 
 **Pendiente fuera del cierre de T04:** la integración en la base piloto real
 no está verificada; no se aplicaron migraciones ni cargas durante esta revisión.
-La decisión operativa D02 (responsable de los parámetros) sigue abierta.
+D02 se resolvió después, el 22-dic-2026; ver T05.
 
-## Puesta en marcha — tareas propuestas el 22-dic-2026
+## Puesta en marcha — tareas definidas el 22-dic-2026
 
 Estas tareas **no cambian las reglas ni los criterios de aceptación** de
-`spec.md` v0.4. Su alcance queda pendiente de aprobación explícita; no se
-infieren nombres, cuentas ni autorización de escritura en el piloto original.
-T05 y T06 son independientes y se cierran con evidencias distintas.
+`spec.md` v0.4. Daniel confirmó la decisión de T05 y los nombres de cuenta;
+T06 y T07 conservan pendiente la aprobación de sus alcances. No se infieren
+contraseñas ni autorización de escritura en el piloto original.
 
 ### T05 — Responsable de los parámetros (D02)
 
-- [ ] Pendiente de decisión operativa y aprobación del alcance por Daniel.
+- [x] Decisión confirmada por Daniel el 22-dic-2026 y registrada en D02.
+  Pendiente de revisión documental; no se habilitaron cuentas.
 - **Fuente:** `spec.md` §2.1 (Parámetros), §3 y D02; `tasks.md` T02 y T03.
-- **Alcance:** confirmar por separado quién mantiene el plan mensual de Local
-  y quién mantiene `LC`, tipo de transporte y observaciones por factura de
-  Recepción; dejar constancia de quién autorizó la decisión y de cómo se
-  habilitará el acceso ya existente de staff para esas personas.
+- **Alcance:** registrar que Alberto mantiene por la web el plan mensual de
+  Local y `LC`, tipo de transporte y observaciones por factura de Recepción,
+  además de cargar los XLSX. Reutilizará `AlbertoMP-H`; la habilitación
+  técnica de `is_staff` queda en T07. Ricardo (supervisor) usará
+  `RicardoMP360` y Anderson (dueño) `AndersonMP360`, ambos solo para consultar
+  Local y Recepción; sus cuentas se habilitarán en T07.
 - **No incluye:** crear usuarios o credenciales, modificar permisos, añadir
   roles, cambiar el admin ni escribir parámetros reales sin autorización.
-- **Depende de:** confirmación de Daniel sobre responsables y aprobación
-  explícita de este alcance. No depende de T06.
-- **Hecho cuando:** D02 registra los responsables confirmados, su ámbito
-  (Local y/o Recepción) y la decisión de habilitación; si no hay responsable,
-  queda bloqueada y no se presenta como cerrada.
-- **Evidencia:** confirmación de Daniel y referencia a la actualización de
-  `spec.md` D02 y de esta tarea. Si la decisión exige cambiar la regla de
+- **Depende de:** confirmación de Daniel sobre responsables; no depende de T06.
+- **Hecho cuando:** D02 registra el responsable de ambos tipos de parámetros,
+  las cuentas previstas y la separación entre decisión y habilitación real.
+- **Evidencia:** Daniel confirmó los tres usuarios, sus nombres de cuenta y
+  la separación de la provisión en T07 el 22-dic-2026; se actualizó
+  `spec.md` D02 y esta tarea. No se verificaron ni modificaron cuentas.
+  Si una decisión futura exige cambiar la regla de
   acceso de staff, antes de avanzar se actualiza la spec a borrador para
   nueva aprobación.
 
@@ -446,3 +451,39 @@ T05 y T06 son independientes y se cierran con evidencias distintas.
   controles cotejados, huellas del original y límites de la verificación;
   revisión formal posterior según `AGENTS.md`. Cualquier aplicación futura
   al piloto original requiere decisión y autorización separadas.
+
+### T07 — Habilitación de cuentas de operación y lectura
+
+- [ ] Pendiente de revisión de T05, verificación de T06, aprobación explícita
+  de este alcance y autorización de escritura sobre la base destino.
+- **Fuente:** `spec.md` §3, D02 y R06; `tasks.md` T04–T06. No cambia las
+  reglas existentes; si se desea exclusividad técnica para Alberto frente a
+  otras cuentas staff, primero debe decidirse y aprobarse una nueva spec.
+- **Alcance:** comprobar primero el estado real de `AlbertoMP-H`; habilitar
+  `is_staff` para que esa cuenta existente pueda cargar TABLERO y editar
+  parámetros en el admin sin sustituirla ni perder sus permisos anteriores.
+  Crear cuentas individuales activas `RicardoMP360` y `AndersonMP360` con
+  únicamente `ver_tablero`, sin `is_staff`, `is_superuser` ni pertenencia a
+  grupos que den otros permisos. Comprobar con las tres identidades el inicio,
+  `/local/`, `/recepcion/`, carga y admin, y que Ricardo y Anderson solo vean
+  los dos accesos del tablero en el inicio. Acordar por canal seguro la
+  activación de contraseñas, sin registrar secretos en Git ni en evidencias.
+- **No incluye:** crear una segunda cuenta para Alberto, cambiar los permisos
+  existentes del grupo «Administrador de productividad», otorgar acceso a
+  otros módulos a Ricardo o Anderson, modificar reglas de acceso, divulgar
+  contraseñas, cargar XLSX o parámetros reales, ni escribir sobre el piloto
+  original sin autorización específica.
+- **Depende de:** T05 revisada, T06 verificada y aprobación de este alcance.
+  Para operar en el piloto original, este debe tener aplicadas las migraciones
+  necesarias, mediante un paso separado con respaldo y autorización expresa;
+  después se solicita autorización específica para modificar sus cuentas.
+  T06 sobre copia **no** autoriza por sí sola ninguna de esas escrituras.
+- **Hecho cuando:** las tres cuentas y los permisos efectivos coinciden con
+  D02 en el entorno autorizado; Alberto entra a la carga y al admin, Ricardo
+  y Anderson consultan ambos tableros pero reciben `403` al cargar y no
+  pueden editar parámetros; el inicio de estos últimos no muestra módulos
+  ajenos. Se registran estado anterior y posterior y las pruebas de acceso
+  sin contraseñas ni datos personales innecesarios.
+- **Evidencia:** autorización de la base destino, comprobaciones de usuarios
+  y permisos, resultados HTTP y estado final; si no hay autorización para
+  escribir en el piloto original, la tarea permanece bloqueada allí.

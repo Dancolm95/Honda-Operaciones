@@ -221,7 +221,7 @@ credenciales ni arquitectura.
 | ID | Pregunta | Efecto | Estado |
 | --- | --- | --- | --- |
 | D01 | En el corte 02-12, `PACKING NUEVO` crudo tiene 9 líneas avanzadas (suma 581 con el packing de 3001), mientras el libro `Seguimiento` muestra 572. ¿El indicador usa todas las filas del crudo o alguna fila se excluye por fecha/estado? | Afecta `packing real` del 02; el 03 no tiene diferencia. Se documenta al ejecutar la comprobación de control. | **Resuelta el 21-dic-2026 por R10:** el ETL no descarta ninguna de las 57 filas del 02-12 y trunca pendientes por fila; el MVP usa el crudo y da 581. El 572 del libro se explica porque `ZLP_99` solo tiene una fila con `R = 0`. |
-| D02 | ¿Quién mantiene el plan mensual y los `LC`, tipo de transporte y observaciones por factura? | Definir usuario de administración en la puesta en marcha. El MVP los deja editables por staff. | Confirmación operativa pendiente |
+| D02 | ¿Quién mantiene el plan mensual y los `LC`, tipo de transporte y observaciones por factura? | Alberto (`AlbertoMP-H`) mantiene ambos parámetros por la interfaz web, además de cargar los XLSX. Ricardo (`RicardoMP360`) y Anderson, dueño (`AndersonMP360`), solo consultan Local y Recepción, con cuentas individuales. La habilitación de cuentas queda en T07; la regla de acceso por `is_staff` y `ver_tablero` no cambia. | **Decisión operativa confirmada por Daniel el 22-dic-2026.** Cuentas y permisos aún no aplicados. |
 
 ## 10. Historial de cambios
 
@@ -232,3 +232,4 @@ credenciales ni arquitectura.
 | 2026-12-21 | 0.3 | Incorpora R10 (presentación de números según el ETL anterior), resuelve D01 con evidencia de `despacho_3001.py` y deja la spec en borrador hasta aprobación. | OpenCode |
 | 2026-12-21 | 0.3 | Aprobación explícita de Daniel; se confirma el tablero simplificado y se habilita T01. | Daniel / OpenCode |
 | 2026-12-21 | 0.4 | Incorpora R11 para formalizar la clasificación MP de TABLERO en todo corte, aprobada explícitamente por Daniel el 21-dic-2026. | Daniel / Codex |
+| 2026-12-22 | 0.4 | Registra la decisión operativa D02 y las cuentas previstas sin cambiar las reglas aprobadas de acceso; la provisión real queda pendiente. | Daniel / OpenCode |
