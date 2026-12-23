@@ -8,7 +8,8 @@ comprobado.
 
 ## Estado actual
 
-- **TABLERO v0.5 (Local) en borrador, no aprobada.** Daniel confirmó
+- **TABLERO v0.5 (Local) aprobada explícitamente por Daniel el
+  23-dic-2026; T08 habilitada para Codex, sin implementación aún.** Daniel confirmó
   que para todos los cortes el packing real de Local debe ser solo
   el MP de `3001`: el cierre 21-12 da 1123, no 1163; las 40
   líneas de `PACKING NUEVO` se conservan como origen, pero no se
@@ -30,8 +31,10 @@ comprobado.
   cinco crudos**, incluido `PACKING NUEVO` para extender
   funciones en el futuro. D03, D04 y D05 quedan resueltas
   para planificación; la causa de los 693 de la tabla del 22
-  sigue desconocida y no altera los 950 del SAP. Ninguna
-  tarea nueva está autorizada sin aprobar v0.5.
+  sigue desconocida y no altera los 950 del SAP. Codex
+  implementa **solo T08** en `task/tablero-T08` desde árbol
+  limpio, con pruebas y commit local sin push; después corresponde
+  revisión independiente. No se autorizan escrituras en el piloto.
 - **Contraste del 22-12 incorporado al borrador.** Los cinco crudos nuevos
   son legibles; MP `3001` da picking 950 y packing 770, igual a
   `Local!B7:B8`; la regla antigua sumaría 46 de `PACKING NUEVO`
@@ -40,7 +43,8 @@ comprobado.
   Daniel aclaró que Alberto no las corrigió por descuido. Había
   seis trabajadores menos y Alberto modifica manualmente meta
   y proyecciones cuando cambia la dotación; no hay fórmula
-  automática aprobada. D05 queda parcialmente resuelta. La
+  automática aprobada. D05 quedó resuelta después, según la
+  decisión registrada arriba. La
   tabla de picking del libro solo suma 693 (brecha 257 con el
   crudo), mientras la de packing suma 770. `Base` reasigna
   `SPT09701` entre los libros del 21 y el 22. D04 registra
