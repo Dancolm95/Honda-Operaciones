@@ -112,6 +112,42 @@ que se acepte la maestra correspondiente. Las tablas `Local!E17:F28`
 Alberto y valores de «real» del libro; no se da por demostrado que cada
 valor horario provenga de un crudo archivado.
 
+**Control del 22-12-2026 (nuevo archivo, revisión solo lectura):** los
+cinco crudos `3001-22.xlsx`, `3005-22.XLSX`,
+`PACKING NUEVO-22.XLSX`, `PENDIENTES-22.XLSX` y
+`RESUMEN EXPORTACION-22.XLSX` pasan la lectura del tablero. El
+`3001` contiene 33 filas, de ellas 25 MP: picking **950** y packing
+**770**, iguales a `Local!B7:B8` de
+`data/Seguimiento 22-12-2026.xlsx`. La regla v0.4 añadiría
+**46** líneas avanzadas de `PACKING NUEVO` (filas 2 y 3: 45+1)
+y mostraría 816; R12 deja el indicador en 770. El libro
+calcula `Local!B5=C5=864` como suma de las categorías
+`2W=559`, `4W=137` y `OLVA=168`, frente a 1243 el 21.
+Las proyecciones `Local!G2:G11` y `K2:K11` no cambian entre
+ambos días, aunque sí cambia la meta; por tanto una excepción
+diaria de **meta** no debe modificar por sí sola las proyecciones
+mensuales. El valor horario `Local!H11=L11=864` coincide con
+la meta del 22, **no** con los reales 950/770 del crudo;
+no se interpretará esa fila como un corte SAP real.
+
+**Discrepancia por colaborador del 22:** la tabla de picking
+`Local!E18:F27` suma **693** (`F28`), **257 menos** que el
+total MP `3001` (950). La tabla de packing `E49:F61` suma
+770 y sí concilia. Con la `Base` del propio libro del 22,
+`3001` asigna 49 líneas de picking a Cabrera (ausente de
+la tabla) y muestra diferencias para Castañeda (170 frente
+a 131), Inaga (122 frente a 84), Negrette (119 frente
+a 102), Paez (90 frente a 6), Rosales (152 frente a 149)
+y Villate (33 frente a 6); las diferencias suman 257.
+No se altera el total de 950 ni se ajusta la atribución
+para que coincida artificialmente con una tabla posiblemente
+desactualizada. Además `Base!A:C` cambia la asignación de
+`SPT09701` de **BAZAN URRUTIA ANDRES** el 21 a
+**VILLATE VILLALOBOS JULLIET MARICELL** el 22; se requiere
+maestra vigente del corte, no reutilización ciega de una
+`Base` mensual. Ni el libro ni los crudos nuevos prueban
+una serie histórica de extractos SAP por hora.
+
 ## 5. Reglas del MVP
 
 | ID | Regla | Fuente |
@@ -129,8 +165,8 @@ valor horario provenga de un crudo archivado.
 | R11 | **Clasificación MP de TABLERO.** En las cargas SAP de TABLERO (`3001` y `3005`), `SPT09567` se clasifica como Kits y se excluye del indicador MP en todo corte, incluidas fechas nuevas, hasta nueva confirmación explícita. Los códigos `SP` conservan la categoría Honda y los demás `SPT` la categoría MP. Las correcciones individuales de identidad se aplican solo al corte confirmado en `REGLAS_POR_CORTE` y no se trasladan por defecto. Esta regla es propia de TABLERO: no modifica PRODUCTIVIDAD ni cierra su D02. | Confirmación explícita de Daniel del 21-dic-2026 |
 | R12 | **Packing de Local v0.5, todo corte:** exclusivamente suma de `packing` de las filas MP del `3001` activo. `PACKING NUEVO` conserva origen y trazabilidad, pero no se suma al total ni al reparto por colaborador y su detalle no ocupa la pantalla Local. No se modifica el cálculo de Recepción ni PRODUCTIVIDAD. | Confirmación explícita de Daniel el 23-dic-2026 tras contraste del cierre 21-12 |
 | R13 | Cada carga operativa horaria se identifica por fecha y hora de extracción elegidas por Alberto antes de subir el conjunto de crudos; registra quién la cargó, cuándo, los archivos y sus huellas. Una corrección conserva versiones anteriores, y una repetición no duplica números. El real por hora proviene solo de un conjunto aceptado **completo según el contrato por confirmar en D03**; no se interpolan horas faltantes ni se atribuye la hora de subida como extracción. La selección concreta de horas, correcciones y obligatoriedad de los cinco crudos siguen en D03. | Instrucción de Daniel del 23-dic-2026; diseño pendiente de aprobación |
-| R14 | Alberto define para el mes la **meta diaria** de picking y packing y escribe por hora las proyecciones manuales de ambos; si cambia la capacidad, puede definir una excepción para una fecha sin alterar la tabla mensual. La pantalla distingue metas, proyecciones y reales observados; sin valor confirmado se muestra «sin meta» o «sin proyección», no cero. No se inventan metas ni se proyectan horas automáticamente. | Explicación de Alberto comunicada por Daniel el 23-dic-2026; diseño pendiente de aprobación |
-| R15 | Las tablas de Local agrupan los reales MP de `3001` por colaborador resuelto con `Base!A:C`, para picking y packing por separado. Una asignación inexistente o ambigua permanece «Sin asignar», con su cantidad; no se inventa una persona. La `Base` aceptada debe corresponder al corte; cargar el libro del 21 en el piloto no forma parte de la planificación documental. | Libro `Seguimiento 21-12-2026.xlsx`, hoja `Local`; reglas de datos |
+| R14 | Alberto define para el mes la **meta diaria** de picking y packing y escribe por hora las proyecciones manuales de ambos; si cambia la capacidad, puede definir una excepción de **meta y/o proyecciones** para una fecha sin alterar el perfil mensual. Una meta diaria excepcional no cambia automáticamente las proyecciones: el libro del 22 muestra 864 frente a 1243 el 21 y proyecciones idénticas. La pantalla distingue metas, proyecciones y reales observados; sin valor confirmado se muestra «sin meta» o «sin proyección», no cero. No se inventan metas ni se proyectan horas automáticamente. | Explicación de Alberto comunicada por Daniel el 23-dic-2026; contraste del libro 22-12; diseño pendiente de aprobación |
+| R15 | Las tablas de Local agrupan los reales MP de `3001` por colaborador resuelto con `Base!A:C`, para picking y packing por separado. Una asignación inexistente o ambigua permanece «Sin asignar», con su cantidad; no se inventa una persona. La `Base` aceptada debe corresponder al corte: `SPT09701` cambia de persona entre el 21 y el 22. Si la tabla del libro difiere del crudo (picking del 22: 693 frente a 950), se conserva el total y la atribución verificable, se muestra la discrepancia y no se fuerza una conciliación. No se carga `Base` en el piloto sin autorización. | Libros `Seguimiento` del 21 y 22-12, hoja `Local`; reglas de datos |
 
 ## 6. Cálculos fijos
 
@@ -258,13 +294,18 @@ credenciales ni arquitectura.
   reales; no es una pantalla ni una tarea periódica.
 
 **v0.5:** comparar `Seguimiento 02-12-2026.xlsx` (packing SAP 572),
-`03-12-2026.xlsx` (570) y `21-12-2026.xlsx` (`Local!B7=1187`,
-`B8=1123`, meta `B5=C5=1243`). Verificar que no se añaden las 9
-líneas de `PACKING NUEVO` del 02 ni las 40 del 21; que el crudo se
+`03-12-2026.xlsx` (570), `21-12-2026.xlsx` (`Local!B7=1187`,
+`B8=1123`, meta `B5=C5=1243`) y `22-12-2026.xlsx`
+(`B7=950`, `B8=770`, meta `B5=C5=864`). Verificar que no se añaden
+las 9 líneas de `PACKING NUEVO` del 02, las 40 del 21 ni las 46
+del 22; que el crudo se
 conserva y que Recepción, repetición por hash y las cargas heredadas
 no cambian de manera retroactiva. Con la `Base` del 21 aceptada para
 ese corte, contrastar las dos tablas por colaborador con el libro,
-con «Sin asignar» ante ambigüedad. Sin `Base`, no inventar nombres.
+con «Sin asignar» ante ambigüedad. Para el 22, verificar la
+diferencia de 257 líneas en la tabla de picking del libro sin
+falsificar el reparto SAP; con `Base` del 22, confirmar la
+reasignación de `SPT09701`. Sin `Base`, no inventar nombres.
 Para cada hora probar carga completa, repetición, corrección, hora
 faltante, perfil mensual y excepción de fecha, sin hora falsa para
 el cierre 21 heredado. No existen en `data/` conjuntos intermedios
@@ -284,8 +325,8 @@ packing 581 que v0.4 aceptó para el 02-12.
 | C02 | `/local/` del corte 03-12 muestra picking 429 y packing 570, el plan mensual del admin y su `% avance`, las listas por usuario con nombres de `Base` y el detalle de las 47 filas de `PACKING NUEVO`. Cambiar solo el plan recalcula el avance sin tocar los crudos. | R02, R03, R05 | T02 |
 | C03 | `/recepcion/` del corte 03-12, con el 02 cargado, muestra plan 11531, avanzado 2464, pendiente 9067, creación 383, reposición 627 y pendiente de reposición 402, además de la tabla de planificación con `LC`, `LT`, `LP`, estatus, proveedor, tipo y observaciones. Sin corte anterior muestra «sin corte anterior». | R02, R03, R05, R09 | T03 |
 | C04 | Sin sesión se pide login; sin `ver_tablero` se rechaza con `403`; solo `is_staff` carga o edita parámetros. Los tableros no ofrecen edición de valores y la suite completa sigue pasando. | R06 | T04 |
-| C05 (v0.5) | Local muestra picking 1187 y packing real **1123** para el 21-12; el 02-12 muestra packing **572** y el 03-12 **570**. `PACKING NUEVO` no se suma; su tabla de transporte deja de aparecer en Local al cerrar T12, pero sus archivos y huellas se conservan. No cambian Recepción ni la clasificación MP. | R10, R12 | T08, T12 |
-| C06 (v0.5) | Con `Base` confirmada y cargada para el corte 21-12, las tablas de picking y packing por colaborador concilian con `Local!E17:F28` y `E48:F69` (sumas 1187 y 1123); sin maestra o con asignación ambigua se muestra «Sin asignar» y no se inventa una persona. | R05, R07, R15 | T09 |
+| C05 (v0.5) | Local muestra picking 1187 y packing real **1123** para el 21-12, **950/770** para el 22-12; el 02-12 muestra packing **572** y el 03-12 **570**. `PACKING NUEVO` no se suma; su tabla de transporte deja de aparecer en Local al cerrar T12, pero sus archivos y huellas se conservan. No cambian Recepción ni la clasificación MP. | R10, R12 | T08, T12 |
+| C06 (v0.5) | Con `Base` confirmada para el corte 21-12, las tablas de picking y packing por colaborador concilian con `Local!E17:F28` y `E48:F69` (sumas 1187 y 1123). Con la `Base` del 22-12, las tablas suman **950/770**; se registra que el libro muestra **693/770** en sus tablas, sin forzar 950 a 693 ni atribuir `SPT09701` a la persona del 21. Sin maestra o con asignación ambigua se muestra «Sin asignar». | R05, R07, R15 | T09 |
 | C07 (v0.5) | Alberto puede editar sin recargar SAP la meta diaria y las proyecciones manuales del mes; una excepción para una fecha modifica solo ese día. La pantalla distingue valor proyectado, meta y real observado y muestra estados si falta alguno, sin tomar metas de crudos ni de otros días. | R03, R05, R14 | T10, T12 |
 | C08 (v0.5) | Alberto selecciona fecha y hora antes de cargar cada conjunto; las versiones se conservan por hora, las repeticiones no duplican y el real de cada hora proviene únicamente de su conjunto completo y activo. No se extrapolan horas faltantes ni se atribuye hora a cierres heredados. Local presenta las horas y las dos tablas sin detalle extenso; Recepción y permisos anteriores siguen operando. | R01, R04, R06, R09, R13, R15 | T11, T12 |
 
@@ -296,8 +337,8 @@ packing 581 que v0.4 aceptó para el 02-12.
 | D01 | En el corte 02-12, `PACKING NUEVO` crudo tiene 9 líneas avanzadas (suma 581 con el packing de 3001), mientras el libro `Seguimiento` muestra 572. ¿El indicador usa todas las filas del crudo o alguna fila se excluye por fecha/estado? | Afecta `packing real` del 02; el 03 no tiene diferencia. Se documenta al ejecutar la comprobación de control. | **Resuelta el 21-dic-2026 por R10:** el ETL no descarta ninguna de las 57 filas del 02-12 y trunca pendientes por fila; el MVP usa el crudo y da 581. El 572 del libro se explica porque `ZLP_99` solo tiene una fila con `R = 0`. |
 | D02 | ¿Quién mantiene el plan mensual y los `LC`, tipo de transporte y observaciones por factura? | Alberto (`AlbertoMP-H`) mantiene ambos parámetros por la interfaz web, además de cargar los XLSX. Ricardo (`RicardoMP360`) y Anderson, dueño (`AndersonMP360`), solo consultan Local y Recepción, con cuentas individuales. La habilitación de cuentas queda en T07; la regla de acceso por `is_staff` y `ver_tablero` no cambia. | **Decisión operativa confirmada por Daniel el 22-dic-2026.** Cuentas y permisos aplicados en T07; faltan activación segura de lectores, ingreso real y revisión. |
 | D03 (v0.5) | ¿Qué horas aparecen en el desplegable, qué representa `Local!F2=20:00`, y sigue siendo obligatorio `PACKING NUEVO` para declarar completo cada conjunto horario aunque no sume al indicador? | Define entrada y completitud de T11; no se inventa hora para el cierre 21 heredado ni se omite un archivo por suposición. | **Pendiente de Daniel/Alberto.** T11 bloqueada para implementación hasta confirmación. |
-| D04 (v0.5) | ¿Confirma Alberto que la `Base` del libro del 21 rige ese corte y cuál es la vigencia de `Base` para los demás cortes? | La maestra determina atribución; sin confirmación se conserva «Sin asignar». | **Pendiente de confirmación operativa para T09**; no se escribe `Base` en el piloto sin autorización. |
-| D05 (v0.5) | ¿Las excepciones por día sustituyen **todo** el perfil de proyecciones del mes o solo las horas corregidas? ¿Se conservan los valores anteriores al editar una excepción? | Contrato de parámetros y auditoría de cambios de capacidad para T10. | **Pendiente de Daniel/Alberto; T10 bloqueada hasta confirmación.** |
+| D04 (v0.5) | ¿Confirma Alberto que la `Base` de cada libro del 21 y 22 rige su respectivo corte y cómo se determina la vigencia para los demás? ¿La tabla de picking del 22 (693) es una versión anterior o aplica un filtro adicional no documentado frente al real 950? | La maestra determina atribución y cambia `SPT09701` entre los dos libros; el total del crudo se conserva sin ajuste por suposición. | **Pendiente de confirmación operativa para T09**; no se escribe `Base` en el piloto sin autorización. |
+| D05 (v0.5) | La meta diaria del 22 es 864 frente a 1243 el 21, con las mismas proyecciones. ¿Alberto modifica la meta por fecha, cómo la calcula desde 2W/4W/OLVA y las excepciones de proyección sustituyen **todo** el perfil o solo las horas corregidas? ¿Se conservan los valores anteriores al editar? | Contrato de meta diaria, parámetros y auditoría de cambios de capacidad para T10; no cambiar automáticamente proyecciones al editar meta. | **Pendiente de Daniel/Alberto; T10 bloqueada hasta confirmación.** |
 
 ## 10. Historial de cambios
 
@@ -310,3 +351,4 @@ packing 581 que v0.4 aceptó para el 02-12.
 | 2026-12-21 | 0.4 | Incorpora R11 para formalizar la clasificación MP de TABLERO en todo corte, aprobada explícitamente por Daniel el 21-dic-2026. | Daniel / Codex |
 | 2026-12-22 | 0.4 | Registra la decisión operativa D02 y las cuentas previstas sin cambiar las reglas aprobadas de acceso; la provisión real queda pendiente. | Daniel / OpenCode |
 | 2026-12-23 | 0.5 (borrador) | Planifica solo Local: R12 sustituye la suma de `PACKING NUEVO` en todo corte por decisión explícita de Daniel; R13–R15 proponen cortes horarios, meta diaria y proyecciones manuales y tablas por colaborador. C05–C08 y D03–D05 quedan pendientes de aprobación/decisión. Recepción y HUB se abordarán después. | Daniel / OpenCode |
+| 2026-12-23 | 0.5 (borrador) | Contrasta el nuevo libro y los cinco crudos del 22: picking 950, packing SAP 770 frente a 816 con suma antigua, meta 864 con proyecciones mensuales iguales, picking por colaborador del libro 693 y reasignación de `SPT09701` en Base. Registra discrepancias sin aprobar reglas nuevas ni alterar datos. | Daniel / OpenCode |

@@ -35,9 +35,9 @@ escrituras al piloto por el solo hecho de redactar estas tareas.
 | T06 | Verificar integración de TABLERO en copia del piloto | Spec v0.4 y alcance aprobados; T01–T04 | Migraciones y flujo de TABLERO comprobados en copia aislada, con evidencia de estado y huella del piloto original antes/después; incidencias y límites documentados. | [x] Ejecutada en copia y revisada `APROBADO` el 22-dic-2026. No valida despliegue real. |
 | T06.1 | Respaldar y migrar el piloto original | T06 revisada; autorización expresa para migrar el original | Respaldo externo a Git, íntegro y recuperable antes de escribir; migraciones pendientes aplicadas solo al piloto original identificado; datos previos conservados y evidencia posterior registrada. | [x] Ejecutada el 22-dic-2026; revisión `APROBADO` y confirmación explícita de Daniel. Respaldo conservado, 7 migraciones aplicadas, 0 pendientes. |
 | T07 | Habilitar cuentas operativas y de consulta | T05 y T06.1 revisadas; autorización específica para escribir cuentas | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Cuentas aplicadas, permisos verificados en el original y HTTP simulado conforme en copia el 22-dic-2026. Pendientes activación segura de lectores, ingreso real y revisión independiente. |
-| T08 | Separar packing SAP de `PACKING NUEVO` en Local | v0.5 aprobada | Local calcula packing y reparto por colaborador solo desde MP `3001`; el 21-12 da 1123, el 02-12 572 y el 03-12 570; no se pierden archivos ni cambia Recepción. | [ ] Planificada, no aprobada ni implementada. |
-| T09 | Conciliar colaboradores con `Base` | T08; D04 confirmada y v0.5 aprobada | Ambas tablas de Local concilian con `Seguimiento` del 21 si la `Base` de ese corte está confirmada; si falta o es ambigua se conserva «Sin asignar». | [ ] Bloqueada por D04 y aprobación de v0.5. |
-| T10 | Meta diaria y proyecciones manuales | D05 resuelta; v0.5 aprobada | Alberto edita valores del mes y excepciones de fecha sin recargar SAP ni cambiar el resto del mes; no se migran planes antiguos como metas sin confirmación. | [ ] Bloqueada por D05, revisión de datos existentes y aprobación. |
+| T08 | Separar packing SAP de `PACKING NUEVO` en Local | v0.5 aprobada | Local calcula packing y reparto por colaborador solo desde MP `3001`; el 21-12 da 1123, el 22-12 770, el 02-12 572 y el 03-12 570; no se pierden archivos ni cambia Recepción. | [ ] Planificada, no aprobada ni implementada. |
+| T09 | Conciliar colaboradores con `Base` | T08; D04 confirmada y v0.5 aprobada | Las tablas del 21 concilian con `Base` confirmada; las del 22 suman 950/770 desde SAP y documentan que la tabla de picking del libro suma solo 693, sin ajustar ni asumir personas del 21. | [ ] Bloqueada por D04 y aprobación de v0.5. |
+| T10 | Meta diaria y proyecciones manuales | D05 resuelta; v0.5 aprobada | Alberto edita meta del mes y excepciones por fecha (21: 1243, 22: 864) sin cambiar automáticamente las proyecciones iguales de ambos días ni recargar SAP; no se migran planes antiguos como metas sin confirmación. | [ ] Bloqueada por D05, revisión de datos existentes y aprobación. |
 | T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [ ] Bloqueada por D03 y aprobación. |
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [ ] Planificada, depende de las tareas anteriores y aprobación. |
 
@@ -939,11 +939,12 @@ anterior de T01–T07 no se reescribe.
   pruebas que esperaban 581 para Local en el 02-12; conservar la
   evidencia histórica del resultado aprobado en v0.4.
 - **Depende de:** aprobación de v0.5. No depende de cargar `Base` al piloto.
-- **Hecho cuando:** packing de Local es 572 (02-12), 570 (03-12) y
-  1123 (21-12), picking del 21 es 1187, y las 9/40 líneas de
+- **Hecho cuando:** packing de Local es 572 (02-12), 570 (03-12),
+  1123 (21-12) y 770 (22-12), picking del 21 es 1187 y
+  del 22 es 950; las 9/40/46 líneas de
   `PACKING NUEVO` no se suman ni al total ni al reparto. Sin cambios
   a Recepción, permisos ni a los orígenes guardados.
-- **Evidencia:** comparación con los tres libros, pruebas de regresión,
+- **Evidencia:** comparación con los cuatro libros, pruebas de regresión,
   hashes/filas conservados, suite y ambos `check`. Distinguir pruebas
   con copia temporal de cualquier comprobación en el piloto original.
 
@@ -954,16 +955,20 @@ anterior de T01–T07 no se reescribe.
 - **Alcance:** resolver picking y packing MP `3001` con la `Base!A:C`
   correspondiente al corte, conservar códigos SAP como texto y
   mostrar «Sin asignar» ante ausencia o ambigüedad. Con maestra
-  confirmada, contrastar ambas tablas con `Local!E17:F28` y
-  `E48:F69` del 21-12. Ordenar por cantidad descendente, desempatar
+  confirmada para el 21, contrastar ambas tablas con `Local!E17:F28`
+  y `E48:F69`. Para el 22, usar su `Base` (que reasigna
+  `SPT09701`) y contrastar 950/770 del crudo frente a la tabla
+  del libro de 693/770; registrar la diferencia sin forzar un
+  resultado. Ordenar por cantidad descendente, desempatar
   por nombre y mantener «Sin asignar» visible.
 - **Depende de:** T08 y confirmación de D04 sobre vigencia de `Base`.
   Si se requiere cambiar el contrato de carga de maestra, actualizar
   y aprobar la spec antes de implementar. No cargar `Base` en el
   piloto sin permiso específico.
-- **Hecho cuando:** con `Base` aceptada para el corte, las sumas por
-  colaborador son 1187 y 1123 y concilian por persona; sin ella,
-  los totales permanecen y no se inventan nombres ni atribuciones.
+- **Hecho cuando:** con `Base` aceptada, el 21 suma 1187/1123 y
+  concilia por persona; el 22 suma 950/770 y se explicita que la
+  tabla de picking del libro suma 693 (diferencia 257). Sin
+  maestra, se conservan los totales sin inventar atribuciones.
 - **Evidencia:** casos con maestra confirmada, ausente y ambigua;
   comparación por persona con libro y crudo, pruebas y ambos `check`.
   Una copia de ensayo no prueba vigencia de la maestra en el piloto.
@@ -974,9 +979,12 @@ anterior de T01–T07 no se reescribe.
 - **Fuente:** `spec.md` R03, R05, R14, §6.1, §7.2, C07.
 - **Alcance:** permitir que Alberto mantenga desde la interfaz
   autorizada la meta **diaria** de picking y packing para el mes
-  (1243 para ambas en el ejemplo 21-12, sin insertarla automáticamente)
+  (1243 para ambas en el ejemplo 21-12 y 864 el 22-12, sin
+  insertarlas automáticamente)
   y dos proyecciones manuales por hora; registrar excepciones por fecha
-  según D05 sin modificar el perfil mensual. Identificar procedencia
+  según D05 sin modificar el perfil mensual. Cambiar la meta diaria
+  sin cambiar automáticamente las proyecciones: los valores del
+  libro son iguales para el 21 y el 22. Identificar procedencia
   del valor e impedir que un plan v0.4 pase a ser meta diaria sin
   confirmar su significado. Mostrar «sin meta»/«sin proyección»
   cuando falte dato; nunca inferirlos de los crudos.
@@ -985,7 +993,8 @@ anterior de T01–T07 no se reescribe.
   escritura en el piloto exige autorización específica.
 - **Hecho cuando:** un cambio del perfil mensual no requiere recargar
   SAP, la excepción afecta solo la fecha elegida, las otras fechas
-  conservan sus valores y Recepción no cambia; los planes antiguos
+  conservan sus valores, las proyecciones no cambian por editar la
+  meta y Recepción no cambia; los planes antiguos
   permanecen identificables y no se reinterpretan en silencio.
 - **Evidencia:** casos de mes, excepción, actualización, dato ausente y
   compatibilidad con parámetros existentes; migración en base
@@ -1034,4 +1043,6 @@ anterior de T01–T07 no se reescribe.
   transporte ni se pierden archivos.
 - **Evidencia:** pruebas de plantilla y permisos con valores presentes,
   faltantes, excepción diaria, múltiples horas y cierre heredado;
-  suite, ambos `check` y contraste visual documentado.
+  suite, ambos `check` y contraste visual documentado. La fila
+  `Local!H11=L11=864` del libro del 22 no prueba un corte SAP:
+  los crudos finales registran 950/770.
