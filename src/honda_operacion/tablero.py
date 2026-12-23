@@ -191,9 +191,10 @@ def calcular(crudos, base=None, exportacion_anterior=None):
                  "faltantes": faltantes, "base_pendiente": base is None}
     if faltantes:
         return resultado
-    codigos, alias = maestras(base or [])
+    codigos, _ = maestras(base or [])
     local = [fila for fila in crudos["3001"] if fila["categoria"] == "MP"]
     exportacion = [fila for fila in crudos["3005"] if fila["categoria"] == "MP"]
+    # R12 conserva el detalle de transporte fuera de los reales y del reparto MP.
     detalle = packing_vigente(crudos[PACKING])
     picking_por_persona = defaultdict(int)
     packing_por_persona = defaultdict(int)
@@ -201,9 +202,6 @@ def calcular(crudos, base=None, exportacion_anterior=None):
         persona = persona_unica(codigos.get(fila["codigo_sap"], set()))
         picking_por_persona[persona] += fila["picking"]
         packing_por_persona[persona] += fila["packing"]
-    for fila in detalle:
-        persona = persona_unica(alias.get(fila["celdas"].get("B", "").strip(), set()))
-        packing_por_persona[persona] += fila["lineas_avanzadas"]
     facturas = crudos[EXPORTACION]
     avanzado = conteo(facturas, "I")
     pendiente_reposicion = sum((Decimal(fila["celdas"]["G"]) for fila in crudos[PENDIENTES]

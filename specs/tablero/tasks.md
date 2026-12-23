@@ -41,7 +41,7 @@ revisión independiente y no se declara cerrada por este handoff.
 | T06 | Verificar integración de TABLERO en copia del piloto | Spec v0.4 y alcance aprobados; T01–T04 | Migraciones y flujo de TABLERO comprobados en copia aislada, con evidencia de estado y huella del piloto original antes/después; incidencias y límites documentados. | [x] Ejecutada en copia y revisada `APROBADO` el 22-dic-2026. No valida despliegue real. |
 | T06.1 | Respaldar y migrar el piloto original | T06 revisada; autorización expresa para migrar el original | Respaldo externo a Git, íntegro y recuperable antes de escribir; migraciones pendientes aplicadas solo al piloto original identificado; datos previos conservados y evidencia posterior registrada. | [x] Ejecutada el 22-dic-2026; revisión `APROBADO` y confirmación explícita de Daniel. Respaldo conservado, 7 migraciones aplicadas, 0 pendientes. |
 | T07 | Habilitar cuentas operativas y de consulta | T05 y T06.1 revisadas; autorización específica para escribir cuentas | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Cuentas aplicadas, permisos verificados en el original y HTTP simulado conforme en copia el 22-dic-2026. Pendientes activación segura de lectores, ingreso real y revisión independiente. |
-| T08 | Separar packing SAP de `PACKING NUEVO` en Local | v0.5 aprobada | Local calcula packing y reparto por colaborador solo desde MP `3001`; el 21-12 da 1123, el 22-12 770, el 02-12 572 y el 03-12 570; no se pierden archivos ni cambia Recepción. | [ ] Habilitada para Codex; aún no implementada. |
+| T08 | Separar packing SAP de `PACKING NUEVO` en Local | v0.5 aprobada | Local calcula packing y reparto por colaborador solo desde MP `3001`; el 21-12 da 1123, el 22-12 770, el 02-12 572 y el 03-12 570; no se pierden archivos ni cambia Recepción. | [x] Implementada el 23-dic-2026. Pendiente de revisión independiente. |
 | T09 | Conciliar colaboradores con `Base` diaria | T08 revisada; v0.5 aprobada | Las tablas del 21 concilian con `Base` de ese día; las del 22 suman 950/770 desde SAP + `Base` del 22 y documentan que la tabla de picking del libro suma solo 693, sin ajustar ni asumir personas del 21. | [ ] Espera T08; D04 resuelta para planificación. |
 | T10 | Componentes de meta y proyecciones manuales con historial | v0.5 aprobada; inspección de parámetros existentes | Alberto ingresa `2W`, `4W` y `OLVA` para cada indicador (total = suma), edita meta y solo las horas necesarias para una fecha, y consulta versiones anteriores; las proyecciones iguales del libro del 22 fueron un descuido, no un patrón a copiar. | [ ] Planificada; requiere inspección previa de parámetros, no adelantar a T08. |
 | T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [ ] Planificada; no adelantar a T08. |
@@ -926,10 +926,10 @@ No se cargaron XLSX ni se guardaron parámetros. Se verificó el acceso
 de Alberto a los formularios y sus permisos, sin enviar datos. T07 queda
 abierta para revisión independiente.
 
-## Incremento Local v0.5 — tareas aprobadas, implementación pendiente
+## Incremento Local v0.5 — tareas aprobadas
 
 La spec v0.5 fue **aprobada explícitamente por Daniel el 23-dic-2026**.
-T08 está habilitada para Codex; las tareas posteriores no se adelantan.
+T08 está implementada y pendiente de revisión independiente.
 Esta aprobación **no** autoriza cambios en la base piloto. Cada tarea
 se implementa en su propia rama `task/tablero-Txx` y en una sola
 sesión, tras resolver sus dependencias. El revisor contrasta cada
@@ -939,8 +939,8 @@ anterior de T01–T07 no se reescribe.
 
 ### T08 — Packing SAP sin sumar `PACKING NUEVO`
 
-- [ ] Habilitada para Codex por la aprobación explícita de v0.5
-  del 23-dic-2026. Pendiente de implementación y revisión.
+- [x] Implementada el 23-dic-2026 en `task/tablero-T08` desde
+  `main` limpio (`d1e8da4`). Pendiente de revisión independiente.
 - **Fuente:** `spec.md` R10, R12, §4, §6.1, §7.3, C05.
 - **Alcance:** modificar solo el cálculo de Local para que picking y
   packing MP procedan de `3001`. Dejar intactos `PACKING NUEVO`, su
@@ -957,6 +957,76 @@ anterior de T01–T07 no se reescribe.
 - **Evidencia:** comparación con los cuatro libros, pruebas de regresión,
   hashes/filas conservados, suite y ambos `check`. Distinguir pruebas
   con copia temporal de cualquier comprobación en el piloto original.
+
+#### Evidencia de T08 — 23-dic-2026
+
+**Cuatro libros y base de pruebas de Django.** El cliente de pruebas cargó los
+cinco crudos y la hoja `Base` de cada `Seguimiento`. Los reales de
+`/local/` y las sumas de los repartos coinciden con las filas MP del
+`3001` activo y con `Local!B7:B8`. El 21 corresponde a los archivos
+con sufijo `4`. Las huellas de `PACKING NUEVO` guardadas coinciden con
+los XLSX. La tabla muestra los primeros 12 caracteres del SHA-256.
+
+| Diciembre 2026 | Picking / packing | Packing v0.4 | Avanzadas excluidas | Filas guardadas | SHA-256 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 02 | 565 / 572 | 581 | 6 + 3 = 9 | 57 | `45e61d2ea88b` |
+| 03 | 429 / 570 | 570 | 0 | 47 | `c7efe9e690e0` |
+| 21 | 1187 / 1123 | 1163 | 21 + 14 + 5 = 40 | 72 | `7e7a09baed49` |
+| 22 | 950 / 770 | 816 | 45 + 1 = 46 | 45 | `ddab023acbf4` |
+
+Se contrastó `limpiar_transformar_datos` de `produccion.py` y
+`despacho_3001.py` (§7.3). Se conserva la clasificación R11 y el
+detalle con filtro y truncamiento por fila. Por R12, aprobada por
+Daniel el 23-dic, las líneas del detalle quedan fuera de ambos
+repartos y totales. Antes del cambio las regresiones reprodujeron
+581, 1163 y 816. En el caso del 02 con alias único y ambiguo, el
+colaborador conserva sus 112 líneas SAP y las 3 del alias ambiguo
+ya no generan una fila «Sin asignar». Sin maestra, las 572 líneas
+SAP quedan «Sin asignar».
+
+Sin `PACKING NUEVO` la carga sigue incompleta. Al aportarlo dos veces
+el 02 se conserva un archivo de 57 filas y dos intentos, inicial y
+repetido. Antes y después de consultar Local se compararon todos los
+campos de archivos, cargas, cierres y reportes, sin cambios. Se mantiene
+el detalle de transporte hasta T12. La vigencia diaria de la maestra
+y la conciliación por persona quedan para T09.
+
+**Piloto original en solo lectura.** Se consultó `obtener_corte` con
+SQLite `mode=ro&immutable=1`. En la comprobación final se usaron
+`query_only=ON` y transacciones `DEFERRED` solo en el proceso de
+verificación. El 21 y el 22 dieron los mismos reales de la tabla,
+íntegros en «Sin asignar» por falta de Base. Coincidieron las cinco
+huellas por corte y las filas de los tres crudos no SAP con los XLSX,
+salvo los nombres originales de archivo. Hay un intento inicial de
+`PACKING NUEVO` por día. El 02 y el 03 carecen de `PACKING NUEVO`,
+`PENDIENTES` y `RESUMEN EXPORTACION` en el piloto y siguen incompletos.
+No se cargaron archivos ni se modificó la base. La huella SHA-256 de
+`productividad_piloto.sqlite3` antes y después fue
+`270fca46036fce1e0925e7ba83fbf88b60431841201a2eacaa391302ccb035e0`.
+
+Recepción conservó plan, avanzado, pendiente, creación, reposición y
+pendiente de reposición en el piloto. El 21 dio 12018, 7586, 4432,
+sin corte anterior, 504 y 625. El 22 dio 12882, 8075, 4807, 489,
+529 y 602. No se tocaron permisos, plantillas, carga ni migraciones.
+
+**Verificación del 23-dic-2026**
+
+- `.venv/bin/python src/manage.py test honda_operacion.test_tablero`
+  pasó las 42 pruebas, incluidos Recepción y permisos.
+- `.venv/bin/python src/manage.py control_tablero` confirmó 572 el 02
+  y los ocho controles del 03, incluida creación 383.
+- `.venv/bin/python src/manage.py check` y
+  `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`
+  terminaron sin incidencias.
+- `.venv/bin/python src/manage.py test honda_operacion` en el árbol
+  de trabajo registró 7 errores por la ausencia de `data/MOVIMIENTOS.XLSX`.
+  Se copiaron `src/` y `data/` a un directorio temporal y se completó
+  únicamente esa copia con el XLSX original de `ArchivoMovimientos`,
+  leído del piloto en modo de solo lectura. Se verificaron sus 88209 bytes
+  y SHA-256 `40e2ae04a432758cd1b8ecdc696a41703600fcc7ac953bc5616fb06db60d38c4`.
+  Con el mismo intérprete, `src/manage.py test honda_operacion` pasó
+  **157 de 157** en la copia. El control `python -m honda_operacion.movimientos`
+  de `AGENTS.md` leyó 392, 1866 y 1773 filas. Se retiró la copia temporal.
 
 ### T09 — Atribución por colaborador
 

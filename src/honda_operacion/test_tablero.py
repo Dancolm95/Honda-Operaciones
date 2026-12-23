@@ -24,6 +24,7 @@ from .models import (
     ArchivoTablero, CargaProductividad, CargaTablero, CierreProductividad, ParametroFactura,
     ParametroLocal, ReporteProductividad,
 )
+from .productividad import leer_hoja
 from .tablero import BASE, PACKING, PENDIENTES, EXPORTACION, archivo_vigente, obtener_corte
 from .test_ingesta import editar_hojas, poner_celda
 
@@ -60,6 +61,12 @@ class TableroTests(TestCase):
 
     def datos(self, dia, *, omitir=(), corte=None):
         rutas = archivos_control(DATA, dia)
+        if dia == 21:
+            rutas.update({
+                "3001": DATA / "3001-4.xlsx", "3005": DATA / "3005-4.XLSX",
+                PACKING: DATA / "PACKING NUEVO4.XLSX", PENDIENTES: DATA / "PENDIENTES4.XLSX",
+                EXPORTACION: DATA / "RESUMEN EXPORTACION4.XLSX",
+            })
         return {"corte": (corte or date(2026, 12, dia)).isoformat(), **{
             campo: SimpleUploadedFile(rutas[tipo].name, rutas[tipo].read_bytes())
             for campo, tipo in CAMPOS.items() if tipo not in omitir
@@ -76,7 +83,7 @@ class TableroTests(TestCase):
         respuesta = self.cargar(2)
         self.assertContains(respuesta, "sin corte anterior")
         resultado02 = obtener_corte(DIA02)
-        self.assertEqual(resultado02["packing"], 581)
+        self.assertEqual(resultado02["packing"], 572)
         self.assertEqual(sum(fila["lineas_avanzadas"] for fila in resultado02["detalle_packing"]), 9)
         self.assertEqual(len(resultado02["detalle_packing"]), 57)
         self.cargar(3, omitir=(BASE,))
@@ -131,7 +138,7 @@ class TableroTests(TestCase):
         self.assertEqual(CierreProductividad.objects.get().pk, cierre.pk)
         self.assertCountEqual(cierre.reportes.values_list("pk", flat=True), versiones)
         self.assertTrue(all(reporte.sha256 for reporte in cierre.reportes.all()))
-        self.assertEqual(obtener_corte(DIA02)["packing"], 581)
+        self.assertEqual(obtener_corte(DIA02)["packing"], 572)
 
     def test_faltantes_base_pendiente_y_completar_corte(self):
         respuesta = self.cargar(3, omitir=("3005", PENDIENTES, BASE))
@@ -212,7 +219,7 @@ class TableroTests(TestCase):
         self.assertEqual(next(f["categoria"] for f in reporte.filas if f["codigo_sap"] == "SPT09567"), "Kits")
         self.assertEqual(obtener_corte(corte)["picking"], 429)
 
-    def test_base_alias_y_procedencia_textual(self):
+    def test_alias_de_packing_nuevo_no_aporta_al_reparto_y_conserva_procedencia(self):
         rutas = archivos_control(DATA, 2)
         alias = "AROCHA SANCHEZ, ALBERTO EMILIO"
 
@@ -228,8 +235,8 @@ class TableroTests(TestCase):
         packing = archivo_editado(rutas[PACKING], {"A2": " 000390868 ", "C2": "46358.0"})
         self.cargar(2, cambios={"base": base, "packing": packing})
         resultado = obtener_corte(DIA02)
-        self.assertEqual(resultado["packing_por_persona"]["AROCHA SANCHEZ ALBERTO EMILIO"], 118)
-        self.assertEqual(resultado["packing_por_persona"]["Sin asignar"], 3)
+        self.assertEqual(resultado["packing_por_persona"]["AROCHA SANCHEZ ALBERTO EMILIO"], 112)
+        self.assertNotIn("Sin asignar", resultado["packing_por_persona"])
         self.assertEqual(resultado["detalle_packing"][0]["celdas"]["A"], " 000390868 ")
         self.assertEqual(resultado["detalle_packing"][0]["celdas"]["C"], "46358.0")
         self.assertEqual(resultado["detalle_packing"][0]["fecha_creacion"], "02/12/2026")
@@ -264,7 +271,7 @@ class TableroTests(TestCase):
     def test_comando_control(self):
         salida = StringIO()
         call_command("control_tablero", "--data-dir", str(DATA), stdout=salida)
-        self.assertIn("packing: 581", salida.getvalue())
+        self.assertIn("packing: 572", salida.getvalue())
         self.assertIn("creacion: 383", salida.getvalue())
         self.assertFalse(CierreProductividad.objects.exists())
 
@@ -282,6 +289,45 @@ class TableroTests(TestCase):
             for modelo in (ArchivoTablero, CargaTablero, CierreProductividad,
                            ReporteProductividad, CargaProductividad)
         }
+
+    def test_local_solo_mp_3001_conserva_packing_nuevo(self):
+        for dia, picking, packing, filas, avanzadas in (
+            (2, 565, 572, 57, 9), (3, 429, 570, 47, 0),
+            (21, 1187, 1123, 72, 40), (22, 950, 770, 45, 46),
+        ):
+            with self.subTest(dia=dia):
+                corte = date(2026, 12, dia)
+                libro = leer_hoja(archivos_control(DATA, dia)[BASE], "Local")
+                self.assertEqual((int(libro[7]["B"]), int(libro[8]["B"])), (picking, packing))
+                self.cargar(dia)
+                archivo = archivo_vigente(corte, PACKING)
+                self.assertEqual(len(archivo.filas), filas)
+                self.assertEqual(archivo.sha256, sha256((DATA / archivo.nombre).read_bytes()).hexdigest())
+                crudos = self.estado_crudos()
+                respuesta = self.client.get(reverse("local"))
+                self.assertEqual(respuesta.context["corte"], corte)
+                detalle = respuesta.context["resultado"]["detalle_packing"]
+                self.assertEqual(sum(f["lineas_avanzadas"] for f in detalle), avanzadas)
+                for indicador, total in zip(respuesta.context["indicadores"], (picking, packing), strict=True):
+                    self.assertEqual(indicador["real"], total)
+                    self.assertEqual(sum(indicador["personas"].values()), total)
+                    self.assertContains(respuesta, f'<strong class="total">{total}</strong>', html=True)
+                self.assertEqual(self.estado_crudos(), crudos)
+
+    def test_local_exige_packing_nuevo_y_repetirlo_no_suma_lineas(self):
+        self.cargar(2, omitir=(PACKING, BASE))
+        respuesta = self.client.get(reverse("local"))
+        self.assertEqual(respuesta.context["resultado"]["faltantes"], [PACKING])
+        self.comprobar_local_sin_totales(respuesta)
+        for intentos in ([False], [False, True]):
+            self.cargar(2, omitir=("3001", "3005", PENDIENTES, EXPORTACION, BASE))
+            resultado = obtener_corte(DIA02)
+            self.assertEqual(resultado["packing_por_persona"], {"Sin asignar": 572})
+            self.assertEqual(resultado["picking_por_persona"], {"Sin asignar": 565})
+            archivo = ArchivoTablero.objects.get(tipo=PACKING)
+            self.assertEqual(len(archivo.filas), 57)
+            cargas = CargaTablero.objects.filter(archivo=archivo).order_by("pk")
+            self.assertEqual(list(cargas.values_list("repetida", flat=True)), intentos)
 
     def test_local_corte_real_y_cambio_de_plan_en_admin(self):
         self.cargar(3)
@@ -307,10 +353,10 @@ class TableroTests(TestCase):
         self.assertRegex(respuesta.content.decode(), r"75[.,]00%")
         self.assertEqual(indicadores[0]["personas"]["SONCCO RODRIGUEZ ROSA ISABEL"], 135)
         self.assertEqual(indicadores[1]["personas"]["NEGRETTE ACOSTA ANTONY DEIVI"], 242)
-        self.assertEqual(indicadores[1]["personas"]["Sin asignar"], 0)
+        self.assertNotIn("Sin asignar", indicadores[1]["personas"])
         self.assertContains(respuesta, '<tr><th scope="row" class="texto">SONCCO RODRIGUEZ ROSA ISABEL</th><td>135</td></tr>', html=True)
         self.assertContains(respuesta, '<tr><th scope="row" class="texto">NEGRETTE ACOSTA ANTONY DEIVI</th><td>242</td></tr>', html=True)
-        self.assertContains(respuesta, '<tr><th scope="row" class="texto">Sin asignar</th><td>0</td></tr>', html=True)
+        self.assertNotContains(respuesta, '<th scope="row" class="texto">Sin asignar</th>', html=True)
         self.assertContains(respuesta, "Detalle de PACKING NUEVO (47 filas)")
         self.assertContains(respuesta, '<td class="original">', count=47)
         self.assertContains(respuesta, """

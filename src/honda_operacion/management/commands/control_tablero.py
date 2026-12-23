@@ -39,7 +39,7 @@ class Command(BaseCommand):
             dia03, _ = leer_control(options["data_dir"], 3, anterior)
         except (ValueError, OSError) as error:
             raise CommandError(str(error)) from error
-        for fecha, resultado, esperado in (("02-12-2026", dia02, {"packing": 581}),
+        for fecha, resultado, esperado in (("02-12-2026", dia02, {"packing": 572}),
                                            ("03-12-2026", dia03, CONTROL_03)):
             self.stdout.write(fecha)
             diferencias = []
