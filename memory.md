@@ -24,11 +24,17 @@ comprobado.
   son legibles; MP `3001` da picking 950 y packing 770, igual a
   `Local!B7:B8`; la regla antigua sumaría 46 de `PACKING NUEVO`
   y mostraría 816. La meta `Local!B5=C5` cambia a 864 frente a
-  1243 el 21, pero las proyecciones horarias son iguales. La
+  1243 el 21, pero las proyecciones horarias del Excel son iguales:
+  Daniel aclaró que Alberto no las corrigió por descuido. Había
+  seis trabajadores menos y Alberto modifica manualmente meta
+  y proyecciones cuando cambia la dotación; no hay fórmula
+  automática aprobada. D05 queda parcialmente resuelta. La
   tabla de picking del libro solo suma 693 (brecha 257 con el
   crudo), mientras la de packing suma 770. `Base` reasigna
-  `SPT09701` entre los libros del 21 y el 22. D04 y D05
-  incluyen ahora estas discrepancias; no se ha autorizado carga
+  `SPT09701` entre los libros del 21 y el 22. D04 recoge
+  la discrepancia de colaboradores; D05 aún requiere precisar
+  componentes de la meta, alcance de excepciones y auditoría.
+  No se ha autorizado carga
   ni se ha conciliado una serie real de cortes horarios.
 - **T07 aún abierta para revisión.** Las cuentas ya se aplicaron al piloto
   el 22-dic-2026 con autorización; los accesos se probaron por HTTP

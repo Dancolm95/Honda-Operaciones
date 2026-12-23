@@ -37,7 +37,7 @@ escrituras al piloto por el solo hecho de redactar estas tareas.
 | T07 | Habilitar cuentas operativas y de consulta | T05 y T06.1 revisadas; autorización específica para escribir cuentas | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Cuentas aplicadas, permisos verificados en el original y HTTP simulado conforme en copia el 22-dic-2026. Pendientes activación segura de lectores, ingreso real y revisión independiente. |
 | T08 | Separar packing SAP de `PACKING NUEVO` en Local | v0.5 aprobada | Local calcula packing y reparto por colaborador solo desde MP `3001`; el 21-12 da 1123, el 22-12 770, el 02-12 572 y el 03-12 570; no se pierden archivos ni cambia Recepción. | [ ] Planificada, no aprobada ni implementada. |
 | T09 | Conciliar colaboradores con `Base` | T08; D04 confirmada y v0.5 aprobada | Las tablas del 21 concilian con `Base` confirmada; las del 22 suman 950/770 desde SAP y documentan que la tabla de picking del libro suma solo 693, sin ajustar ni asumir personas del 21. | [ ] Bloqueada por D04 y aprobación de v0.5. |
-| T10 | Meta diaria y proyecciones manuales | D05 resuelta; v0.5 aprobada | Alberto edita meta del mes y excepciones por fecha (21: 1243, 22: 864) sin cambiar automáticamente las proyecciones iguales de ambos días ni recargar SAP; no se migran planes antiguos como metas sin confirmación. | [ ] Bloqueada por D05, revisión de datos existentes y aprobación. |
+| T10 | Meta diaria y proyecciones manuales | D05 completada; v0.5 aprobada | Alberto edita meta y proyecciones manualmente cuando cambia la dotación (el 22: seis trabajadores menos, meta 864); las proyecciones iguales del Excel fueron un descuido, no un patrón a copiar. Sin recargar SAP ni migrar planes antiguos como metas por suposición. | [ ] Bloqueada por detalles restantes de D05, revisión de datos existentes y aprobación. |
 | T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [ ] Bloqueada por D03 y aprobación. |
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [ ] Planificada, depende de las tareas anteriores y aprobación. |
 
@@ -982,9 +982,11 @@ anterior de T01–T07 no se reescribe.
   (1243 para ambas en el ejemplo 21-12 y 864 el 22-12, sin
   insertarlas automáticamente)
   y dos proyecciones manuales por hora; registrar excepciones por fecha
-  según D05 sin modificar el perfil mensual. Cambiar la meta diaria
-  sin cambiar automáticamente las proyecciones: los valores del
-  libro son iguales para el 21 y el 22. Identificar procedencia
+  según D05 sin modificar el perfil mensual. Permitir editar
+  manualmente ambos valores cuando cambia la dotación: el 22 había
+  seis trabajadores menos; las proyecciones del libro quedaron
+  iguales por descuido y no se deben precargar como excepción.
+  Identificar procedencia
   del valor e impedir que un plan v0.4 pase a ser meta diaria sin
   confirmar su significado. Mostrar «sin meta»/«sin proyección»
   cuando falte dato; nunca inferirlos de los crudos.
@@ -993,8 +995,9 @@ anterior de T01–T07 no se reescribe.
   escritura en el piloto exige autorización específica.
 - **Hecho cuando:** un cambio del perfil mensual no requiere recargar
   SAP, la excepción afecta solo la fecha elegida, las otras fechas
-  conservan sus valores, las proyecciones no cambian por editar la
-  meta y Recepción no cambia; los planes antiguos
+  conservan sus valores; Alberto puede corregir manualmente las
+  proyecciones de la fecha sin fórmula automática y Recepción
+  no cambia; los planes antiguos
   permanecen identificables y no se reinterpretan en silencio.
 - **Evidencia:** casos de mes, excepción, actualización, dato ausente y
   compatibilidad con parámetros existentes; migración en base
