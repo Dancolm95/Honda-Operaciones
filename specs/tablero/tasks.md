@@ -20,7 +20,9 @@ Faltan la activación segura de los lectores y la verificación del ingreso real
 El siguiente incremento planifica **solo Local**: packing MP `3001` sin sumar
 `PACKING NUEVO`, maestra confirmada, meta diaria y proyecciones manuales,
 cortes por hora y pantalla compacta. Recepción mantiene el MVP; HUB
-queda para una especificación posterior. No se habilitan cargas ni
+queda para una especificación posterior. Ambos se contrastarán
+después con `Seguimiento` en sus propios alcances, sin dar por
+aprobadas fórmulas no conciliadas. No se habilitan cargas ni
 escrituras al piloto por el solo hecho de redactar estas tareas.
 
 ## Resumen
@@ -38,7 +40,7 @@ escrituras al piloto por el solo hecho de redactar estas tareas.
 | T08 | Separar packing SAP de `PACKING NUEVO` en Local | v0.5 aprobada | Local calcula packing y reparto por colaborador solo desde MP `3001`; el 21-12 da 1123, el 22-12 770, el 02-12 572 y el 03-12 570; no se pierden archivos ni cambia Recepción. | [ ] Planificada, no aprobada ni implementada. |
 | T09 | Conciliar colaboradores con `Base` diaria | T08; v0.5 aprobada | Las tablas del 21 concilian con `Base` de ese día; las del 22 suman 950/770 desde SAP + `Base` del 22 y documentan que la tabla de picking del libro suma solo 693, sin ajustar ni asumir personas del 21. | [ ] Pendiente de aprobación de v0.5; D04 resuelta para planificación. |
 | T10 | Componentes de meta y proyecciones manuales con historial | v0.5 aprobada; inspección de parámetros existentes | Alberto ingresa `2W`, `4W` y `OLVA` para cada indicador (total = suma), edita meta y solo las horas necesarias para una fecha, y consulta versiones anteriores; las proyecciones iguales del libro del 22 fueron un descuido, no un patrón a copiar. | [ ] Pendiente de aprobación de v0.5 e inspección de parámetros existentes; D05 resuelta. |
-| T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [ ] Bloqueada por D03 y aprobación. |
+| T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [ ] D03 resuelta; pendiente aprobación explícita de v0.5. |
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [ ] Planificada, depende de las tareas anteriores y aprobación. |
 
 ## Detalle de tareas
@@ -1019,10 +1021,12 @@ anterior de T01–T07 no se reescribe.
 
 ### T11 — Conjuntos de crudos por hora de extracción
 
-- [ ] Pendiente; bloqueada por D03 y aprobación de v0.5.
+- [ ] Pendiente; D03 resuelta. Requiere aprobación explícita de v0.5.
 - **Fuente:** `spec.md` R01, R04, R08, R09, R13, §7.2, C08.
 - **Alcance:** fecha y hora seleccionadas por Alberto antes de subir
-  el conjunto completo definido en D03; el desplegable ofrece
+  los **cinco crudos obligatorios** (`3001`, `3005`, `PACKING NUEVO`,
+  `PENDIENTES`, `RESUMEN EXPORTACION`) del conjunto definido en D03.
+  El desplegable ofrece
   **08:00, 09:00, 10:30, 11:30, 12:30, 13:30, 15:30, 17:30,
   18:00 y 20:00**. Guardar versiones, usuario,
   momento de carga, huellas y archivos con procedencia. Cada real
@@ -1032,12 +1036,15 @@ anterior de T01–T07 no se reescribe.
   antes de diseñar persistencia: un campo `hora` en `CargaTablero`
   no conserva versiones SAP distintas por hora. Mantener Recepción
   compatible y dejar cierres v0.4 sin hora de extracción confirmada.
-- **Depende de:** confirmar en D03 si los cinco crudos son
-  obligatorios por hora (incluido `PACKING NUEVO`) y aprobar
-  v0.5. Si el versionado obliga
+- **Depende de:** aprobación explícita de v0.5. D03 ya confirmó
+  que los cinco crudos son obligatorios por hora, incluso
+  `PACKING NUEVO`, que se conserva para futuras funciones.
+  Si el versionado obliga
   a cambiar reglas de PRODUCTIVIDAD o Recepción, detenerse y pedir
   aprobación documental antes de modificar esos módulos.
-- **Hecho cuando:** dos horas del mismo día preservan ambos reales,
+- **Hecho cuando:** los cinco archivos son necesarios por cada
+  hora; la ausencia de cualquiera impide publicar su real.
+  Dos horas del mismo día preservan ambos reales,
   repetir un conjunto no duplica, corregir una hora conserva la
   versión anterior sin modificar otra, y una hora sin carga no tiene
   real ni se rellena. Carga inválida o incompleta no publica real.
