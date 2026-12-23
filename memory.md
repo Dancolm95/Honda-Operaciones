@@ -1,6 +1,6 @@
 # Memoria de continuidad
 
-**Última actualización:** 2026-12-22
+**Última actualización:** 2026-12-23
 
 Bitácora para retomar el trabajo. No sustituye `AGENTS.md`, las specs ni las
 tareas. Se actualiza solo después de un avance verificado o de un bloqueo
@@ -8,6 +8,23 @@ comprobado.
 
 ## Estado actual
 
+- **TABLERO v0.5 (Local) en borrador, no aprobada.** Daniel confirmó
+  que para todos los cortes el packing real de Local debe ser solo
+  el MP de `3001`: el cierre 21-12 da 1123, no 1163; las 40
+  líneas de `PACKING NUEVO` se conservan como origen, pero no se
+  suman. Alberto confirmó meta diaria 1243 para el 21-12 y
+  proyecciones horarias manuales generalmente iguales durante
+  el mes, con cambios excepcionales por día. Se redactaron
+  [spec v0.5](specs/tablero/spec.md) y
+  [T08–T12](specs/tablero/tasks.md#incremento-local-v05--tareas-propuestas-no-aprobadas)
+  para Local; Recepción mantiene su MVP y HUB se planificará después.
+  Pendientes D03 (horas y conjunto completo), D04 (vigencia de Base) y
+  D05 (semántica de excepciones). Ninguna tarea nueva está autorizada.
+- **T07 aún abierta para revisión.** Las cuentas ya se aplicaron al piloto
+  el 22-dic-2026 con autorización; los accesos se probaron por HTTP
+  simulado en copia. Faltan activar con seguridad las cuentas lectoras,
+  verificar ingreso real de las tres y revisión independiente. Esta
+  nota actualiza el estado anterior de T07 descrito más abajo.
 - **TABLERO v0.4 aprobado; T01–T04 cerradas a nivel de tareas.** T01–T03
   constan revisadas `APROBADO` y en `main`. T04 (`46dfc6a`) ya estaba en
   `main` cuando se revisó el 22-dic-2026; la revisión sobre

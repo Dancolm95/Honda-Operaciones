@@ -1,7 +1,9 @@
-# Tareas — TABLERO (MVP)
+# Tareas — TABLERO (MVP e incremento Local)
 
-**Spec:** [`spec.md`](spec.md), versión 0.4 **aprobada explícitamente por
-Daniel el 21-dic-2026**; el enfoque técnico está en
+**Spec:** [`spec.md`](spec.md), versión 0.5 **en borrador y no aprobada**.
+T01–T07 documentan el MVP v0.4 aprobado explícitamente por Daniel
+el 21-dic-2026; T08–T12 requieren aprobación explícita de v0.5 y
+resolver sus bloqueos antes de implementarse. El enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico).
 **Estado:** T01–T04 revisadas con veredicto `APROBADO` y en `main`
 (`5ef2391`, `457dec3`, `2303bc6` y `46dfc6a`). T04 recibió veredicto de
@@ -15,6 +17,11 @@ esas escrituras el mismo día. T06.1 se ejecutó y recibió veredicto
 en el piloto original. T07 tiene las cuentas aplicadas y queda abierta
 para revisión independiente. Pasaron las pruebas HTTP simuladas en copia.
 Faltan la activación segura de los lectores y la verificación del ingreso real.
+El siguiente incremento planifica **solo Local**: packing MP `3001` sin sumar
+`PACKING NUEVO`, maestra confirmada, meta diaria y proyecciones manuales,
+cortes por hora y pantalla compacta. Recepción mantiene el MVP; HUB
+queda para una especificación posterior. No se habilitan cargas ni
+escrituras al piloto por el solo hecho de redactar estas tareas.
 
 ## Resumen
 
@@ -28,6 +35,11 @@ Faltan la activación segura de los lectores y la verificación del ingreso real
 | T06 | Verificar integración de TABLERO en copia del piloto | Spec v0.4 y alcance aprobados; T01–T04 | Migraciones y flujo de TABLERO comprobados en copia aislada, con evidencia de estado y huella del piloto original antes/después; incidencias y límites documentados. | [x] Ejecutada en copia y revisada `APROBADO` el 22-dic-2026. No valida despliegue real. |
 | T06.1 | Respaldar y migrar el piloto original | T06 revisada; autorización expresa para migrar el original | Respaldo externo a Git, íntegro y recuperable antes de escribir; migraciones pendientes aplicadas solo al piloto original identificado; datos previos conservados y evidencia posterior registrada. | [x] Ejecutada el 22-dic-2026; revisión `APROBADO` y confirmación explícita de Daniel. Respaldo conservado, 7 migraciones aplicadas, 0 pendientes. |
 | T07 | Habilitar cuentas operativas y de consulta | T05 y T06.1 revisadas; autorización específica para escribir cuentas | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Cuentas aplicadas, permisos verificados en el original y HTTP simulado conforme en copia el 22-dic-2026. Pendientes activación segura de lectores, ingreso real y revisión independiente. |
+| T08 | Separar packing SAP de `PACKING NUEVO` en Local | v0.5 aprobada | Local calcula packing y reparto por colaborador solo desde MP `3001`; el 21-12 da 1123, el 02-12 572 y el 03-12 570; no se pierden archivos ni cambia Recepción. | [ ] Planificada, no aprobada ni implementada. |
+| T09 | Conciliar colaboradores con `Base` | T08; D04 confirmada y v0.5 aprobada | Ambas tablas de Local concilian con `Seguimiento` del 21 si la `Base` de ese corte está confirmada; si falta o es ambigua se conserva «Sin asignar». | [ ] Bloqueada por D04 y aprobación de v0.5. |
+| T10 | Meta diaria y proyecciones manuales | D05 resuelta; v0.5 aprobada | Alberto edita valores del mes y excepciones de fecha sin recargar SAP ni cambiar el resto del mes; no se migran planes antiguos como metas sin confirmación. | [ ] Bloqueada por D05, revisión de datos existentes y aprobación. |
+| T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [ ] Bloqueada por D03 y aprobación. |
+| T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [ ] Planificada, depende de las tareas anteriores y aprobación. |
 
 ## Detalle de tareas
 
@@ -907,3 +919,119 @@ cuentas nuevas. **Ingreso real sin verificar para las tres cuentas.**
 No se cargaron XLSX ni se guardaron parámetros. Se verificó el acceso
 de Alberto a los formularios y sus permisos, sin enviar datos. T07 queda
 abierta para revisión independiente.
+
+## Incremento Local v0.5 — tareas propuestas (no aprobadas)
+
+Las siguientes tareas **no** autorizan implementación ni cambios en la
+base piloto. Cada una se implementa en su propia rama `task/tablero-Txx`
+y en una sola sesión, tras aprobación explícita de v0.5 y resolución de
+sus dependencias. El revisor contrasta cada «Hecho cuando» y registra
+evidencia y veredicto antes del merge/push del usuario. El resultado
+anterior de T01–T07 no se reescribe.
+
+### T08 — Packing SAP sin sumar `PACKING NUEVO`
+
+- [ ] Pendiente; requiere aprobación explícita de v0.5.
+- **Fuente:** `spec.md` R10, R12, §4, §6.1, §7.3, C05.
+- **Alcance:** modificar solo el cálculo de Local para que picking y
+  packing MP procedan de `3001`. Dejar intactos `PACKING NUEVO`, su
+  carga, huellas e intentos y los cálculos de Recepción. Ajustar las
+  pruebas que esperaban 581 para Local en el 02-12; conservar la
+  evidencia histórica del resultado aprobado en v0.4.
+- **Depende de:** aprobación de v0.5. No depende de cargar `Base` al piloto.
+- **Hecho cuando:** packing de Local es 572 (02-12), 570 (03-12) y
+  1123 (21-12), picking del 21 es 1187, y las 9/40 líneas de
+  `PACKING NUEVO` no se suman ni al total ni al reparto. Sin cambios
+  a Recepción, permisos ni a los orígenes guardados.
+- **Evidencia:** comparación con los tres libros, pruebas de regresión,
+  hashes/filas conservados, suite y ambos `check`. Distinguir pruebas
+  con copia temporal de cualquier comprobación en el piloto original.
+
+### T09 — Atribución por colaborador
+
+- [ ] Pendiente; bloqueada por D04 y aprobación de v0.5.
+- **Fuente:** `spec.md` R05, R07, R15, §4, §6.1, C06.
+- **Alcance:** resolver picking y packing MP `3001` con la `Base!A:C`
+  correspondiente al corte, conservar códigos SAP como texto y
+  mostrar «Sin asignar» ante ausencia o ambigüedad. Con maestra
+  confirmada, contrastar ambas tablas con `Local!E17:F28` y
+  `E48:F69` del 21-12. Ordenar por cantidad descendente, desempatar
+  por nombre y mantener «Sin asignar» visible.
+- **Depende de:** T08 y confirmación de D04 sobre vigencia de `Base`.
+  Si se requiere cambiar el contrato de carga de maestra, actualizar
+  y aprobar la spec antes de implementar. No cargar `Base` en el
+  piloto sin permiso específico.
+- **Hecho cuando:** con `Base` aceptada para el corte, las sumas por
+  colaborador son 1187 y 1123 y concilian por persona; sin ella,
+  los totales permanecen y no se inventan nombres ni atribuciones.
+- **Evidencia:** casos con maestra confirmada, ausente y ambigua;
+  comparación por persona con libro y crudo, pruebas y ambos `check`.
+  Una copia de ensayo no prueba vigencia de la maestra en el piloto.
+
+### T10 — Meta diaria y proyecciones manuales
+
+- [ ] Pendiente; bloqueada por D05 y aprobación de v0.5.
+- **Fuente:** `spec.md` R03, R05, R14, §6.1, §7.2, C07.
+- **Alcance:** permitir que Alberto mantenga desde la interfaz
+  autorizada la meta **diaria** de picking y packing para el mes
+  (1243 para ambas en el ejemplo 21-12, sin insertarla automáticamente)
+  y dos proyecciones manuales por hora; registrar excepciones por fecha
+  según D05 sin modificar el perfil mensual. Identificar procedencia
+  del valor e impedir que un plan v0.4 pase a ser meta diaria sin
+  confirmar su significado. Mostrar «sin meta»/«sin proyección»
+  cuando falte dato; nunca inferirlos de los crudos.
+- **Depende de:** D05, inspección de `ParametroLocal` real y aprobación
+  de v0.5. La inspección es de solo lectura; cualquier migración o
+  escritura en el piloto exige autorización específica.
+- **Hecho cuando:** un cambio del perfil mensual no requiere recargar
+  SAP, la excepción afecta solo la fecha elegida, las otras fechas
+  conservan sus valores y Recepción no cambia; los planes antiguos
+  permanecen identificables y no se reinterpretan en silencio.
+- **Evidencia:** casos de mes, excepción, actualización, dato ausente y
+  compatibilidad con parámetros existentes; migración en base
+  temporal, pruebas y ambos `check`.
+
+### T11 — Conjuntos de crudos por hora de extracción
+
+- [ ] Pendiente; bloqueada por D03 y aprobación de v0.5.
+- **Fuente:** `spec.md` R01, R04, R08, R09, R13, §7.2, C08.
+- **Alcance:** fecha y hora seleccionadas por Alberto antes de subir
+  el conjunto completo definido en D03; guardar versiones, usuario,
+  momento de carga, huellas y archivos con procedencia. Cada real
+  horario lee únicamente el `3001` de ese conjunto. Definir versión
+  vigente, corrección y repetición de una hora sin alterar otra.
+  Revisar `CierreProductividad`/`ReporteProductividad` por fecha
+  antes de diseñar persistencia: un campo `hora` en `CargaTablero`
+  no conserva versiones SAP distintas por hora. Mantener Recepción
+  compatible y dejar cierres v0.4 sin hora de extracción confirmada.
+- **Depende de:** D03 y aprobación de v0.5. Si el versionado obliga
+  a cambiar reglas de PRODUCTIVIDAD o Recepción, detenerse y pedir
+  aprobación documental antes de modificar esos módulos.
+- **Hecho cuando:** dos horas del mismo día preservan ambos reales,
+  repetir un conjunto no duplica, corregir una hora conserva la
+  versión anterior sin modificar otra, y una hora sin carga no tiene
+  real ni se rellena. Carga inválida o incompleta no publica real.
+- **Evidencia:** fixtures de dos horas y corrección/repetición,
+  huellas y trazabilidad, migración en copia, suite y ambos `check`.
+  Sin crudos intermedios reales del 21-12 no afirmar conciliación
+  histórica real por hora.
+
+### T12 — Pantalla compacta de Local
+
+- [ ] Pendiente; depende de T08–T11 y aprobación de v0.5.
+- **Fuente:** `spec.md` R05, R06, R12–R15, §6.1, C07–C08.
+- **Alcance:** reorganizar `/local/` para mostrar picking y packing
+  reales, meta diaria, avance y proyecciones manuales por hora junto
+  a los reales de cada conjunto aceptado; mostrar las dos tablas
+  por colaborador y retirar el detalle extenso de `PACKING NUEVO`.
+  Distinguir fecha/hora de extracción de «sin carga» y cierres
+  antiguos sin hora. Mantener lectura para `ver_tablero`, edición
+  solo por personal autorizado y Recepción sin rediseño. No incluir HUB.
+- **Hecho cuando:** para el 21-12 el cuadro presenta 1187/1123 y
+  meta 1243 solo si Alberto la ingresó; presenta cada proyección
+  manual por separado del real cargado, sin interpolación, y ambas
+  tablas concilian cuando hay `Base` válida. No aparece tabla por
+  transporte ni se pierden archivos.
+- **Evidencia:** pruebas de plantilla y permisos con valores presentes,
+  faltantes, excepción diaria, múltiples horas y cierre heredado;
+  suite, ambos `check` y contraste visual documentado.
