@@ -36,8 +36,8 @@ escrituras al piloto por el solo hecho de redactar estas tareas.
 | T06.1 | Respaldar y migrar el piloto original | T06 revisada; autorización expresa para migrar el original | Respaldo externo a Git, íntegro y recuperable antes de escribir; migraciones pendientes aplicadas solo al piloto original identificado; datos previos conservados y evidencia posterior registrada. | [x] Ejecutada el 22-dic-2026; revisión `APROBADO` y confirmación explícita de Daniel. Respaldo conservado, 7 migraciones aplicadas, 0 pendientes. |
 | T07 | Habilitar cuentas operativas y de consulta | T05 y T06.1 revisadas; autorización específica para escribir cuentas | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Cuentas aplicadas, permisos verificados en el original y HTTP simulado conforme en copia el 22-dic-2026. Pendientes activación segura de lectores, ingreso real y revisión independiente. |
 | T08 | Separar packing SAP de `PACKING NUEVO` en Local | v0.5 aprobada | Local calcula packing y reparto por colaborador solo desde MP `3001`; el 21-12 da 1123, el 22-12 770, el 02-12 572 y el 03-12 570; no se pierden archivos ni cambia Recepción. | [ ] Planificada, no aprobada ni implementada. |
-| T09 | Conciliar colaboradores con `Base` | T08; D04 confirmada y v0.5 aprobada | Las tablas del 21 concilian con `Base` confirmada; las del 22 suman 950/770 desde SAP y documentan que la tabla de picking del libro suma solo 693, sin ajustar ni asumir personas del 21. | [ ] Bloqueada por D04 y aprobación de v0.5. |
-| T10 | Meta diaria y proyecciones manuales | D05 completada; v0.5 aprobada | Alberto edita meta y proyecciones manualmente cuando cambia la dotación (el 22: seis trabajadores menos, meta 864); las proyecciones iguales del Excel fueron un descuido, no un patrón a copiar. Sin recargar SAP ni migrar planes antiguos como metas por suposición. | [ ] Bloqueada por detalles restantes de D05, revisión de datos existentes y aprobación. |
+| T09 | Conciliar colaboradores con `Base` diaria | T08; v0.5 aprobada | Las tablas del 21 concilian con `Base` de ese día; las del 22 suman 950/770 desde SAP + `Base` del 22 y documentan que la tabla de picking del libro suma solo 693, sin ajustar ni asumir personas del 21. | [ ] Pendiente de aprobación de v0.5; D04 resuelta para planificación. |
+| T10 | Componentes de meta y proyecciones manuales con historial | v0.5 aprobada; inspección de parámetros existentes | Alberto ingresa `2W`, `4W` y `OLVA` para cada indicador (total = suma), edita meta y solo las horas necesarias para una fecha, y consulta versiones anteriores; las proyecciones iguales del libro del 22 fueron un descuido, no un patrón a copiar. | [ ] Pendiente de aprobación de v0.5 e inspección de parámetros existentes; D05 resuelta. |
 | T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [ ] Bloqueada por D03 y aprobación. |
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [ ] Planificada, depende de las tareas anteriores y aprobación. |
 
@@ -950,7 +950,7 @@ anterior de T01–T07 no se reescribe.
 
 ### T09 — Atribución por colaborador
 
-- [ ] Pendiente; bloqueada por D04 y aprobación de v0.5.
+- [ ] Pendiente; D04 resuelta para planificación. Requiere aprobación de v0.5.
 - **Fuente:** `spec.md` R05, R07, R15, §4, §6.1, C06.
 - **Alcance:** resolver picking y packing MP `3001` con la `Base!A:C`
   correspondiente al corte, conservar códigos SAP como texto y
@@ -961,10 +961,14 @@ anterior de T01–T07 no se reescribe.
   del libro de 693/770; registrar la diferencia sin forzar un
   resultado. Ordenar por cantidad descendente, desempatar
   por nombre y mantener «Sin asignar» visible.
-- **Depende de:** T08 y confirmación de D04 sobre vigencia de `Base`.
-  Si se requiere cambiar el contrato de carga de maestra, actualizar
-  y aprobar la spec antes de implementar. No cargar `Base` en el
-  piloto sin permiso específico.
+- **Depende de:** T08 y aprobación de v0.5. La `Base` confirmada de
+  cada `Seguimiento` corresponde solo a ese día: adaptar el contrato
+  actual de carga/reutilización mensual para conservar esa vigencia
+  diaria y no atribuir un día con la `Base` del anterior. Si se
+  requiere cambiar otras reglas fuera del alcance, actualizar y
+  aprobar la spec antes de implementar. No cargar `Base` en el
+  piloto sin permiso específico. No hace falta inventar la causa
+  de los 693 del libro para iniciar T09.
 - **Hecho cuando:** con `Base` aceptada, el 21 suma 1187/1123 y
   concilia por persona; el 22 suma 950/770 y se explicita que la
   tabla de picking del libro suma 693 (diferencia 257). Sin
@@ -975,40 +979,52 @@ anterior de T01–T07 no se reescribe.
 
 ### T10 — Meta diaria y proyecciones manuales
 
-- [ ] Pendiente; bloqueada por D05 y aprobación de v0.5.
+- [ ] Pendiente; D05 resuelta. Requiere aprobación de v0.5 e
+  inspección previa de `ParametroLocal` en solo lectura.
 - **Fuente:** `spec.md` R03, R05, R14, §6.1, §7.2, C07.
-- **Alcance:** permitir que Alberto mantenga desde la interfaz
-  autorizada la meta **diaria** de picking y packing para el mes
-  (1243 para ambas en el ejemplo 21-12 y 864 el 22-12, sin
-  insertarlas automáticamente)
-  y dos proyecciones manuales por hora; registrar excepciones por fecha
-  según D05 sin modificar el perfil mensual. Permitir editar
+- **Alcance:** permitir que Alberto ingrese desde la interfaz
+  autorizada los tres componentes **`2W`, `4W`, `OLVA`** para
+  cada meta diaria de picking y packing (total = suma: 1243
+  para ambas en el ejemplo 21-12 y 864 el 22-12, sin
+  insertarlas automáticamente), y dos proyecciones manuales
+  para cada hora de R13. Registrar un perfil mensual y
+  excepciones por fecha **solo para las horas editadas**:
+  el resto hereda el mes, y los demás días no cambian.
+  Conservar historial consultable de ediciones del perfil
+  mensual y excepciones (antes y después, autor, momento,
+  fecha y hora afectadas) sin borrar versiones previas.
+  Permitir editar
   manualmente ambos valores cuando cambia la dotación: el 22 había
   seis trabajadores menos; las proyecciones del libro quedaron
   iguales por descuido y no se deben precargar como excepción.
-  Identificar procedencia
-  del valor e impedir que un plan v0.4 pase a ser meta diaria sin
+  Identificar procedencia del valor (mensual o excepcional) e
+  impedir que un plan v0.4 pase a ser meta diaria sin
   confirmar su significado. Mostrar «sin meta»/«sin proyección»
   cuando falte dato; nunca inferirlos de los crudos.
-- **Depende de:** D05, inspección de `ParametroLocal` real y aprobación
+- **Depende de:** inspección de `ParametroLocal` real y aprobación
   de v0.5. La inspección es de solo lectura; cualquier migración o
   escritura en el piloto exige autorización específica.
-- **Hecho cuando:** un cambio del perfil mensual no requiere recargar
-  SAP, la excepción afecta solo la fecha elegida, las otras fechas
-  conservan sus valores; Alberto puede corregir manualmente las
-  proyecciones de la fecha sin fórmula automática y Recepción
-  no cambia; los planes antiguos
-  permanecen identificables y no se reinterpretan en silencio.
-- **Evidencia:** casos de mes, excepción, actualización, dato ausente y
-  compatibilidad con parámetros existentes; migración en base
-  temporal, pruebas y ambos `check`.
+- **Hecho cuando:** las sumas de los tres componentes dan las
+  metas de cada indicador; un cambio del perfil mensual no
+  requiere recargar SAP. La excepción afecta solo la fecha y
+  horas editadas, las otras heredan el mes; se pueden consultar
+  las versiones anteriores y el responsable de cada cambio.
+  No existe fórmula automática de dotación ni cambia Recepción;
+  los planes antiguos permanecen identificables.
+- **Evidencia:** casos de suma por componente, perfil mensual,
+  excepción de una hora con otras heredadas, cambio posterior
+  de la misma hora con historial, dato ausente y compatibilidad
+  con parámetros existentes; migración en base temporal,
+  pruebas y ambos `check`.
 
 ### T11 — Conjuntos de crudos por hora de extracción
 
 - [ ] Pendiente; bloqueada por D03 y aprobación de v0.5.
 - **Fuente:** `spec.md` R01, R04, R08, R09, R13, §7.2, C08.
 - **Alcance:** fecha y hora seleccionadas por Alberto antes de subir
-  el conjunto completo definido en D03; guardar versiones, usuario,
+  el conjunto completo definido en D03; el desplegable ofrece
+  **08:00, 09:00, 10:30, 11:30, 12:30, 13:30, 15:30, 17:30,
+  18:00 y 20:00**. Guardar versiones, usuario,
   momento de carga, huellas y archivos con procedencia. Cada real
   horario lee únicamente el `3001` de ese conjunto. Definir versión
   vigente, corrección y repetición de una hora sin alterar otra.
@@ -1016,7 +1032,9 @@ anterior de T01–T07 no se reescribe.
   antes de diseñar persistencia: un campo `hora` en `CargaTablero`
   no conserva versiones SAP distintas por hora. Mantener Recepción
   compatible y dejar cierres v0.4 sin hora de extracción confirmada.
-- **Depende de:** D03 y aprobación de v0.5. Si el versionado obliga
+- **Depende de:** confirmar en D03 si los cinco crudos son
+  obligatorios por hora (incluido `PACKING NUEVO`) y aprobar
+  v0.5. Si el versionado obliga
   a cambiar reglas de PRODUCTIVIDAD o Recepción, detenerse y pedir
   aprobación documental antes de modificar esos módulos.
 - **Hecho cuando:** dos horas del mismo día preservan ambos reales,

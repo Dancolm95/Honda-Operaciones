@@ -18,8 +18,16 @@ comprobado.
   [spec v0.5](specs/tablero/spec.md) y
   [T08–T12](specs/tablero/tasks.md#incremento-local-v05--tareas-propuestas-no-aprobadas)
   para Local; Recepción mantiene su MVP y HUB se planificará después.
-  Pendientes D03 (horas y conjunto completo), D04 (vigencia de Base) y
-  D05 (semántica de excepciones). Ninguna tarea nueva está autorizada.
+  Daniel confirmó después diez horas para el desplegable, que Alberto
+  ingresa componentes `2W`, `4W` y `OLVA` (meta = suma), que la
+  `Base` de cada `Seguimiento` corresponde a ese día, que las
+  excepciones solo cambian las horas necesarias y que debe
+  conservarse un historial consultable de valores previos.
+  D04 y D05 quedan resueltas para planificación. Solo falta
+  en D03 confirmar si cada carga horaria sigue exigiendo los
+  cinco crudos, incluido `PACKING NUEVO`; la causa de los 693
+  de la tabla del 22 sigue desconocida y no altera los 950
+  del SAP. Ninguna tarea nueva está autorizada sin aprobar v0.5.
 - **Contraste del 22-12 incorporado al borrador.** Los cinco crudos nuevos
   son legibles; MP `3001` da picking 950 y packing 770, igual a
   `Local!B7:B8`; la regla antigua sumaría 46 de `PACKING NUEVO`
@@ -31,9 +39,8 @@ comprobado.
   automática aprobada. D05 queda parcialmente resuelta. La
   tabla de picking del libro solo suma 693 (brecha 257 con el
   crudo), mientras la de packing suma 770. `Base` reasigna
-  `SPT09701` entre los libros del 21 y el 22. D04 recoge
-  la discrepancia de colaboradores; D05 aún requiere precisar
-  componentes de la meta, alcance de excepciones y auditoría.
+  `SPT09701` entre los libros del 21 y el 22. D04 registra
+  la discrepancia de colaboradores sin inventar su causa.
   No se ha autorizado carga
   ni se ha conciliado una serie real de cortes horarios.
 - **T07 aún abierta para revisión.** Las cuentas ya se aplicaron al piloto
