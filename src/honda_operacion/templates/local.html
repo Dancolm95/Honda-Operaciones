@@ -8,21 +8,45 @@
   {% if resultado.faltantes %}<p>Faltantes: {{ resultado.faltantes|join:", " }}</p>{% endif %}
   {% if resultado.base_pendiente %}<p class="aviso">Base pendiente</p>{% endif %}
   {% if resultado.estado == 'carga completa' %}
-    <p>Período del plan mensual: {{ periodo }}</p>
-    <section class="centros" aria-label="Avance del plan mensual">
+    <section class="centros" aria-label="Avance de las metas diarias">
       {% for indicador in indicadores %}
         <article>
           <h2>{{ indicador.nombre }}</h2>
           <p class="indicador"><strong class="total">{{ indicador.real }}</strong></p>
           <dl>
-            <dt>Plan mensual</dt>
-            <dd>{% if indicador.avance is None %}sin plan{% else %}{{ indicador.plan }}{% endif %}</dd>
-            <dt>% Avance</dt>
-            <dd>{% if indicador.avance is None %}sin plan{% else %}{{ indicador.avance|floatformat:2 }}%{% endif %}</dd>
+            <dt>Meta diaria{% if indicador.origen %} ({{ indicador.origen }}){% endif %}</dt>
+            <dd>{{ indicador.meta|default_if_none:"sin meta" }}</dd>
+            <dt>Avance diario</dt>
+            <dd>{% if indicador.avance is None %}sin meta{% else %}{{ indicador.avance|floatformat:2 }}%{% endif %}</dd>
           </dl>
+          <details>
+            <summary>Plan mensual v0.4 · {{ periodo }}</summary>
+            <dl>
+              <dt>Plan mensual</dt>
+              <dd>{% if indicador.avance_plan is None %}sin plan{% else %}{{ indicador.plan }}{% endif %}</dd>
+              <dt>Avance del plan v0.4</dt>
+              <dd>{% if indicador.avance_plan is None %}sin plan{% else %}{{ indicador.avance_plan|floatformat:2 }}%{% endif %}</dd>
+            </dl>
+          </details>
         </article>
       {% endfor %}
     </section>
+    <details class="detalle">
+      <summary>Proyecciones manuales del día</summary>
+      <table>
+        <thead><tr><th scope="col">Hora</th><th scope="col">Picking</th><th scope="col">Packing</th></tr></thead>
+        <tbody>
+          {% for hora, valores in proyecciones.items %}
+            <tr>
+              <th scope="row">{{ hora }}</th>
+              {% for dato in valores.values %}
+                <td>{{ dato.valor|default_if_none:"sin proyección" }}{% if dato.origen %} ({{ dato.origen }}){% endif %}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </details>
     {% for indicador in indicadores %}
       <section class="detalle">
         <h2>{{ indicador.nombre }} por usuario</h2>

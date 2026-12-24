@@ -29,6 +29,8 @@ T08 se revisó `APROBADO` retrospectivamente el 24-dic-2026 sobre
 `b2785f3`, ya en `main`. **T09 implementada en `task/tablero-T09`**
 el 24-dic-2026, pendiente de revisión. T07 permanece abierta para
 activación segura, ingreso real y revisión independiente; T08 no la cierra.
+**T10 implementada en `task/tablero-T10` el 24-dic-2026**, pendiente de
+revisión independiente. La migración se probó solo en bases temporales.
 
 ## Resumen
 
@@ -44,7 +46,7 @@ activación segura, ingreso real y revisión independiente; T08 no la cierra.
 | T07 | Habilitar cuentas operativas y de consulta | T05 y T06.1 revisadas; autorización específica para escribir cuentas | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Cuentas aplicadas, permisos verificados en el original y HTTP simulado conforme en copia el 22-dic-2026. Pendientes activación segura de lectores, ingreso real y revisión independiente. |
 | T08 | Separar packing SAP de `PACKING NUEVO` en Local | v0.5 aprobada | Local calcula packing y reparto por colaborador solo desde MP `3001`; el 21-12 da 1123, el 22-12 770, el 02-12 572 y el 03-12 570; no se pierden archivos ni cambia Recepción. | [x] Implementada el 23-dic-2026 (`b2785f3`); revisión retrospectiva `APROBADO` el 24-dic-2026, ya en `main`. |
 | T09 | Conciliar colaboradores con `Base` diaria | T08 revisada; v0.5 aprobada | Las tablas del 21 concilian con `Base` de ese día; las del 22 suman 950/770 desde SAP + `Base` del 22 y documentan que la tabla de picking del libro suma solo 693, sin ajustar ni asumir personas del 21. | [x] Implementada el 24-dic-2026. Pendiente de revisión independiente. |
-| T10 | Componentes de meta y proyecciones manuales con historial | v0.5 aprobada; inspección de parámetros existentes | Alberto ingresa `2W`, `4W` y `OLVA` para cada indicador (total = suma), edita meta y solo las horas necesarias para una fecha, y consulta versiones anteriores; las proyecciones iguales del libro del 22 fueron un descuido, no un patrón a copiar. | [ ] Planificada; requiere inspección previa de parámetros, no adelantar a T08. |
+| T10 | Componentes de meta y proyecciones manuales con historial | v0.5 aprobada; inspección de parámetros existentes | Alberto ingresa `2W`, `4W` y `OLVA` para cada indicador (total = suma), edita meta y solo las horas necesarias para una fecha, y consulta versiones anteriores; las proyecciones iguales del libro del 22 fueron un descuido, no un patrón a copiar. | [x] Implementada el 24-dic-2026 tras inspección en solo lectura. Pendiente de revisión independiente. |
 | T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [ ] Planificada; no adelantar a T08. |
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [ ] Planificada, depende de las tareas anteriores y aprobación. |
 
@@ -1172,8 +1174,9 @@ inicial no desplace la corregida.
 
 ### T10 — Meta diaria y proyecciones manuales
 
-- [ ] Pendiente; D05 y aprobación de v0.5 cumplidas. Antes de
-  implementarla, inspeccionar `ParametroLocal` en solo lectura.
+- [x] Implementada el 24-dic-2026 en `task/tablero-T10` desde `main`
+  limpio (`4e98b23`). D05, aprobación de v0.5 e inspección previa
+  cumplidas. Pendiente de revisión independiente.
 - **Fuente:** `spec.md` R03, R05, R14, §6.1, §7.2, C07.
 - **Alcance:** permitir que Alberto ingrese desde la interfaz
   autorizada los tres componentes **`2W`, `4W`, `OLVA`** para
@@ -1209,6 +1212,70 @@ inicial no desplace la corregida.
   de la misma hora con historial, dato ausente y compatibilidad
   con parámetros existentes; migración en base temporal,
   pruebas y ambos `check`.
+
+#### Evidencia de T10 — 24-dic-2026
+
+**Piloto en solo lectura.** Daniel informó la inspección previa de
+`ParametroLocal` con cero registros, `quick_check` correcto y SHA-256
+`270fca46036fce1e0925e7ba83fbf88b60431841201a2eacaa391302ccb035e0`.
+La primera lectura de la huella en esta sesión coincidió. **La huella
+cambió durante la sesión** a
+`3b83a7d7059dc587070e3a787ebf4bc246174f72f520c6b9fa554ab6b2c42e19`.
+La última modificación del archivo fue a las 11:12:45 de Lima, antes
+de crear la rama (11:12:57 según `git reflog`) y antes de ejecutar Django.
+El último `last_login` coincide con ese segundo. Se desconoce el origen
+del cambio. La comprobación posterior con SQLite `mode=ro&immutable=1`
+y `query_only=ON` dio `quick_check` correcto, cero planes, cero entradas
+en el registro del admin y última migración de la aplicación `0012`.
+No se hizo login, migración ni escritura en el piloto como parte de T10.
+Esta comprobación no acredita el ingreso de ninguna cuenta ni cierra T07.
+
+**Parámetros y antecedente.** En el ETL anterior,
+`src/etl/jobs/produccion.py`, función `limpiar_transformar_datos` (§7.3),
+procesa actividades reales y calcula su total. No se encontró un cálculo
+equivalente de metas por componentes o proyecciones manuales. Con los
+crudos del 21, la prueba conserva 1187/1123 y muestra «sin meta» y
+«sin proyección» aun con planes v0.4. Por R14 y D05, aprobadas por
+Daniel el 23-dic, solo se usan valores ingresados por personal autorizado.
+Los planes conservan su identificación y avance v0.4 por separado.
+
+**Pruebas de administración y consulta.** El cliente de Django con
+`is_staff` ingresó en el admin componentes de prueba de 800 + 400 + 43
+y 700 + 300 + 243 para obtener 1243 en ambos indicadores. Cambiar OLVA
+de picking a cero dio 1200/1243 sin recarga ni cambios en los crudos o
+Recepción. La excepción del 22 con 559 + 137 + 168 dio 864 por indicador.
+Estas cifras solo se usaron en pruebas. Se rechazan ternas incompletas,
+valores negativos, fechas de otro mes y vigencias duplicadas. Sin una
+suma positiva no se calcula avance.
+
+Se probaron las dos proyecciones de las diez horas R13. Corregir solo
+picking a las 10:30 del 22 dejó packing y las demás horas vinculadas al
+mes, incluso tras editar el perfil. El 21 mantuvo sus valores mensuales.
+Un segundo caso registró packing a las 09:00 del 22 con 45 mensual,
+50 y 61 excepcionales y, al retirar la corrección, 70 del mes actualizado.
+Se conservaron la excepción de las 18:00, la procedencia y el historial
+de componentes y horas con valores anteriores y nuevos, autor y momento.
+Se verificaron la consulta del historial, la denegación de cambios y
+borrados y el bloqueo del admin para el lector. Se conserva el detalle
+de transporte. Sin cambios en cargas horarias ni pantalla compacta.
+
+**Migración y verificación.** `0013_metas_local` se generó y aplicó en
+SQLite en memoria con configuración temporal. `makemigrations --check
+--dry-run` no detectó cambios. La regresión con `MigrationExecutor`
+partió de `0012` con un plan y una factura y comprobó todos sus campos
+tras migrar, sin generar perfiles ni historial. Estas pruebas no
+demuestran integración en el piloto.
+
+- `.venv/bin/python src/manage.py test honda_operacion.test_tablero`
+  pasó **52/52** y `.venv/bin/python src/manage.py test honda_operacion`
+  pasó **167/167**.
+- `.venv/bin/python src/manage.py check` y
+  `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`
+  terminaron sin incidencias.
+- `.venv/bin/python src/manage.py control_tablero --data-dir data`
+  confirmó packing 572 el 02 y los ocho controles del 03. La lectura
+  de MOVIMIENTOS de `AGENTS.md` dio 392, 1866 y 1773 filas.
+  `git diff --check` sin incidencias.
 
 ### T11 — Conjuntos de crudos por hora de extracción
 

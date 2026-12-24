@@ -185,8 +185,8 @@ class ParametroLocal(models.Model):
     plan_packing = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
-        verbose_name = "parámetro local"
-        verbose_name_plural = "parámetros locales"
+        verbose_name = "plan mensual de Local (v0.4)"
+        verbose_name_plural = "planes mensuales de Local (v0.4)"
 
     def __str__(self):
         return self.periodo
@@ -214,3 +214,62 @@ class ParametroFactura(models.Model):
 
     def __str__(self):
         return f"{self.periodo} · {self.factura}"
+
+
+def total_meta(indicador):
+    return models.GeneratedField(
+        expression=(models.F(f"{indicador}_2w") + models.F(f"{indicador}_4w")
+                    + models.F(f"{indicador}_olva")),
+        output_field=models.PositiveBigIntegerField(),
+        db_persist=True,
+    )
+
+
+class PerfilLocal(models.Model):
+    periodo = models.CharField(
+        "mes", max_length=7, help_text="AAAA-MM",
+        validators=[RegexValidator(
+            r"\A(?!0000)[0-9]{4}-(0[1-9]|1[0-2])\Z",
+            message="Ingrese un período con formato YYYY-MM.",
+        )],
+    )
+    fecha = models.DateField("fecha de excepción", null=True, blank=True)
+    picking_2w = models.PositiveIntegerField("Picking · 2W", null=True, blank=True)
+    picking_4w = models.PositiveIntegerField("Picking · 4W", null=True, blank=True)
+    picking_olva = models.PositiveIntegerField("Picking · OLVA", null=True, blank=True)
+    packing_2w = models.PositiveIntegerField("Packing · 2W", null=True, blank=True)
+    packing_4w = models.PositiveIntegerField("Packing · 4W", null=True, blank=True)
+    packing_olva = models.PositiveIntegerField("Packing · OLVA", null=True, blank=True)
+    meta_picking = total_meta("picking")
+    meta_packing = total_meta("packing")
+    proyecciones = models.JSONField(default=dict, editable=False)
+
+    class Meta:
+        verbose_name = "perfil o excepción de Local"
+        verbose_name_plural = "metas y proyecciones de Local"
+        constraints = [
+            models.UniqueConstraint(fields=["periodo"], condition=models.Q(fecha=None),
+                                    name="un_perfil_mensual_local"),
+            models.UniqueConstraint(fields=["fecha"], name="una_excepcion_local_por_fecha"),
+        ]
+
+    def __str__(self):
+        return f"Excepción {self.fecha}" if self.fecha else f"Perfil mensual {self.periodo}"
+
+
+class CambioLocal(models.Model):
+    perfil = models.ForeignKey(PerfilLocal, on_delete=models.PROTECT)
+    indicador = models.CharField(max_length=7)
+    hora = models.CharField(max_length=5, blank=True)
+    antes = models.JSONField()
+    despues = models.JSONField()
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    momento = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "cambio de Local"
+        verbose_name_plural = "historial de metas y proyecciones de Local"
+        ordering = ["-pk"]
+
+    def __str__(self):
+        return f"{self.perfil} · {self.indicador} · {self.hora or 'meta diaria'}"

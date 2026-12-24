@@ -20,9 +20,10 @@ from django.urls import reverse
 from .acceso import OPERADOR, ROL
 from .carga_tablero import CAMPOS
 from .management.commands.control_tablero import CONTROL_03, archivos_control
+from .metas_local import parametros_del_dia
 from .models import (
-    ArchivoTablero, CargaProductividad, CargaTablero, CierreProductividad, ParametroFactura,
-    ParametroLocal, ReporteProductividad,
+    ArchivoTablero, CambioLocal, CargaProductividad, CargaTablero, CierreProductividad, ParametroFactura,
+    ParametroLocal, PerfilLocal, ReporteProductividad,
 )
 from .productividad import leer_hoja
 from .tablero import BASE, CRUDOS, PACKING, PENDIENTES, EXPORTACION, archivo_vigente, obtener_corte
@@ -435,6 +436,158 @@ class TableroTests(TestCase):
             cargas = CargaTablero.objects.filter(archivo=archivo).order_by("pk")
             self.assertEqual(list(cargas.values_list("repetida", flat=True)), intentos)
 
+    def guardar_parametros(self, datos, perfil=None):
+        nombre = "admin:honda_operacion_perfillocal_"
+        url = reverse(nombre + "change", args=[perfil.pk]) if perfil else reverse(nombre + "add")
+        respuesta = self.client.post(url, datos)
+        self.assertRedirects(respuesta, reverse(nombre + "changelist"))
+        if perfil:
+            perfil.refresh_from_db()
+            return perfil
+        return PerfilLocal.objects.get(periodo=datos["periodo"], fecha=datos.get("fecha"))
+
+    def test_metas_independientes_sin_inferir_del_plan_sap_o_libro(self):
+        self.cargar(21)
+        crudos = self.estado_crudos()
+        recepcion = self.client.get(reverse("recepcion")).content
+        ParametroLocal.objects.create(periodo="2026-12", plan_picking=9000, plan_packing=10000)
+        url = reverse("local")
+        respuesta = self.client.get(url)
+        self.assertContains(respuesta, "Plan mensual v0.4")
+        self.assertContains(respuesta, "sin meta", count=4)
+        self.assertContains(respuesta, "sin proyección", count=20)
+        self.assertTrue(all(i["avance"] is None for i in respuesta.context["indicadores"]))
+        self.assertFalse(PerfilLocal.objects.exists())
+
+        mes = self.guardar_parametros({
+            "periodo": "2026-12", "picking_2w": 800, "picking_4w": 400, "picking_olva": 43,
+            "packing_2w": 700, "packing_4w": 300, "packing_olva": 243,
+        })
+        self.assertEqual((mes.meta_picking, mes.meta_packing), (1243, 1243))
+        respuesta = self.client.get(url)
+        self.assertContains(respuesta, "Meta diaria (mensual)", count=2)
+        for indicador, real in zip(respuesta.context["indicadores"], (1187, 1123), strict=True):
+            self.assertEqual(indicador["real"], real)
+            self.assertEqual(indicador["avance"], Decimal(real * 100) / 1243)
+        self.guardar_parametros({"picking_olva": 0}, mes)
+        respuesta = self.client.get(url)
+        self.assertEqual([i["meta"] for i in respuesta.context["indicadores"]], [1200, 1243])
+        self.assertContains(respuesta, "sin proyección", count=20)
+        self.assertEqual(self.client.get(reverse("recepcion")).content, recepcion)
+        self.assertEqual(self.estado_crudos(), crudos)
+        cambio = CambioLocal.objects.first()
+        self.assertEqual(cambio.antes["componentes"], {"2W": 800, "4W": 400, "OLVA": 43})
+        self.assertEqual((cambio.antes["valor"], cambio.despues["valor"]), (1243, 1200))
+        self.assertEqual(cambio.despues["componentes"]["OLVA"], 0)
+
+    def test_proyecciones_r13_y_excepcion_solo_de_fecha_hora_e_indicador_editados(self):
+        horas = ("08:00", "09:00", "10:30", "11:30", "12:30", "13:30", "15:30", "17:30", "18:00", "20:00")
+        alta = self.client.get(reverse("admin:honda_operacion_perfillocal_add"))
+        datos = {"periodo": "2026-12", "picking_2w": 800, "picking_4w": 400, "picking_olva": 43,
+                 "packing_2w": 200, "packing_4w": 0, "packing_olva": 1}
+        for n, hora in enumerate(horas):
+            for indicador, valor in (("picking", n), ("packing", n + 100)):
+                campo = f"{indicador}_{hora.replace(':', '')}"
+                self.assertContains(alta, f'name="{campo}"')
+                datos[campo] = valor
+        mes = self.guardar_parametros(datos)
+        dia = self.guardar_parametros({
+            "periodo": "2026-12", "fecha": DIA22, "picking_1030": 55,
+            "picking_2w": 559, "picking_4w": 137, "picking_olva": 168,
+            "packing_2w": 559, "packing_4w": 137, "packing_olva": 168,
+        })
+        self.assertEqual(dia.proyecciones, {"10:30": {"picking": 55}})
+        self.assertEqual((dia.meta_picking, dia.meta_packing), (864, 864))
+        self.assertEqual(CambioLocal.objects.filter(perfil=dia).count(), 3)
+        metas, proyecciones = parametros_del_dia(DIA22)
+        self.assertEqual(metas["picking"]["origen"], "excepción")
+        self.assertEqual(tuple(proyecciones), horas)
+        for n, hora in enumerate(horas):
+            self.assertEqual(proyecciones[hora]["packing"], {"valor": n + 100, "origen": "mensual"})
+            esperado = (55, "excepción") if hora == "10:30" else (n, "mensual")
+            self.assertEqual(proyecciones[hora]["picking"], {"valor": esperado[0], "origen": esperado[1]})
+        self.guardar_parametros({"picking_1030": 31, "packing_1030": 32, "picking_2000": 33}, mes)
+        metas21, horas21 = parametros_del_dia(DIA21)
+        self.assertEqual([m["valor"] for m in metas21.values()], [1243, 201])
+        self.assertEqual(horas21["10:30"]["picking"]["valor"], 31)
+        self.assertIsNone(parametros_del_dia(date(2027, 1, 1))[1]["08:00"]["picking"]["valor"])
+        self.cargar(22)
+        respuesta = self.client.get(reverse("local"))
+        self.assertContains(respuesta, "Meta diaria (excepción)", count=2)
+        self.assertContains(respuesta, "55 (excepción)")
+        self.assertContains(respuesta, "32 (mensual)")
+        self.assertContains(respuesta, "33 (mensual)")
+        self.assertContains(respuesta, ">0 (mensual)<")
+        self.assertNotContains(respuesta, "sin proyección")
+
+    def test_historial_de_correcciones_sucesivas_y_retorno_al_mes(self):
+        mes = self.guardar_parametros({"periodo": "2026-12", "packing_0900": 45})
+        dia = self.guardar_parametros({"periodo": "2026-12", "fecha": DIA22, "packing_0900": 50})
+        editar = reverse("admin:honda_operacion_perfillocal_change", args=[dia.pk])
+        formulario = self.client.get(editar).context["adminform"].form
+        self.assertEqual(formulario["packing_0900"].value(), 50)
+        self.assertIsNone(formulario["picking_0900"].value())
+        otro = get_user_model().objects.create_user("otro-editor", is_staff=True)
+        self.client.force_login(otro)
+        self.guardar_parametros({"packing_0900": 61, "fecha": DIA21, "periodo": "2025-12"}, dia)
+        self.guardar_parametros({"packing_0900": 61}, dia)
+        self.guardar_parametros({"picking_1800": 88}, dia)
+        self.assertEqual(dia.fecha, DIA22)
+        self.assertEqual(dia.periodo, "2026-12")
+        self.assertEqual(dia.proyecciones["09:00"], {"packing": 61})
+        self.guardar_parametros({"packing_0900": 70}, mes)
+        self.guardar_parametros({"packing_0900": ""}, dia)
+        self.assertEqual(dia.proyecciones, {"18:00": {"picking": 88}})
+        cambios = CambioLocal.objects.filter(perfil=dia, hora="09:00").order_by("pk")
+        self.assertEqual([(c.antes["valor"], c.despues["valor"], c.autor) for c in cambios],
+                         [(45, 50, self.staff), (50, 61, otro), (61, 70, otro)])
+        self.assertTrue(all(c.momento and c.indicador == "packing" for c in cambios))
+        self.assertEqual(cambios[0].antes["origen"], "mensual")
+        self.assertEqual(cambios[2].despues["origen"], "mensual")
+        self.assertEqual(parametros_del_dia(DIA22)[1]["09:00"]["packing"], cambios[2].despues)
+        lista = self.client.get(reverse("admin:honda_operacion_cambiolocal_changelist"))
+        for texto in ("45 (mensual)", "50 (excepción)", "61 (excepción)", "70 (mensual)",
+                      "09:00", "Excepción 2026-12-22", "Perfil mensual 2026-12", "otro-editor", self.staff.username):
+            self.assertContains(lista, texto)
+        detalle = reverse("admin:honda_operacion_cambiolocal_change", args=[cambios[1].pk])
+        self.assertContains(self.client.get(detalle), "50 (excepción)")
+        self.assertEqual(self.client.post(detalle, {"antes": "{}"}).status_code, 403)
+        self.assertEqual(self.client.get(reverse("admin:honda_operacion_cambiolocal_add")).status_code, 403)
+        for modelo, registro in (("cambiolocal", cambios[0]), ("perfillocal", dia)):
+            borrar = reverse(f"admin:honda_operacion_{modelo}_delete", args=[registro.pk])
+            self.assertEqual(self.client.post(borrar, {"post": "yes"}).status_code, 403)
+
+    def test_validacion_de_perfiles_y_acceso_solo_staff(self):
+        alta = reverse("admin:honda_operacion_perfillocal_add")
+        historial = reverse("admin:honda_operacion_cambiolocal_changelist")
+        self.assertContains(self.client.get(reverse("admin:index")), historial)
+        for datos in ({"picking_2w": 5}, {"packing_0900": -1}, {"picking_0900": "3.4"},
+                      {"fecha": "2026-11-30", "packing_0800": 10}, {"picking_0700": 5}):
+            respuesta = self.client.post(alta, {"periodo": "2026-12", **datos})
+            self.assertTrue(respuesta.context["adminform"].form.errors)
+        self.assertFalse(PerfilLocal.objects.exists())
+        self.assertFalse(CambioLocal.objects.exists())
+        for fecha in ({}, {"fecha": DIA21}):
+            datos = {"periodo": "2026-12", "picking_0800": 0, **fecha}
+            perfil = self.guardar_parametros(datos)
+            self.assertTrue(self.client.post(alta, datos).context["adminform"].form.errors)
+        self.client.force_login(self.lector)
+        for url in (alta, historial, reverse("admin:honda_operacion_perfillocal_change", args=[perfil.pk])):
+            for respuesta in (self.client.get(url), self.client.post(url, {"picking_0800": 99})):
+                self.assertRedirects(respuesta, reverse("admin:login") + "?next=" + url)
+        self.assertEqual(CambioLocal.objects.count(), 2)
+
+    def test_sin_avance_para_meta_cero_y_excepcion_sin_perfil_mensual(self):
+        self.cargar(3)
+        self.guardar_parametros({"periodo": "2026-12", "fecha": DIA03, "packing_0800": 0,
+                                 "picking_2w": 0, "picking_4w": 0, "picking_olva": 0})
+        respuesta = self.client.get(reverse("local"))
+        self.assertContains(respuesta, "0 (excepción)")
+        self.assertContains(respuesta, "sin proyección", count=19)
+        self.assertContains(respuesta, "sin meta")
+        self.assertTrue(all(i["avance"] is None for i in respuesta.context["indicadores"]))
+        self.assertIsNone(parametros_del_dia(DIA02)[0]["picking"]["valor"])
+
     def test_local_corte_real_y_cambio_de_plan_en_admin(self):
         self.cargar(3)
         crudos = self.estado_crudos()
@@ -449,7 +602,7 @@ class TableroTests(TestCase):
         self.assertEqual(respuesta.context["corte"], DIA03)
         self.assertEqual(respuesta.context["periodo"], "2026-12")
         indicadores = respuesta.context["indicadores"]
-        self.assertEqual([(i["real"], i["plan"], i["avance"]) for i in indicadores],
+        self.assertEqual([(i["real"], i["plan"], i["avance_plan"]) for i in indicadores],
                          [(429, 858, Decimal("50")), (570, 760, Decimal("75"))])
         for cifra in (429, 570):
             self.assertContains(respuesta, f'<strong class="total">{cifra}</strong>', html=True)
@@ -491,7 +644,7 @@ class TableroTests(TestCase):
             "periodo": "2026-12", "plan_picking": 429, "plan_packing": 1140,
         }), reverse("admin:honda_operacion_parametrolocal_changelist"))
         actual = self.client.get(url)
-        self.assertEqual([(i["real"], i["plan"], i["avance"]) for i in actual.context["indicadores"]],
+        self.assertEqual([(i["real"], i["plan"], i["avance_plan"]) for i in actual.context["indicadores"]],
                          [(429, 429, Decimal("100")), (570, 1140, Decimal("50"))])
         self.assertRegex(actual.content.decode(), r"100[.,]00%")
         self.assertRegex(actual.content.decode(), r"50[.,]00%")
@@ -992,6 +1145,26 @@ class AccesosT04Tests(TestCase):
 
 
 class MigracionTableroTests(TransactionTestCase):
+    def test_metas_no_convierten_planes_anteriores_ni_modifican_recepcion(self):
+        ejecutor = MigrationExecutor(connection)
+        actual = ejecutor.loader.graph.leaf_nodes()
+        anterior = [("honda_operacion", "0012_parametro_factura")]
+        try:
+            ejecutor.migrate(anterior)
+            apps = ejecutor.loader.project_state(anterior).apps
+            plan = apps.get_model("honda_operacion", "ParametroLocal")
+            factura = apps.get_model("honda_operacion", "ParametroFactura")
+            plan.objects.create(periodo="2026-12", plan_picking=1000, plan_packing=2000)
+            factura.objects.create(periodo="2026-12", factura=" 001 ", lc=30)
+            originales = (list(plan.objects.values()), list(factura.objects.values()))
+        finally:
+            MigrationExecutor(connection).migrate(actual)
+        self.assertEqual(list(ParametroLocal.objects.values()), originales[0])
+        self.assertEqual(list(ParametroFactura.objects.values()), originales[1])
+        self.assertFalse(PerfilLocal.objects.exists())
+        self.assertFalse(CambioLocal.objects.exists())
+        self.assertIsNone(parametros_del_dia(DIA21)[0]["picking"]["valor"])
+
     def test_permiso_grupo_existente(self):
         anterior = [("honda_operacion", "0009_hojas_por_carga")]
         ejecutor = MigrationExecutor(connection)

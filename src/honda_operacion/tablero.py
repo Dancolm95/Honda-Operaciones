@@ -9,6 +9,7 @@ from django.db import transaction
 from django.db.models import Max, Min
 
 from .consulta_ingesta import mostrar_fecha
+from .metas_local import parametros_del_dia
 from .models import CargaTablero, CierreProductividad, ParametroFactura, ParametroLocal
 from .productividad import (
     REGLAS_POR_CORTE, asignar_personas, clasificar_filas, conciliar_totales_reporte,
@@ -285,15 +286,20 @@ def contexto_local():
     if resultado["estado"] == "carga completa":
         periodo = contexto["periodo"]
         parametro = ParametroLocal.objects.filter(periodo=periodo).first()
+        metas, contexto["proyecciones"] = parametros_del_dia(contexto["corte"])
         indicadores = []
         for clave, nombre in (("picking", "Picking real 3001"), ("packing", "Packing real")):
             real = resultado[clave]
+            meta = metas[clave]["valor"]
             plan = getattr(parametro, f"plan_{clave}", None)
             indicadores.append({
                 "nombre": nombre,
                 "real": real,
                 "plan": plan,
-                "avance": Decimal(real) * 100 / plan if plan and plan > 0 else None,
+                "avance_plan": Decimal(real) * 100 / plan if plan else None,
+                "meta": meta,
+                "origen": metas[clave]["origen"],
+                "avance": Decimal(real) * 100 / meta if meta else None,
                 "personas": resultado[f"{clave}_por_persona"],
             })
         contexto["indicadores"] = indicadores
