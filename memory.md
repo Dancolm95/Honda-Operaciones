@@ -9,8 +9,8 @@ comprobado.
 ## Estado actual
 
 - **TABLERO v0.5 (Local) aprobada explícitamente por Daniel el
-  23-dic-2026; T08 implementada y revisada `APROBADO` retrospectivamente
-  el 24-dic-2026; T09 habilitada para Codex.** Daniel confirmó
+  23-dic-2026; T08–T10 implementadas, revisadas `APROBADO` y en
+  `main`; T11 habilitada para Codex.** Daniel confirmó
   que para todos los cortes el packing real de Local debe ser solo
   el MP de `3001`: el cierre 21-12 da 1123, no 1163; las 40
   líneas de `PACKING NUEVO` se conservan como origen, pero no se
@@ -39,9 +39,15 @@ comprobado.
   sin incidencias. La lectura independiente del piloto confirmó
   **1187/1123** para el 21 y **950/770** para el 22, con huella estable.
   [Revisión T08](specs/tablero/tasks.md#revisión-independiente-de-t08--24-dic-2026).
-  Codex puede implementar **solo T09** en `task/tablero-T09` desde árbol
-  limpio, con pruebas y commit local sin push; no se autorizan escrituras
-  en el piloto.
+  T09 (`4e98b23`) pasó 161 pruebas y ambos `check`; la Base diaria
+  se verificó en pruebas, no en el piloto. T10 (`43531dc`) pasó 167
+  pruebas y ambos `check`; su migración `0013` se probó solo en base
+  temporal. La huella del piloto cambió antes de crear la rama T10
+  por causa no identificada; permanece en `0012`, sin planes v0.4.
+  [Revisiones T09 y T10](specs/tablero/tasks.md#revisión-independiente-de-t09--24-dic-2026).
+  Codex puede implementar **solo T11** en `task/tablero-T11` desde
+  `main` limpio, con pruebas y commit local sin push. No se autorizan
+  escrituras en el piloto.
 - **Contraste del 22-12 incorporado al borrador.** Los cinco crudos nuevos
   son legibles; MP `3001` da picking 950 y packing 770, igual a
   `Local!B7:B8`; la regla antigua sumaría 46 de `PACKING NUEVO`
@@ -229,12 +235,14 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 
 ## Próximo paso
 
-**TABLERO — Codex puede implementar solo T09** de
-[`specs/tablero/tasks.md`](specs/tablero/tasks.md#t09--atribución-por-colaborador)
-en `task/tablero-T09`, desde `main` limpio. T08 ya fue revisada
-`APROBADO`; T09 debe conservar la `Base` del día y no atribuir con la del
-anterior ni forzar los 693 del libro del 22 frente a los 950 del SAP.
-No cargar `Base` ni escribir en el piloto sin autorización específica.
+**TABLERO — Codex puede implementar solo T11** de
+[`specs/tablero/tasks.md`](specs/tablero/tasks.md#t11--conjuntos-de-crudos-por-hora-de-extracción)
+en `task/tablero-T11`, desde `main` limpio. T08–T10 ya recibieron
+veredicto `APROBADO`. Antes de diseñar persistencia, revisar
+`CierreProductividad`/`ReporteProductividad`: un campo de hora en
+`CargaTablero` no conserva dos versiones SAP por día. Si hace falta
+cambiar reglas de PRODUCTIVIDAD o Recepción, detenerse para actualizar
+y aprobar la spec. No escribir en el piloto sin autorización específica.
 En paralelo, T07 sigue abierta para activación segura de lectores,
 verificación de ingreso real y revisión independiente. M05
 (MOVIMIENTOS) sigue pendiente de la

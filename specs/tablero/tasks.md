@@ -26,11 +26,12 @@ después con `Seguimiento` en sus propios alcances, sin dar por
 aprobadas fórmulas no conciliadas. No se habilitan cargas ni
 escrituras al piloto por el solo hecho de redactar estas tareas.
 T08 se revisó `APROBADO` retrospectivamente el 24-dic-2026 sobre
-`b2785f3`, ya en `main`. **T09 implementada en `task/tablero-T09`**
-el 24-dic-2026, pendiente de revisión. T07 permanece abierta para
-activación segura, ingreso real y revisión independiente; T08 no la cierra.
-**T10 implementada en `task/tablero-T10` el 24-dic-2026**, pendiente de
-revisión independiente. La migración se probó solo en bases temporales.
+`b2785f3`, ya en `main`. T09 (`4e98b23`) y T10 (`43531dc`) recibieron
+veredicto `APROBADO` el 24-dic-2026; ambos commits ya están en `main`,
+pero las migraciones de T10 se probaron solo en bases temporales.
+T11 queda habilitada para Codex en `task/tablero-T11` desde un árbol
+limpio. T07 permanece abierta para activación segura, ingreso real y
+revisión independiente; este handoff no la cierra.
 
 ## Resumen
 
@@ -45,9 +46,9 @@ revisión independiente. La migración se probó solo en bases temporales.
 | T06.1 | Respaldar y migrar el piloto original | T06 revisada; autorización expresa para migrar el original | Respaldo externo a Git, íntegro y recuperable antes de escribir; migraciones pendientes aplicadas solo al piloto original identificado; datos previos conservados y evidencia posterior registrada. | [x] Ejecutada el 22-dic-2026; revisión `APROBADO` y confirmación explícita de Daniel. Respaldo conservado, 7 migraciones aplicadas, 0 pendientes. |
 | T07 | Habilitar cuentas operativas y de consulta | T05 y T06.1 revisadas; autorización específica para escribir cuentas | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Cuentas aplicadas, permisos verificados en el original y HTTP simulado conforme en copia el 22-dic-2026. Pendientes activación segura de lectores, ingreso real y revisión independiente. |
 | T08 | Separar packing SAP de `PACKING NUEVO` en Local | v0.5 aprobada | Local calcula packing y reparto por colaborador solo desde MP `3001`; el 21-12 da 1123, el 22-12 770, el 02-12 572 y el 03-12 570; no se pierden archivos ni cambia Recepción. | [x] Implementada el 23-dic-2026 (`b2785f3`); revisión retrospectiva `APROBADO` el 24-dic-2026, ya en `main`. |
-| T09 | Conciliar colaboradores con `Base` diaria | T08 revisada; v0.5 aprobada | Las tablas del 21 concilian con `Base` de ese día; las del 22 suman 950/770 desde SAP + `Base` del 22 y documentan que la tabla de picking del libro suma solo 693, sin ajustar ni asumir personas del 21. | [x] Implementada el 24-dic-2026. Pendiente de revisión independiente. |
-| T10 | Componentes de meta y proyecciones manuales con historial | v0.5 aprobada; inspección de parámetros existentes | Alberto ingresa `2W`, `4W` y `OLVA` para cada indicador (total = suma), edita meta y solo las horas necesarias para una fecha, y consulta versiones anteriores; las proyecciones iguales del libro del 22 fueron un descuido, no un patrón a copiar. | [x] Implementada el 24-dic-2026 tras inspección en solo lectura. Pendiente de revisión independiente. |
-| T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [ ] Planificada; no adelantar a T08. |
+| T09 | Conciliar colaboradores con `Base` diaria | T08 revisada; v0.5 aprobada | Las tablas del 21 concilian con `Base` de ese día; las del 22 suman 950/770 desde SAP + `Base` del 22 y documentan que la tabla de picking del libro suma solo 693, sin ajustar ni asumir personas del 21. | [x] Implementada el 24-dic-2026 (`4e98b23`); revisión `APROBADO` el 24-dic-2026, ya en `main`. |
+| T10 | Componentes de meta y proyecciones manuales con historial | v0.5 aprobada; inspección de parámetros existentes | Alberto ingresa `2W`, `4W` y `OLVA` para cada indicador (total = suma), edita meta y solo las horas necesarias para una fecha, y consulta versiones anteriores; las proyecciones iguales del libro del 22 fueron un descuido, no un patrón a copiar. | [x] Implementada el 24-dic-2026 (`43531dc`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración no aplicada al piloto. |
+| T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [ ] Habilitada para Codex; aún no implementada. |
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [ ] Planificada, depende de las tareas anteriores y aprobación. |
 
 ## Detalle de tareas
@@ -932,8 +933,8 @@ abierta para revisión independiente.
 ## Incremento Local v0.5 — tareas aprobadas
 
 La spec v0.5 fue **aprobada explícitamente por Daniel el 23-dic-2026**.
-T08 fue implementada y revisada `APROBADO` retrospectivamente el
-24-dic-2026. T09 está implementada y pendiente de revisión.
+T08–T10 fueron implementadas y revisadas `APROBADO` el
+24-dic-2026. T11 está habilitada para Codex.
 Esta aprobación **no** autoriza cambios en la base piloto. Cada tarea
 se implementa en su propia rama `task/tablero-Txx` y en una sola
 sesión, tras resolver sus dependencias. El revisor contrasta cada
@@ -1067,7 +1068,8 @@ Esta lectura no equivale a una carga ni autoriza escribir en el piloto.
 
 - [x] Implementada el 24-dic-2026 en `task/tablero-T09` desde `main`
   limpio (`db9043f`). D04 resuelta, v0.5 aprobada y T08 revisada
-  `APROBADO`. Pendiente de revisión independiente.
+  `APROBADO`. Revisada `APROBADO` el 24-dic-2026; commit `4e98b23`
+  ya en `main` al registrar el veredicto.
 - **Fuente:** `spec.md` R05, R07, R15, §4, §6.1, C06.
 - **Alcance:** resolver picking y packing MP `3001` con la `Base!A:C`
   correspondiente al corte, conservar códigos SAP como texto y
@@ -1172,11 +1174,39 @@ inicial no desplace la corregida.
   `270fca46036fce1e0925e7ba83fbf88b60431841201a2eacaa391302ccb035e0`
   antes y después. Las pruebas no acreditan una Base vigente en el piloto.
 
+#### Revisión independiente de T09 — 24-dic-2026
+
+**Veredicto: `APROBADO` para T09.** Se inspeccionó el diff
+`main...task/tablero-T09` de `4e98b23` antes de su incorporación a
+`main`, sin cambios fuera de `carga_tablero.py`, `tablero.py`, pruebas y
+esta tarea. `base_vigente` consulta solo la fecha del corte y la carga
+rechaza reutilizar el mismo libro íntegro en otra fecha. Los repartos
+conservan códigos como texto, agrupan ausentes y ambiguos en «Sin
+asignar» y ordenan por cantidad y nombre. Las pruebas contrastan
+**1187/1123** el 21 y **950/770** el 22 con la `Base` de cada día y
+registran **693** en la tabla de picking del libro del 22 (diferencia
+**257**) sin alterar SAP ni atribuirle una causa. Se cotejó el
+antecedente `limpiar_transformar_datos` de `usuarios.py` y
+`produccion.py` según §7.3.
+
+Reejecución: `test honda_operacion.test_tablero` **46/46** y
+`test honda_operacion` **161/161**, ambos `manage.py check` sin
+incidencias, `control_tablero --data-dir data` correcto y lectura de
+MOVIMIENTOS con 392, 1866 y 1773 filas. Lectura independiente del
+piloto con SQLite `mode=ro&immutable=1` y `query_only=ON`: integridad
+`ok`, cero errores de claves foráneas, **ninguna Base cargada** y SHA-256
+estable `270fca46036fce1e0925e7ba83fbf88b60431841201a2eacaa391302ccb035e0`.
+Las pruebas temporales no verifican vigencia diaria en el piloto;
+no se autorizó cargarle `Base`. El formulario identifica la maestra
+como la del día, pero seleccionar correctamente un libro nuevo sigue
+siendo responsabilidad operativa.
+
 ### T10 — Meta diaria y proyecciones manuales
 
 - [x] Implementada el 24-dic-2026 en `task/tablero-T10` desde `main`
   limpio (`4e98b23`). D05, aprobación de v0.5 e inspección previa
-  cumplidas. Pendiente de revisión independiente.
+  cumplidas. Revisada `APROBADO` el 24-dic-2026; commit `43531dc`
+  ya en `main` al registrar el veredicto.
 - **Fuente:** `spec.md` R03, R05, R14, §6.1, §7.2, C07.
 - **Alcance:** permitir que Alberto ingrese desde la interfaz
   autorizada los tres componentes **`2W`, `4W`, `OLVA`** para
@@ -1277,10 +1307,38 @@ demuestran integración en el piloto.
   de MOVIMIENTOS de `AGENTS.md` dio 392, 1866 y 1773 filas.
   `git diff --check` sin incidencias.
 
+#### Revisión independiente de T10 — 24-dic-2026
+
+**Veredicto: `APROBADO` para T10.** Se inspeccionó el diff
+`main...task/tablero-T10` de `43531dc` antes de su incorporación a
+`main`: añade perfiles mensuales, excepciones por fecha e indicador,
+proyecciones de las diez horas R13 e historial consultable con
+valores anteriores, autor y momento; mantiene `ParametroLocal` v0.4
+separado y no cambia Recepción. La revisión comprobó pruebas de
+componentes `2W + 4W + OLVA`, herencia de horas no editadas,
+correcciones sucesivas, procedencia, ausencia de valores, permisos
+del admin y migración desde `0012` con planes antiguos conservados.
+El antecedente `limpiar_transformar_datos` de `produccion.py` no
+equivale a un cálculo de metas manuales (§7.3).
+
+Reejecución: `test honda_operacion.test_tablero` **52/52**,
+`test honda_operacion` **167/167**, ambos `manage.py check` sin
+incidencias, `makemigrations --check --dry-run` sin cambios y
+`control_tablero --data-dir data` correcto. La migración `0013` se
+probó solo en base temporal, **no** en el piloto. En lectura
+independiente del piloto se confirmó integridad `ok`, cero errores
+de claves foráneas, cero planes v0.4 y última migración `0012`.
+Su huella actual es
+`3b83a7d7059dc587070e3a787ebf4bc246174f72f520c6b9fa554ab6b2c42e19`,
+distinta de la previa a T10; la evidencia de implementación sitúa
+la modificación antes de crear la rama, pero no identifica quién
+la hizo. No se atribuye a T10 ni se declara verificado un
+despliegue real o autorizado escribir en el piloto.
+
 ### T11 — Conjuntos de crudos por hora de extracción
 
-- [ ] Pendiente; D03 y aprobación explícita de v0.5 cumplidas.
-  No adelantar a la tarea T08 en este handoff.
+- [ ] Habilitada para Codex: D03 y aprobación explícita de v0.5
+  cumplidas, T08–T10 revisadas `APROBADO`. Aún no implementada.
 - **Fuente:** `spec.md` R01, R04, R08, R09, R13, §7.2, C08.
 - **Alcance:** fecha y hora seleccionadas por Alberto antes de subir
   los **cinco crudos obligatorios** (`3001`, `3005`, `PACKING NUEVO`,
