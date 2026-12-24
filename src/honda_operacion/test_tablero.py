@@ -284,8 +284,9 @@ class TableroTests(TestCase):
         self.assertFalse(CierreProductividad.objects.exists())
 
     def comprobar_local_sin_totales(self, respuesta):
-        self.assertNotContains(respuesta, "Picking real 3001")
-        self.assertNotContains(respuesta, "Packing real")
+        self.assertNotContains(respuesta, "Real observado")
+        self.assertNotContains(respuesta, "Evolución horaria")
+        self.assertNotContains(respuesta, "por colaborador")
         self.assertNotContains(respuesta, "Plan mensual")
         self.assertNotContains(respuesta, "Detalle de PACKING NUEVO")
         self.assertNotIn("picking", respuesta.context["resultado"])
@@ -373,7 +374,11 @@ class TableroTests(TestCase):
             base = archivo_vigente(corte, BASE)
             self.assertEqual([f["celdas"]["C"] for f in base.filas
                               if f["celdas"].get("A") == "SPT09701"], [persona])
-            resultado = self.client.get(reverse("local")).context["resultado"]
+            respuesta = self.client.get(reverse("local"))
+            resultado = respuesta.context["resultado"]
+            self.assertContains(respuesta, "Picking por colaborador")
+            self.assertContains(respuesta, "Packing por colaborador")
+            self.assertNotContains(respuesta, "PACKING NUEVO")
             for actividad, inicio, fin, total in (("picking", 18, 28, picking), ("packing", 49, 69, packing)):
                 with self.subTest(corte=corte, actividad=actividad):
                     tabla = {libro[i]["E"].strip(): int(libro[i]["F"]) for i in range(inicio, fin)
@@ -382,6 +387,13 @@ class TableroTests(TestCase):
                     self.assertEqual(sum(tabla.values()), int(libro[fin]["F"]))
                     self.assertEqual(sum(reparto.values()), total)
                     self.assertEqual(resultado[actividad], total)
+                    filas = "".join(
+                        f'<tr><th scope="row" class="texto">{nombre}</th><td>{lineas}</td></tr>'
+                        for nombre, lineas in reparto.items()
+                    )
+                    self.assertContains(respuesta, f"<tbody>{filas}</tbody>", html=True)
+                    self.assertContains(respuesta, f'<tfoot><tr><th scope="row" class="texto">Total</th>'
+                                        f'<td>{total}</td></tr></tfoot>', html=True)
                     # El libro incluye algunos ceros y omite otros. Comparamos toda línea aportada.
                     diferencias = {nombre: reparto.get(nombre, 0) - tabla.get(nombre, 0)
                                    for nombre in reparto.keys() | tabla.keys()
@@ -392,6 +404,30 @@ class TableroTests(TestCase):
                         self.assertEqual(sum(diferencias.values()), 257)
                     else:
                         self.assertEqual(diferencias, {})
+
+    def test_local_cierre_diario_no_asigna_hora_ni_publica_la_meta_como_real(self):
+        self.guardar_parametros({
+            "periodo": "2026-12", "fecha": DIA22,
+            "picking_2w": 559, "picking_4w": 137, "picking_olva": 168,
+            "packing_2w": 559, "packing_4w": 137, "packing_olva": 168,
+        })
+        for dia, picking, packing, meta in ((21, 1187, 1123, "sin meta"), (22, 950, 770, "864")):
+            with self.subTest(dia=dia):
+                self.cargar(dia)
+                respuesta = self.client.get(reverse("local"))
+                self.assertContains(respuesta, f"Corte {dia}/12/2026")
+                self.assertContains(respuesta, "Cierre diario sin hora confirmada")
+                self.assertNotContains(respuesta, "Última extracción")
+                for real in (picking, packing):
+                    self.assertContains(respuesta, f'<strong class="total">{real}</strong>', html=True)
+                self.assertContains(respuesta, '<td>sin carga</td>', count=20, html=True)
+                self.assertContains(respuesta, f"""
+                    <tr><th scope="row">20:00</th>
+                      <td>sin carga</td><td>sin proyección</td><td>{meta}</td>
+                      <td>sin carga</td><td>sin proyección</td><td>{meta}</td>
+                    </tr>
+                """, html=True)
+        self.assertFalse(ConjuntoHorario.objects.exists())
 
     def test_local_agrupa_ambiguos_y_ausentes_y_ordena_por_lineas_y_nombre(self):
         def editar_base(hoja):
@@ -457,7 +493,9 @@ class TableroTests(TestCase):
         url = reverse("local")
         respuesta = self.client.get(url)
         self.assertContains(respuesta, "Plan mensual v0.4")
-        self.assertContains(respuesta, "sin meta", count=4)
+        self.assertContains(respuesta, "<dd>sin meta</dd>", count=4, html=True)
+        self.assertContains(respuesta, "<td>sin meta</td>", count=20, html=True)
+        self.assertNotContains(respuesta, "1243")
         self.assertContains(respuesta, "sin proyección", count=20)
         self.assertTrue(all(i["avance"] is None for i in respuesta.context["indicadores"]))
         self.assertFalse(PerfilLocal.objects.exists())
@@ -469,6 +507,9 @@ class TableroTests(TestCase):
         self.assertEqual((mes.meta_picking, mes.meta_packing), (1243, 1243))
         respuesta = self.client.get(url)
         self.assertContains(respuesta, "Meta diaria (mensual)", count=2)
+        self.assertContains(respuesta, "<dd>1243</dd>", count=2, html=True)
+        self.assertRegex(respuesta.content.decode(), r"95[.,]49%")
+        self.assertRegex(respuesta.content.decode(), r"90[.,]35%")
         for indicador, real in zip(respuesta.context["indicadores"], (1187, 1123), strict=True):
             self.assertEqual(indicador["real"], real)
             self.assertEqual(indicador["avance"], Decimal(real * 100) / 1243)
@@ -619,27 +660,9 @@ class TableroTests(TestCase):
         self.assertContains(respuesta, '<tr><th scope="row" class="texto">SONCCO RODRIGUEZ ROSA ISABEL</th><td>135</td></tr>', html=True)
         self.assertContains(respuesta, '<tr><th scope="row" class="texto">NEGRETTE ACOSTA ANTONY DEIVI</th><td>242</td></tr>', html=True)
         self.assertNotContains(respuesta, '<th scope="row" class="texto">Sin asignar</th>', html=True)
-        self.assertContains(respuesta, "Detalle de PACKING NUEVO (47 filas)")
-        self.assertContains(respuesta, '<td class="original">', count=47)
-        self.assertContains(respuesta, """
-            <tr>
-              <th scope="col">OT (Transporte)</th><th scope="col">Usuario asignado</th>
-              <th scope="col">Fecha de creación</th><th scope="col">Destino</th>
-              <th scope="col">Fecha de cierre</th><th scope="col">% Avance</th>
-              <th scope="col">Cajas</th><th scope="col">Total de repuestos</th>
-              <th scope="col">Piezas</th><th scope="col">Entregas</th>
-              <th scope="col">Transportista</th><th scope="col">Agencia</th>
-              <th scope="col">Estado global</th><th scope="col">% Picking</th>
-            </tr>
-        """, html=True)
-        self.assertContains(respuesta, """
-            <tr>
-              <td class="original">391036</td><td class="texto"></td><td>03/12/2026</td>
-              <td class="texto">PANA AUTOS SURQUILLO</td><td></td><td>0.00</td>
-              <td>0</td><td>1</td><td>5</td><td>1</td>
-              <td class="texto">GALA&#x27;TEL S.A.C.</td><td class="texto"></td><td>0</td><td>0.00</td>
-            </tr>
-        """, html=True)
+        for texto in ("PACKING NUEVO", "OT (Transporte)", "Transportista", "391036", "PANA AUTOS SURQUILLO"):
+            self.assertNotContains(respuesta, texto)
+        self.assertEqual(len(archivo_vigente(DIA03, PACKING).filas), 47)
         self.assertEqual(self.estado_crudos(), crudos)
 
         cambio = reverse("admin:honda_operacion_parametrolocal_change", args=[parametro.pk])
@@ -732,7 +755,9 @@ class TableroTests(TestCase):
         for usuario in (self.lector, self.staff):
             self.client.force_login(usuario)
             respuesta = self.client.get(url)
-            self.assertContains(respuesta, "Picking real 3001")
+            self.assertContains(respuesta, "Real observado")
+            self.assertContains(respuesta, "Proyección manual", count=2)
+            self.assertContains(respuesta, "por colaborador", count=2)
             self.assertIn("no-store", respuesta.headers["Cache-Control"])
             self.assertNotContains(respuesta, "<form")
             self.assertNotContains(respuesta, "<select")
@@ -1103,6 +1128,74 @@ class ConjuntosHorariosTests(TestCase):
         self.assertEqual(reales_por_hora(DIA21), reales)
         self.assertFalse(CierreProductividad.objects.exists())
         self.assertEqual(contexto_recepcion()["resultado"]["estado"], "sin corte cargado")
+
+    def test_local_horas_aceptadas_excepcion_y_lectura_sin_edicion(self):
+        self.aceptar(self.datos("10:30", 37, 25))
+        self.aceptar(self.datos())
+        self.aceptar(self.datos(picking=14))
+        alta = reverse("admin:honda_operacion_perfillocal_add")
+        for datos in (
+            {"picking_2w": 50, "picking_4w": 40, "picking_olva": 10,
+             "picking_0800": 13, "packing_0800": 6, "picking_0900": 23,
+             "picking_1030": 36, "packing_1030": 28},
+            {"fecha": DIA21, "picking_1030": 38},
+        ):
+            respuesta = self.client.post(alta, {"periodo": "2026-12", **datos})
+            self.assertRedirects(respuesta, reverse("admin:honda_operacion_perfillocal_changelist"))
+        lector = get_user_model().objects.create_user("consulta-local")
+        lector.user_permissions.add(Permission.objects.get(codename="ver_tablero"))
+        url = reverse("local")
+        for usuario in (self.staff, lector):
+            with self.subTest(usuario=usuario):
+                self.client.force_login(usuario)
+                respuesta = self.client.get(url)
+                self.assertTemplateUsed(respuesta, "local.html")
+                self.assertContains(respuesta, "Última extracción 10:30")
+                self.assertContains(respuesta, "Base pendiente")
+                self.assertContains(respuesta, "sin carga", count=16)
+                self.assertContains(respuesta, """
+                    <tr><th scope="row">08:00</th>
+                      <td class="real">14</td><td>13 (mensual)</td><td>100</td>
+                      <td class="real">7</td><td>6 (mensual)</td><td>sin meta</td>
+                    </tr>
+                """, html=True)
+                self.assertContains(respuesta, """
+                    <tr><th scope="row">09:00</th>
+                      <td>sin carga</td><td>23 (mensual)</td><td>100</td>
+                      <td>sin carga</td><td>sin proyección</td><td>sin meta</td>
+                    </tr>
+                """, html=True)
+                self.assertContains(respuesta, """
+                    <tr class="elegida"><th scope="row">10:30</th>
+                      <td class="real">37</td><td>38 (excepción)</td><td>100</td>
+                      <td class="real">25</td><td>28 (mensual)</td><td>sin meta</td>
+                    </tr>
+                """, html=True)
+                for total in (37, 25):
+                    self.assertContains(respuesta, f'<strong class="total">{total}</strong>', html=True)
+                    self.assertContains(respuesta, f'<tr><th scope="row" class="texto">Sin asignar</th>'
+                                        f'<td>{total}</td></tr>', html=True)
+                for texto in ("sin hora confirmada", "PACKING NUEVO", "<form", "/admin/", self.url):
+                    self.assertNotContains(respuesta, texto)
+                self.assertEqual(self.client.post(url, {"picking_1030": 1}).status_code, 405)
+        self.assertRedirects(self.client.post(alta, {"picking_1030": 1}), reverse("admin:login") + "?next=" + alta)
+        self.assertEqual(self.client.post(self.url, self.datos("09:00")).status_code, 403)
+        self.assertEqual(PerfilLocal.objects.get(fecha=DIA21).proyecciones, {"10:30": {"picking": 38}})
+        self.assertEqual(IntentoHorario.objects.count(), 3)
+        self.assertEqual(CrudoHorario.objects.filter(tipo=PACKING).count(), 1)
+
+    def test_local_cero_observado_y_proyectado_con_horas_sin_carga(self):
+        self.aceptar(self.datos("08:00", 0, 0))
+        PerfilLocal.objects.create(periodo="2026-12", proyecciones={"08:00": {"picking": 0}})
+        respuesta = self.client.get(reverse("local"))
+        self.assertContains(respuesta, """
+            <tr class="elegida"><th scope="row">08:00</th>
+              <td class="real">0</td><td>0 (mensual)</td><td>sin meta</td>
+              <td class="real">0</td><td>sin proyección</td><td>sin meta</td>
+            </tr>
+        """, html=True)
+        self.assertContains(respuesta, "sin carga", count=18)
+        self.assertContains(respuesta, '<strong class="total">0</strong>', count=2, html=True)
 
     def test_falta_cualquiera_incluso_al_corregir_no_publica_parciales(self):
         self.aceptar(self.datos())

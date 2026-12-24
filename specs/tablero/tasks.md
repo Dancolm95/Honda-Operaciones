@@ -30,8 +30,8 @@ T08 se revisó `APROBADO` retrospectivamente el 24-dic-2026 sobre
 veredicto `APROBADO` el 24-dic-2026; ambos commits ya están en `main`,
 pero las migraciones de T10 se probaron solo en bases temporales.
 T11 (`44a63de`) recibió veredicto `APROBADO` el 24-dic-2026,
-ya en `main`. T12 queda habilitada para Codex en `task/tablero-T12`
-desde un árbol limpio; no se autorizaron escrituras en el piloto.
+ya en `main`. T12 se implementó el 24-dic-2026 en `task/tablero-T12`
+y queda pendiente de revisión. No se autorizaron escrituras en el piloto.
 T07 permanece abierta para activación segura, ingreso real y
 revisión independiente; este handoff no la cierra.
 
@@ -51,7 +51,7 @@ revisión independiente; este handoff no la cierra.
 | T09 | Conciliar colaboradores con `Base` diaria | T08 revisada; v0.5 aprobada | Las tablas del 21 concilian con `Base` de ese día; las del 22 suman 950/770 desde SAP + `Base` del 22 y documentan que la tabla de picking del libro suma solo 693, sin ajustar ni asumir personas del 21. | [x] Implementada el 24-dic-2026 (`4e98b23`); revisión `APROBADO` el 24-dic-2026, ya en `main`. |
 | T10 | Componentes de meta y proyecciones manuales con historial | v0.5 aprobada; inspección de parámetros existentes | Alberto ingresa `2W`, `4W` y `OLVA` para cada indicador (total = suma), edita meta y solo las horas necesarias para una fecha, y consulta versiones anteriores; las proyecciones iguales del libro del 22 fueron un descuido, no un patrón a copiar. | [x] Implementada el 24-dic-2026 (`43531dc`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración no aplicada al piloto. |
 | T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [x] Implementada el 24-dic-2026 (`44a63de`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración solo en base temporal. |
-| T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [ ] Habilitada para Codex; aún no implementada. |
+| T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [x] Implementada el 24-dic-2026 en `task/tablero-T12`. Pendiente de revisión. |
 
 ## Detalle de tareas
 
@@ -936,7 +936,7 @@ abierta para revisión independiente.
 
 La spec v0.5 fue **aprobada explícitamente por Daniel el 23-dic-2026**.
 T08–T11 fueron implementadas y revisadas `APROBADO` el
-24-dic-2026. T12 está habilitada para Codex.
+24-dic-2026. T12 está implementada y pendiente de revisión.
 Esta aprobación **no** autoriza cambios en la base piloto. Cada tarea
 se implementa en su propia rama `task/tablero-Txx` y en una sola
 sesión, tras resolver sus dependencias. El revisor contrasta cada
@@ -1481,8 +1481,9 @@ escrituras en él.
 
 ### T12 — Pantalla compacta de Local
 
-- [ ] Habilitada para Codex: v0.5 aprobada y T08–T11 revisadas
-  `APROBADO`. Aún no implementada.
+- [x] Implementada el 24-dic-2026 en `task/tablero-T12` desde `main`
+  limpio (`8dc98e6`), con v0.5 aprobada y T08–T11 revisadas
+  `APROBADO`. Pendiente de revisión independiente.
 - **Fuente:** `spec.md` R05, R06, R12–R15, §6.1, C07–C08.
 - **Alcance:** reorganizar `/local/` para mostrar picking y packing
   reales, meta diaria, avance y proyecciones manuales por hora junto
@@ -1501,3 +1502,69 @@ escrituras en él.
   suite, ambos `check` y contraste visual documentado. La fila
   `Local!H11=L11=864` del libro del 22 no prueba un corte SAP:
   los crudos finales registran 950/770.
+
+#### Evidencia de T12 — 24-dic-2026
+
+**Contraste visual.** Se revisaron en Chrome las respuestas de `/local/`
+del cliente Django con SQLite en memoria y las hojas de estilo locales.
+A 1024–1366 px se ven juntos los dos resúmenes, las diez horas con
+columnas de real observado, proyección manual y meta por actividad,
+y las dos tablas por colaborador en paralelo con sus totales. A 360 y
+390 px los bloques se apilan y la tabla horaria admite desplazamiento
+horizontal. El plan mensual v0.4 queda plegado aparte. Se retiró el
+detalle por transporte. Los archivos, huellas e intentos se conservan.
+
+| Cierre diario con Base del día | Real picking / packing | Meta ingresada en prueba | Avance picking / packing |
+| --- | --- | --- | --- |
+| 21-12, antes del alta | 1187 / 1123 | sin meta | sin meta |
+| 21-12, con perfil mensual | 1187 / 1123 | 1243 / 1243 | 95,49 % / 90,35 % |
+| 22-12, con excepción diaria | 950 / 770 | 864 / 864 | 109,95 % / 89,12 % |
+
+Los tres casos muestran «Cierre diario sin hora confirmada» y diez
+horas «sin carga». `Local!H11=L11=864` del 22 no genera una observación
+SAP. Las pruebas contrastan las filas y totales de ambas tablas con el
+reparto de `3001` y la Base diaria. El 21 concilian con el libro. El 22
+se conserva el cambio de persona de `SPT09701` y la diferencia de 257
+líneas de picking frente a las 693 del libro, sin presumir la causa.
+
+**Horas y permisos.** Con cinco XLSX sintéticos por hora, a las 08:00
+se observaron 11/7 y tras corregir esa hora, 14/7. Las 09:00 conservaron
+una proyección de picking de 23 sin real. A las 10:30 el resumen y
+«Sin asignar» mostraron 37/25 sin Base. La proyección de picking pasó
+de 36 a 38 por excepción y packing mantuvo 28 del mes. Otro caso
+distingue el real 0/0 y la proyección cero de los datos ausentes.
+Estas fixtures comprueban la presentación y el aislamiento de las
+horas. Faltan crudos intermedios del 21 para validar una serie real.
+Se comprobó login, 403 sin permiso, consulta con `ver_tablero` o personal,
+POST a Local rechazado (405) y carga y edición en admin restringidas
+al personal. Recepción conserva su plantilla y controles.
+
+**Antecedente de §7.3.** `limpiar_transformar_datos` de
+`src/etl/jobs/produccion.py` usa fecha, SAP y centro, sin hora de
+extracción. Las dos observaciones de la misma persona compartirían
+llave. `usuarios.py` forma nombres sin la vigencia diaria de R15.
+El cálculo de `despacho_3001.py` aportaba 40 líneas adicionales el 21
+en v0.4. Según R12–R15 aprobadas por Daniel el 23-dic, Local muestra
+1123 de packing, separa cada extracción y usa solo parámetros ingresados.
+
+**Verificación en bases de prueba y límites.**
+
+- `.venv/bin/python src/manage.py test honda_operacion.test_tablero`
+  pasó **64/64** y `.venv/bin/python src/manage.py test honda_operacion`
+  pasó **179/179**.
+- `.venv/bin/python src/manage.py check` y
+  `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`
+  finalizaron sin incidencias. `control_tablero --data-dir data` confirmó
+  572 de packing el 02 y los ocho controles del 03. La lectura de
+  MOVIMIENTOS de `AGENTS.md` dio 392, 1866 y 1773 filas.
+- **Cambió la huella del piloto durante la sesión.** SHA-256 inicial
+  `3b83a7d7059dc587070e3a787ebf4bc246174f72f520c6b9fa554ab6b2c42e19`
+  y posterior
+  `d89718f3379bcd6b2d64bbe44f76f537de62701f17d23fb0b6f557838d4b0350`.
+  La modificación coincide con el último `last_login` a las 12:02:44
+  de Lima. Se desconoce el origen del cambio. La inspección posterior
+  con SQLite de solo lectura, `immutable=1` y `query_only=ON`, dio
+  `quick_check` correcto, cero infracciones de claves foráneas, cero
+  planes v0.4 y última migración de la aplicación `0012`. T12 no
+  inició sesión, escribió ni migró el piloto. No se acreditó despliegue
+  ni ingreso operativo. T07 sigue abierta.

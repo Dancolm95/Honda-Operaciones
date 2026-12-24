@@ -10,7 +10,7 @@ from django.db import transaction
 from django.db.models import Exists, Max, Min, OuterRef
 
 from .consulta_ingesta import mostrar_fecha
-from .metas_local import parametros_del_dia
+from .metas_local import INDICADORES, parametros_del_dia
 from .models import (
     HORAS, CargaTablero, CierreProductividad, ConjuntoHorario, IntentoHorario,
     ParametroFactura, ParametroLocal,
@@ -328,12 +328,10 @@ def ultimo_corte():
 def contexto_ultimo_corte(*, local=False):
     corte = ultimo_corte()
     if local:
-        ultimo = conjuntos_vigentes().order_by("-corte", "-hora").first()
+        ultimo = conjuntos_vigentes().select_related("reporte_3001").order_by("-corte", "-hora").first()
         if ultimo and (corte is None or ultimo.corte >= corte):
-            resultado = _resultado_local(ultimo)
-            resultado["detalle_packing"] = packing_vigente(filas_horarias(ultimo.packing))
             return {"corte": ultimo.corte, "hora": ultimo.hora,
-                    "periodo": ultimo.corte.strftime("%Y-%m"), "resultado": resultado}
+                    "periodo": ultimo.corte.strftime("%Y-%m"), "resultado": _resultado_local(ultimo)}
     if corte is None:
         return {"resultado": {"estado": "sin corte cargado"}}
     contexto = {"corte": corte, "resultado": obtener_corte(corte)}
@@ -342,23 +340,35 @@ def contexto_ultimo_corte(*, local=False):
     return contexto
 
 
+def evolucion_local(reales, proyecciones, metas):
+    filas = []
+    for hora, observado in reales.items():
+        valores = [{
+            "real": observado[clave] if observado is not None else None,
+            "proyeccion": proyecciones[hora][clave],
+            "meta": metas[clave]["valor"],
+        } for clave in INDICADORES]
+        filas.append((hora, valores))
+    return filas
+
+
 @transaction.atomic
 def contexto_local():
     contexto = contexto_ultimo_corte(local=True)
-    if "corte" in contexto:
-        contexto["reales_por_hora"] = reales_por_hora(contexto["corte"])
     resultado = contexto["resultado"]
     if resultado["estado"] == "carga completa":
         periodo = contexto["periodo"]
         parametro = ParametroLocal.objects.filter(periodo=periodo).first()
-        metas, contexto["proyecciones"] = parametros_del_dia(contexto["corte"])
+        metas, proyecciones = parametros_del_dia(contexto["corte"])
+        contexto["reales_por_hora"] = reales_por_hora(contexto["corte"])
+        contexto["evolucion"] = evolucion_local(contexto["reales_por_hora"], proyecciones, metas)
         indicadores = []
-        for clave, nombre in (("picking", "Picking real 3001"), ("packing", "Packing real")):
+        for clave in INDICADORES:
             real = resultado[clave]
             meta = metas[clave]["valor"]
             plan = getattr(parametro, f"plan_{clave}", None)
             indicadores.append({
-                "nombre": nombre,
+                "nombre": clave.capitalize(),
                 "real": real,
                 "plan": plan,
                 "avance_plan": Decimal(real) * 100 / plan if plan else None,
