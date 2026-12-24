@@ -9,8 +9,8 @@ comprobado.
 ## Estado actual
 
 - **TABLERO v0.5 (Local) aprobada explícitamente por Daniel el
-  23-dic-2026; T08–T10 implementadas, revisadas `APROBADO` y en
-  `main`; T11 habilitada para Codex.** Daniel confirmó
+  23-dic-2026; T08–T11 implementadas, revisadas `APROBADO` y en
+  `main`; T12 habilitada para Codex.** Daniel confirmó
   que para todos los cortes el packing real de Local debe ser solo
   el MP de `3001`: el cierre 21-12 da 1123, no 1163; las 40
   líneas de `PACKING NUEVO` se conservan como origen, pero no se
@@ -45,7 +45,12 @@ comprobado.
   temporal. La huella del piloto cambió antes de crear la rama T10
   por causa no identificada; permanece en `0012`, sin planes v0.4.
   [Revisiones T09 y T10](specs/tablero/tasks.md#revisión-independiente-de-t09--24-dic-2026).
-  Codex puede implementar **solo T11** en `task/tablero-T11` desde
+  T11 (`44a63de`) pasó 176 pruebas y ambos `check`; preserva
+  versiones por hora y compatibilidad con Recepción en fixtures
+  sintéticas, no acredita una serie histórica real. La migración
+  `0014` se probó solo en base temporal: el piloto continúa en
+  `0012`. [Revisión T11](specs/tablero/tasks.md#revisión-independiente-de-t11--24-dic-2026).
+  Codex puede implementar **solo T12** en `task/tablero-T12` desde
   `main` limpio, con pruebas y commit local sin push. No se autorizan
   escrituras en el piloto.
 - **Contraste del 22-12 incorporado al borrador.** Los cinco crudos nuevos
@@ -235,14 +240,14 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 
 ## Próximo paso
 
-**TABLERO — Codex puede implementar solo T11** de
-[`specs/tablero/tasks.md`](specs/tablero/tasks.md#t11--conjuntos-de-crudos-por-hora-de-extracción)
-en `task/tablero-T11`, desde `main` limpio. T08–T10 ya recibieron
-veredicto `APROBADO`. Antes de diseñar persistencia, revisar
-`CierreProductividad`/`ReporteProductividad`: un campo de hora en
-`CargaTablero` no conserva dos versiones SAP por día. Si hace falta
-cambiar reglas de PRODUCTIVIDAD o Recepción, detenerse para actualizar
-y aprobar la spec. No escribir en el piloto sin autorización específica.
+**TABLERO — Codex puede implementar solo T12** de
+[`specs/tablero/tasks.md`](specs/tablero/tasks.md#t12--pantalla-compacta-de-local)
+en `task/tablero-T12`, desde `main` limpio. T08–T11 ya recibieron
+veredicto `APROBADO`. Mostrar metas y proyecciones solo si Alberto
+las ingresó, distinguir real observado por hora de «sin carga» y
+de cierres heredados sin hora, y retirar el detalle de transporte de
+Local sin perder sus archivos. No escribir en el piloto sin
+autorización específica.
 En paralelo, T07 sigue abierta para activación segura de lectores,
 verificación de ingreso real y revisión independiente. M05
 (MOVIMIENTOS) sigue pendiente de la

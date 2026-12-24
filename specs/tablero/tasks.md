@@ -29,7 +29,9 @@ T08 se revisó `APROBADO` retrospectivamente el 24-dic-2026 sobre
 `b2785f3`, ya en `main`. T09 (`4e98b23`) y T10 (`43531dc`) recibieron
 veredicto `APROBADO` el 24-dic-2026; ambos commits ya están en `main`,
 pero las migraciones de T10 se probaron solo en bases temporales.
-T11 está implementada en `task/tablero-T11` y pendiente de revisión.
+T11 (`44a63de`) recibió veredicto `APROBADO` el 24-dic-2026,
+ya en `main`. T12 queda habilitada para Codex en `task/tablero-T12`
+desde un árbol limpio; no se autorizaron escrituras en el piloto.
 T07 permanece abierta para activación segura, ingreso real y
 revisión independiente; este handoff no la cierra.
 
@@ -48,8 +50,8 @@ revisión independiente; este handoff no la cierra.
 | T08 | Separar packing SAP de `PACKING NUEVO` en Local | v0.5 aprobada | Local calcula packing y reparto por colaborador solo desde MP `3001`; el 21-12 da 1123, el 22-12 770, el 02-12 572 y el 03-12 570; no se pierden archivos ni cambia Recepción. | [x] Implementada el 23-dic-2026 (`b2785f3`); revisión retrospectiva `APROBADO` el 24-dic-2026, ya en `main`. |
 | T09 | Conciliar colaboradores con `Base` diaria | T08 revisada; v0.5 aprobada | Las tablas del 21 concilian con `Base` de ese día; las del 22 suman 950/770 desde SAP + `Base` del 22 y documentan que la tabla de picking del libro suma solo 693, sin ajustar ni asumir personas del 21. | [x] Implementada el 24-dic-2026 (`4e98b23`); revisión `APROBADO` el 24-dic-2026, ya en `main`. |
 | T10 | Componentes de meta y proyecciones manuales con historial | v0.5 aprobada; inspección de parámetros existentes | Alberto ingresa `2W`, `4W` y `OLVA` para cada indicador (total = suma), edita meta y solo las horas necesarias para una fecha, y consulta versiones anteriores; las proyecciones iguales del libro del 22 fueron un descuido, no un patrón a copiar. | [x] Implementada el 24-dic-2026 (`43531dc`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración no aplicada al piloto. |
-| T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [x] Implementada el 24-dic-2026. Pendiente de revisión. Migración solo en base temporal. |
-| T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [ ] Planificada, depende de las tareas anteriores y aprobación. |
+| T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [x] Implementada el 24-dic-2026 (`44a63de`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración solo en base temporal. |
+| T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [ ] Habilitada para Codex; aún no implementada. |
 
 ## Detalle de tareas
 
@@ -933,8 +935,8 @@ abierta para revisión independiente.
 ## Incremento Local v0.5 — tareas aprobadas
 
 La spec v0.5 fue **aprobada explícitamente por Daniel el 23-dic-2026**.
-T08–T10 fueron implementadas y revisadas `APROBADO` el
-24-dic-2026. T11 está implementada y pendiente de revisión.
+T08–T11 fueron implementadas y revisadas `APROBADO` el
+24-dic-2026. T12 está habilitada para Codex.
 Esta aprobación **no** autoriza cambios en la base piloto. Cada tarea
 se implementa en su propia rama `task/tablero-Txx` y en una sola
 sesión, tras resolver sus dependencias. El revisor contrasta cada
@@ -1339,7 +1341,8 @@ despliegue real o autorizado escribir en el piloto.
 
 - [x] Implementada el 24-dic-2026 en `task/tablero-T11` desde `main`
   limpio (`2f814b1`). D03 y aprobación explícita de v0.5 cumplidas,
-  T08–T10 revisadas `APROBADO`. Pendiente de revisión independiente.
+  T08–T10 revisadas `APROBADO`. Revisada `APROBADO` el 24-dic-2026;
+  commit `44a63de` ya en `main` al registrar el veredicto.
 - **Fuente:** `spec.md` R01, R04, R08, R09, R13, §7.2, C08.
 - **Alcance:** fecha y hora seleccionadas por Alberto antes de subir
   los **cinco crudos obligatorios** (`3001`, `3005`, `PACKING NUEVO`,
@@ -1450,9 +1453,36 @@ temporal, `makemigrations --check --dry-run` no detectó cambios.
   fue `3b83a7d7059dc587070e3a787ebf4bc246174f72f520c6b9fa554ab6b2c42e19`.
   La base temporal no demuestra integración en el piloto.
 
+#### Revisión independiente de T11 — 24-dic-2026
+
+**Veredicto: `APROBADO` para T11.** Se inspeccionó el diff
+`main...task/tablero-T11` de `44a63de` antes de su incorporación a
+`main`. El diseño guarda cinco XLSX por conjunto de fecha y hora,
+registra los intentos aceptados y conserva las versiones anteriores
+al corregir una hora; no activa los reportes SAP diarios ni asigna
+hora a cierres heredados. Las pruebas cubren dos horas, repetición,
+corrección aislada, ausencia de archivos, carga inválida, permisos,
+procedencia y compatibilidad de Recepción.
+
+Reejecución: `test honda_operacion.test_tablero` **61/61**,
+`test honda_operacion` **176/176**, ambos `manage.py check` sin
+incidencias, `makemigrations --check --dry-run` sin cambios y
+`control_tablero --data-dir data` correcto. La lectura de los tres
+archivos de MOVIMIENTOS dio 392, 1866 y 1773 filas; `git diff
+main...HEAD --check`, sin incidencias. En lectura aislada del piloto,
+`quick_check` dio `ok`, `foreign_key_check` cero filas, la última
+migración fue `0012` y no existía tabla de conjuntos horarios. Su
+SHA-256 antes y después fue
+`3b83a7d7059dc587070e3a787ebf4bc246174f72f520c6b9fa554ab6b2c42e19`.
+Las horas múltiples se verificaron con XLSX sintéticos, no con una
+serie real. La migración `0014` se probó solo en base temporal;
+no se verificó el despliegue en el piloto ni se autorizaron
+escrituras en él.
+
 ### T12 — Pantalla compacta de Local
 
-- [ ] Pendiente; v0.5 aprobada, depende de T08–T11.
+- [ ] Habilitada para Codex: v0.5 aprobada y T08–T11 revisadas
+  `APROBADO`. Aún no implementada.
 - **Fuente:** `spec.md` R05, R06, R12–R15, §6.1, C07–C08.
 - **Alcance:** reorganizar `/local/` para mostrar picking y packing
   reales, meta diaria, avance y proyecciones manuales por hora junto
