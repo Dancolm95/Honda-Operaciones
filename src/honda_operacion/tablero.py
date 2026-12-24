@@ -4,13 +4,17 @@ from collections import defaultdict
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
+from io import BytesIO
 
 from django.db import transaction
-from django.db.models import Max, Min
+from django.db.models import Exists, Max, Min, OuterRef
 
 from .consulta_ingesta import mostrar_fecha
 from .metas_local import parametros_del_dia
-from .models import CargaTablero, CierreProductividad, ParametroFactura, ParametroLocal
+from .models import (
+    HORAS, CargaTablero, CierreProductividad, ConjuntoHorario, IntentoHorario,
+    ParametroFactura, ParametroLocal,
+)
 from .productividad import (
     REGLAS_POR_CORTE, asignar_personas, clasificar_filas, conciliar_totales_reporte,
     leer_base, leer_hoja, numero, resolver_asignacion_base,
@@ -22,6 +26,10 @@ PENDIENTES = "PENDIENTES"
 EXPORTACION = "RESUMEN EXPORTACION"
 BASE = "Base"
 CRUDOS = (*CENTROS, PACKING, PENDIENTES, EXPORTACION)
+CAMPOS_CRUDOS = {
+    "reporte_3001": "3001", "reporte_3005": "3005", "packing": PACKING,
+    "pendientes": PENDIENTES, "exportacion": EXPORTACION,
+}
 SIN_ASIGNAR = "Sin asignar"
 # specs/tablero/spec.md R11, confirmada por Daniel el 21-dic-2026.
 KITS = {"SPT09567"}
@@ -190,23 +198,31 @@ def ordenar_reparto(cantidades):
     return dict(sorted(cantidades.items(), key=lambda par: (-par[1], par[0])))
 
 
-def calcular(crudos, base=None, exportacion_anterior=None):
-    faltantes = [tipo for tipo in CRUDOS if tipo not in crudos]
-    resultado = {"estado": "carga incompleta" if faltantes else "carga completa",
-                 "faltantes": faltantes, "base_pendiente": base is None}
-    if faltantes:
-        return resultado
+def reparto_local(local, base):
     codigos, _ = maestras(base or [])
-    local = [fila for fila in crudos["3001"] if fila["categoria"] == "MP"]
-    exportacion = [fila for fila in crudos["3005"] if fila["categoria"] == "MP"]
-    # R12 conserva el detalle de transporte fuera de los reales y del reparto MP.
-    detalle = packing_vigente(crudos[PACKING])
     picking_por_persona = defaultdict(int)
     packing_por_persona = defaultdict(int)
     for fila in local:
         persona = persona_unica(codigos.get(fila["codigo_sap"], set()))
         picking_por_persona[persona] += fila["picking"]
         packing_por_persona[persona] += fila["packing"]
+    return {
+        "picking": sum(picking_por_persona.values()), "packing": sum(packing_por_persona.values()),
+        "picking_por_persona": ordenar_reparto(picking_por_persona),
+        "packing_por_persona": ordenar_reparto(packing_por_persona),
+    }
+
+
+def calcular(crudos, base=None, exportacion_anterior=None):
+    faltantes = [tipo for tipo in CRUDOS if tipo not in crudos]
+    resultado = {"estado": "carga incompleta" if faltantes else "carga completa",
+                 "faltantes": faltantes, "base_pendiente": base is None}
+    if faltantes:
+        return resultado
+    local = [fila for fila in crudos["3001"] if fila["categoria"] == "MP"]
+    exportacion = [fila for fila in crudos["3005"] if fila["categoria"] == "MP"]
+    # R12 conserva el detalle de transporte fuera de los reales y del reparto MP.
+    detalle = packing_vigente(crudos[PACKING])
     facturas = crudos[EXPORTACION]
     avanzado = conteo(facturas, "I")
     pendiente_reposicion = sum((Decimal(fila["celdas"]["G"]) for fila in crudos[PENDIENTES]
@@ -214,13 +230,11 @@ def calcular(crudos, base=None, exportacion_anterior=None):
     if pendiente_reposicion == pendiente_reposicion.to_integral_value():
         pendiente_reposicion = int(pendiente_reposicion)
     resultado.update(
-        picking=sum(picking_por_persona.values()), packing=sum(packing_por_persona.values()),
+        **reparto_local(local, base),
         plan_mes=conteo(facturas, "H"), avanzado=avanzado, pendiente=conteo(facturas, "J"),
         creacion=None if exportacion_anterior is None else avanzado - conteo(exportacion_anterior, "I"),
         reposicion=sum(fila["recepcion"] for fila in local + exportacion),
         pendiente_reposicion=pendiente_reposicion,
-        picking_por_persona=ordenar_reparto(picking_por_persona),
-        packing_por_persona=ordenar_reparto(packing_por_persona),
         detalle_packing=detalle, facturas=[{**fila, "fecha_inicio": fecha_presentacion(fila["celdas"].get("M", "")),
                                          "fecha_fin": fecha_presentacion(fila["celdas"].get("N", ""))} for fila in facturas],
     )
@@ -261,16 +275,65 @@ def obtener_corte(corte):
                     exportacion_anterior.filas if exportacion_anterior else None)
 
 
+def conjuntos_vigentes():
+    tipos = {f"{campo}__tipo": tipo for campo, tipo in CAMPOS_CRUDOS.items()}
+    intentos = IntentoHorario.objects.filter(conjunto_id=OuterRef("pk"))
+    return ConjuntoHorario.objects.filter(Exists(intentos), activo=True, **tipos)
+
+
+def filas_horarias(crudo):
+    libro = BytesIO(crudo.contenido)
+    libro.name = crudo.nombre
+    return leer_sap(libro, crudo.tipo) if crudo.tipo in CENTROS else leer_crudo(libro, crudo.tipo)
+
+
+def mp_local(conjunto):
+    return [fila for fila in filas_horarias(conjunto.reporte_3001) if fila["categoria"] == "MP"]
+
+
+def reales_por_hora(corte):
+    reales = dict.fromkeys(HORAS)
+    for conjunto in conjuntos_vigentes().filter(corte=corte).select_related("reporte_3001"):
+        filas = mp_local(conjunto)
+        reales[conjunto.hora] = {
+            indicador: sum(fila[indicador] for fila in filas) for indicador in ("picking", "packing")
+        }
+    return reales
+
+
+def resultado_horario(corte, hora):
+    conjunto = conjuntos_vigentes().filter(corte=corte, hora=hora).select_related("reporte_3001").first()
+    if conjunto is None:
+        return None
+    return _resultado_local(conjunto)
+
+
+def _resultado_local(conjunto):
+    base = base_vigente(conjunto.corte)
+    return {
+        "estado": "carga completa", "faltantes": [], "base_pendiente": base is None,
+        **reparto_local(mp_local(conjunto), base.filas if base else None),
+    }
+
+
 def ultimo_corte():
     fechas = (
-        CargaTablero.objects.aggregate(ultima=Max("corte"))["ultima"],
+        # Una Base adjunta a una hora de Local no inaugura un corte de Recepción.
+        CargaTablero.objects.filter(intento_horario__isnull=True).aggregate(ultima=Max("corte"))["ultima"],
         CierreProductividad.objects.aggregate(ultima=Max("fecha_operativa"))["ultima"],
     )
     return max((fecha for fecha in fechas if fecha is not None), default=None)
 
 
-def contexto_ultimo_corte():
+def contexto_ultimo_corte(*, local=False):
     corte = ultimo_corte()
+    if local:
+        ultimo = conjuntos_vigentes().order_by("-corte", "-hora").first()
+        if ultimo and (corte is None or ultimo.corte >= corte):
+            resultado = _resultado_local(ultimo)
+            resultado["detalle_packing"] = packing_vigente(filas_horarias(ultimo.packing))
+            return {"corte": ultimo.corte, "hora": ultimo.hora,
+                    "periodo": ultimo.corte.strftime("%Y-%m"), "resultado": resultado}
     if corte is None:
         return {"resultado": {"estado": "sin corte cargado"}}
     contexto = {"corte": corte, "resultado": obtener_corte(corte)}
@@ -281,7 +344,9 @@ def contexto_ultimo_corte():
 
 @transaction.atomic
 def contexto_local():
-    contexto = contexto_ultimo_corte()
+    contexto = contexto_ultimo_corte(local=True)
+    if "corte" in contexto:
+        contexto["reales_por_hora"] = reales_por_hora(contexto["corte"])
     resultado = contexto["resultado"]
     if resultado["estado"] == "carga completa":
         periodo = contexto["periodo"]

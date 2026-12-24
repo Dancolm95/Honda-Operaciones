@@ -29,8 +29,8 @@ T08 se revisó `APROBADO` retrospectivamente el 24-dic-2026 sobre
 `b2785f3`, ya en `main`. T09 (`4e98b23`) y T10 (`43531dc`) recibieron
 veredicto `APROBADO` el 24-dic-2026; ambos commits ya están en `main`,
 pero las migraciones de T10 se probaron solo en bases temporales.
-T11 queda habilitada para Codex en `task/tablero-T11` desde un árbol
-limpio. T07 permanece abierta para activación segura, ingreso real y
+T11 está implementada en `task/tablero-T11` y pendiente de revisión.
+T07 permanece abierta para activación segura, ingreso real y
 revisión independiente; este handoff no la cierra.
 
 ## Resumen
@@ -48,7 +48,7 @@ revisión independiente; este handoff no la cierra.
 | T08 | Separar packing SAP de `PACKING NUEVO` en Local | v0.5 aprobada | Local calcula packing y reparto por colaborador solo desde MP `3001`; el 21-12 da 1123, el 22-12 770, el 02-12 572 y el 03-12 570; no se pierden archivos ni cambia Recepción. | [x] Implementada el 23-dic-2026 (`b2785f3`); revisión retrospectiva `APROBADO` el 24-dic-2026, ya en `main`. |
 | T09 | Conciliar colaboradores con `Base` diaria | T08 revisada; v0.5 aprobada | Las tablas del 21 concilian con `Base` de ese día; las del 22 suman 950/770 desde SAP + `Base` del 22 y documentan que la tabla de picking del libro suma solo 693, sin ajustar ni asumir personas del 21. | [x] Implementada el 24-dic-2026 (`4e98b23`); revisión `APROBADO` el 24-dic-2026, ya en `main`. |
 | T10 | Componentes de meta y proyecciones manuales con historial | v0.5 aprobada; inspección de parámetros existentes | Alberto ingresa `2W`, `4W` y `OLVA` para cada indicador (total = suma), edita meta y solo las horas necesarias para una fecha, y consulta versiones anteriores; las proyecciones iguales del libro del 22 fueron un descuido, no un patrón a copiar. | [x] Implementada el 24-dic-2026 (`43531dc`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración no aplicada al piloto. |
-| T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [ ] Habilitada para Codex; aún no implementada. |
+| T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [x] Implementada el 24-dic-2026. Pendiente de revisión. Migración solo en base temporal. |
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [ ] Planificada, depende de las tareas anteriores y aprobación. |
 
 ## Detalle de tareas
@@ -934,7 +934,7 @@ abierta para revisión independiente.
 
 La spec v0.5 fue **aprobada explícitamente por Daniel el 23-dic-2026**.
 T08–T10 fueron implementadas y revisadas `APROBADO` el
-24-dic-2026. T11 está habilitada para Codex.
+24-dic-2026. T11 está implementada y pendiente de revisión.
 Esta aprobación **no** autoriza cambios en la base piloto. Cada tarea
 se implementa en su propia rama `task/tablero-Txx` y en una sola
 sesión, tras resolver sus dependencias. El revisor contrasta cada
@@ -1337,8 +1337,9 @@ despliegue real o autorizado escribir en el piloto.
 
 ### T11 — Conjuntos de crudos por hora de extracción
 
-- [ ] Habilitada para Codex: D03 y aprobación explícita de v0.5
-  cumplidas, T08–T10 revisadas `APROBADO`. Aún no implementada.
+- [x] Implementada el 24-dic-2026 en `task/tablero-T11` desde `main`
+  limpio (`2f814b1`). D03 y aprobación explícita de v0.5 cumplidas,
+  T08–T10 revisadas `APROBADO`. Pendiente de revisión independiente.
 - **Fuente:** `spec.md` R01, R04, R08, R09, R13, §7.2, C08.
 - **Alcance:** fecha y hora seleccionadas por Alberto antes de subir
   los **cinco crudos obligatorios** (`3001`, `3005`, `PACKING NUEVO`,
@@ -1369,6 +1370,85 @@ despliegue real o autorizado escribir en el piloto.
   huellas y trazabilidad, migración en copia, suite y ambos `check`.
   Sin crudos intermedios reales del 21-12 no afirmar conciliación
   histórica real por hora.
+
+#### Evidencia de T11 — 24-dic-2026
+
+**Persistencia y compatibilidad.** Se inspeccionaron `CierreProductividad`,
+`ReporteProductividad`, `guardar_cierre`, `registrar_sap` y `obtener_corte`.
+El flujo diario busca un cierre por fecha y la base limita a uno los
+reportes activos por cierre y centro. Activar el SAP de cada hora en
+ese cierre cambiaría la referencia diaria. Por eso la migración aditiva
+`0014_conjuntos_horarios` conserva los originales horarios de Local en
+`CrudoHorario` (XLSX íntegro por SHA-256). `ConjuntoHorario` tiene cinco
+referencias obligatorias y una única versión activa por fecha y hora R13.
+`IntentoHorario` registra versión, usuario, momento, nombres recibidos,
+repetición y vínculo a la carga de Base si se adjuntó. No se copian
+filas SAP procesadas a un segundo almacén. Los lectores existentes
+recuperan archivo, hoja, fila, columna y valores desde el XLSX archivado.
+
+El formulario de personal permite elegir la hora de Local o guardar
+explícitamente el corte diario sin hora, incluida la Base por separado.
+La Base adjunta a una hora conserva su vigencia diaria y por sí sola
+no desplaza el corte de Recepción. Las cargas horarias dejan intactos
+los reportes diarios, su activación y el histórico de exportaciones.
+Para el resumen actual de Local se usa la última extracción del día
+si existe, aunque se corrija después una hora anterior. Un día heredado
+sin conjuntos mantiene el flujo diario y sus diez reales horarios vacíos.
+No se modificaron las plantillas de Local ni de Recepción.
+
+**Pruebas con XLSX sintéticos.** Se ejercitaron por HTTP las diez horas,
+los permisos, la fecha y hora obligatorias de Local y el rechazo de
+horas ajenas a R13. Los mismos cinco archivos en diez horas ocuparon
+cinco originales y diez conjuntos. Se verificaron sus bytes, SHA-256,
+coordenadas, código ` SPT00001 `, total SAP 999 frente a suma 19,
+cambio de nombre y segundo usuario en una repetición.
+
+| Caso controlado | 08:00 picking / packing | 09:00 | 10:30 picking / packing |
+| --- | ---: | --- | ---: |
+| Carga en orden inverso | 11 / 7 | Sin carga | 37 / 25 |
+| Corrección del 3001 de las 08:00 | 14 / 7 | Sin carga | 37 / 25 |
+| Reenvío de la versión inicial | 14 / 7 | Sin carga | 37 / 25 |
+| Corrección solo de PENDIENTES | 14 / 7 | Sin carga | 37 / 25 |
+
+La primera versión sigue consultable con 11/7. Se distinguió un 0/0
+observado en otra fecha de una hora sin carga. Omitir cada crudo por
+turno, enviar SAP idénticos o una celda inválida de PENDIENTES impidió
+publicar o reemplazar reales. Una Base ya vinculada a otra fecha revirtió
+la transacción. Se comprobaron las restricciones de hora, vigencia y
+referencias obligatorias. Una referencia de tipo equivocado y una
+versión sin intento aceptado tampoco aportaron reales. Un cierre diario
+del mismo día y una exportación horaria intermedia con otro avanzado
+dejaron invariables el resultado de Recepción y su creación diaria.
+
+**Antecedente de §7.3.** En `src/etl/jobs/produccion.py`,
+`limpiar_transformar_datos` forma la llave con fecha, SAP y centro.
+Las dos observaciones de la misma persona y centro compartirían llave.
+Con los códigos normalizados de la fixture de las 08:00, el filtro
+SPT incluiría 40/30 de Kits además de 11/7. TABLERO aplica R11 y
+conserva solo 11/7 en el indicador. Las 45 líneas avanzadas que daría
+`despacho_3001.py` con 90 repuestos al 50 % tampoco se suman por R12.
+La separación por hora y los cinco originales aplican R13 y D03,
+aprobadas por Daniel el 23-dic. Los archivos reales disponibles **no
+acreditan una conciliación histórica por hora**.
+
+**Migración y controles.** En SQLite temporal se aplicó la cadena hasta
+`0014`. La prueba con `MigrationExecutor` partió de `0013`, comparó
+antes y después todos los campos del cierre, reportes, archivos e
+intentos diarios y verificó que no se crearon horas. En configuración
+temporal, `makemigrations --check --dry-run` no detectó cambios.
+
+- `.venv/bin/python src/manage.py test honda_operacion.test_tablero`
+  pasó **61/61** y `.venv/bin/python src/manage.py test honda_operacion`
+  pasó **176/176**.
+- `.venv/bin/python src/manage.py check` y
+  `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`
+  terminaron sin incidencias.
+- `control_tablero --data-dir data` confirmó packing 572 el 02-12
+  y los ocho controles diarios del 03-12. La lectura de MOVIMIENTOS de
+  `AGENTS.md` dio 392, 1866 y 1773 filas. `git diff --check` sin incidencias.
+- Sin migraciones ni escrituras en el piloto. Su SHA-256 antes y después
+  fue `3b83a7d7059dc587070e3a787ebf4bc246174f72f520c6b9fa554ab6b2c42e19`.
+  La base temporal no demuestra integración en el piloto.
 
 ### T12 — Pantalla compacta de Local
 

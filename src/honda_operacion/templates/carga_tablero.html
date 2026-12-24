@@ -5,30 +5,37 @@
   <h1>Cargar crudos del tablero</h1>
   {% if recibo %}
     <section class="resultado" aria-label="Resultado de la carga">
-      <h2>{{ recibo.corte }} · {{ recibo.estado }}</h2>
+      <h2>{{ recibo.corte }}{% if recibo.hora %} · {{ recibo.hora }}{% endif %} · {{ recibo.estado }}</h2>
+      {% if recibo.repetida %}<p>Conjunto repetido. Se muestran los valores vigentes de esa hora.</p>{% endif %}
       {% if recibo.faltantes %}<p>Faltantes: {{ recibo.faltantes|join:", " }}</p>{% endif %}
       {% if recibo.base_pendiente %}<p>Base pendiente</p>{% endif %}
       {% if recibo.estado == 'carga completa' %}
         <dl>
           <dt>Picking real 3001</dt><dd>{{ recibo.picking }}</dd>
           <dt>Packing real</dt><dd>{{ recibo.packing }}</dd>
-          <dt>Plan del mes</dt><dd>{{ recibo.plan_mes }}</dd>
-          <dt>Avanzado</dt><dd>{{ recibo.avanzado }}</dd>
-          <dt>Pendiente</dt><dd>{{ recibo.pendiente }}</dd>
-          <dt>Creación</dt><dd>{{ recibo.creacion|default_if_none:"sin corte anterior" }}</dd>
-          <dt>Reposición</dt><dd>{{ recibo.reposicion }}</dd>
-          <dt>Pendiente de reposición</dt><dd>{{ recibo.pendiente_reposicion }}</dd>
+          {% if not recibo.hora %}
+            <dt>Plan del mes</dt><dd>{{ recibo.plan_mes }}</dd>
+            <dt>Avanzado</dt><dd>{{ recibo.avanzado }}</dd>
+            <dt>Pendiente</dt><dd>{{ recibo.pendiente }}</dd>
+            <dt>Creación</dt><dd>{{ recibo.creacion|default_if_none:"sin corte anterior" }}</dd>
+            <dt>Reposición</dt><dd>{{ recibo.reposicion }}</dd>
+            <dt>Pendiente de reposición</dt><dd>{{ recibo.pendiente_reposicion }}</dd>
+          {% endif %}
         </dl>
       {% endif %}
     </section>
   {% endif %}
-  <p>Selecciona la fecha y los archivos XLSX del corte. Puedes cargar los faltantes posteriormente.</p>
+  <p>Para Local, selecciona la fecha y la hora de extracción y adjunta los cinco XLSX juntos.
+    Para corregir una hora, vuelve a adjuntar los cinco archivos.</p>
   {% if form.errors %}
     <div class="aviso" role="alert"><strong>No se guardó la carga.</strong>{{ form.non_field_errors }}</div>
   {% endif %}
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {{ form.as_p }}
-    <button type="submit">Validar y guardar</button>
+    <button type="submit">Guardar hora de Local</button>
+    <p>Para el corte diario de Recepción o para cargar solo la Base del día, deja la hora en blanco.
+      Puedes completar los archivos del corte diario después.</p>
+    <button type="submit" name="diario" value="1">Guardar corte diario sin hora</button>
   </form>
 {% endblock %}

@@ -3,12 +3,11 @@
 from django.db import transaction
 from django.db.models import Q
 
-from .models import CambioLocal, PerfilLocal
+from .models import HORAS, CambioLocal, PerfilLocal
 
 
 INDICADORES = ("picking", "packing")
 COMPONENTES = ("2W", "4W", "OLVA")
-HORAS = ("08:00", "09:00", "10:30", "11:30", "12:30", "13:30", "15:30", "17:30", "18:00", "20:00")
 
 
 def valor_aplicable(mensual, excepcion, indicador, hora=""):

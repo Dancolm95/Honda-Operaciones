@@ -173,6 +173,52 @@ class CargaTablero(models.Model):
         ordering = ["-pk"]
 
 
+HORAS = ("08:00", "09:00", "10:30", "11:30", "12:30", "13:30", "15:30", "17:30", "18:00", "20:00")
+
+
+class CrudoHorario(models.Model):
+    # El XLSX conserva todas las celdas sin duplicar filas SAP de PRODUCTIVIDAD.
+    tipo = models.CharField(max_length=30)
+    nombre = models.CharField(max_length=255)
+    sha256 = models.CharField(max_length=64, unique=True)
+    contenido = models.BinaryField()
+
+
+class ConjuntoHorario(models.Model):
+    corte = models.DateField()
+    hora = models.CharField(max_length=5, choices=[(hora, hora) for hora in HORAS])
+    activo = models.BooleanField(default=True)
+    reporte_3001 = models.ForeignKey(CrudoHorario, on_delete=models.PROTECT, related_name="+")
+    reporte_3005 = models.ForeignKey(CrudoHorario, on_delete=models.PROTECT, related_name="+")
+    packing = models.ForeignKey(CrudoHorario, on_delete=models.PROTECT, related_name="+")
+    pendientes = models.ForeignKey(CrudoHorario, on_delete=models.PROTECT, related_name="+")
+    exportacion = models.ForeignKey(CrudoHorario, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(hora__in=HORAS), name="hora_extraccion_local"),
+            models.UniqueConstraint(
+                fields=["corte", "hora"], condition=models.Q(activo=True),
+                name="un_conjunto_activo_por_hora",
+            ),
+            models.UniqueConstraint(
+                fields=["corte", "hora", "reporte_3001", "reporte_3005", "packing", "pendientes", "exportacion"],
+                name="una_version_por_conjunto",
+            ),
+        ]
+
+
+class IntentoHorario(models.Model):
+    conjunto = models.ForeignKey(ConjuntoHorario, on_delete=models.PROTECT, related_name="intentos")
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    registrada_en = models.DateTimeField(auto_now_add=True)
+    nombres_recibidos = models.JSONField()
+    repetida = models.BooleanField()
+    base = models.OneToOneField(
+        CargaTablero, null=True, on_delete=models.PROTECT, related_name="intento_horario",
+    )
+
+
 class ParametroLocal(models.Model):
     periodo = models.CharField(
         max_length=7, unique=True,

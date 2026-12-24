@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from hashlib import sha256
 from io import BytesIO, StringIO
-from zipfile import ZipFile
+from zipfile import ZipFile, ZipInfo
 import xml.etree.ElementTree as ET
 
 from django.conf import settings
@@ -12,7 +12,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import CommandError, call_command
-from django.db import connection
+from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
@@ -23,10 +23,13 @@ from .management.commands.control_tablero import CONTROL_03, archivos_control
 from .metas_local import parametros_del_dia
 from .models import (
     ArchivoTablero, CambioLocal, CargaProductividad, CargaTablero, CierreProductividad, ParametroFactura,
-    ParametroLocal, PerfilLocal, ReporteProductividad,
+    ConjuntoHorario, CrudoHorario, IntentoHorario, ParametroLocal, PerfilLocal, ReporteProductividad,
 )
 from .productividad import leer_hoja
-from .tablero import BASE, CRUDOS, PACKING, PENDIENTES, EXPORTACION, archivo_vigente, obtener_corte
+from .tablero import (
+    BASE, CAMPOS_CRUDOS, CRUDOS, ENCABEZADOS, EXPORTACION, PACKING, PENDIENTES,
+    archivo_vigente, contexto_recepcion, filas_horarias, obtener_corte, reales_por_hora, resultado_horario,
+)
 from .test_ingesta import editar_hojas, poner_celda
 
 
@@ -70,7 +73,7 @@ class TableroTests(TestCase):
                 PACKING: DATA / "PACKING NUEVO4.XLSX", PENDIENTES: DATA / "PENDIENTES4.XLSX",
                 EXPORTACION: DATA / "RESUMEN EXPORTACION4.XLSX",
             })
-        return {"corte": (corte or date(2026, 12, dia)).isoformat(), **{
+        return {"diario": "1", "corte": (corte or date(2026, 12, dia)).isoformat(), **{
             campo: SimpleUploadedFile(rutas[tipo].name, rutas[tipo].read_bytes())
             for campo, tipo in CAMPOS.items() if tipo not in omitir
         }}
@@ -983,6 +986,244 @@ class TableroTests(TestCase):
         self.assertEqual(list(Group.permissions.through.objects.order_by("pk").values()), permisos)
 
 
+def xlsx_horario(tipo, *filas):
+    """XLSX mínimo y determinista, sin datos operativos ni marcas de tiempo variables."""
+    nombre = "Base" if tipo == BASE else "Sheet1"
+    columnas_sap = dict(zip("ABCDEFG", (
+        "Usuario", "Nombre", "Recepción", "Picking", "Packing", "Mantenimiento", "Total",
+    )))
+    hoja = ET.fromstring('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                         '<sheetData/></worksheet>')
+    for numero, fila in enumerate((ENCABEZADOS.get(tipo, columnas_sap), *filas), 1):
+        for columna, valor in fila.items():
+            poner_celda(hoja, f"{columna}{numero}", str(valor))
+    salida = BytesIO()
+    with ZipFile(salida, "w") as libro:
+        libro.writestr(ZipInfo("xl/workbook.xml"), (
+            '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            f'<sheets><sheet name="{nombre}" sheetId="1" r:id="rId1"/></sheets></workbook>'
+        ))
+        libro.writestr(ZipInfo("xl/_rels/workbook.xml.rels"), (
+            '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>'
+        ))
+        libro.writestr(ZipInfo("xl/worksheets/sheet1.xml"), ET.tostring(hoja))
+    return SimpleUploadedFile(f"{tipo}.xlsx", salida.getvalue())
+
+
+class ConjuntosHorariosTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.staff = get_user_model().objects.create_user("operador", is_staff=True)
+        cls.url = reverse("cargar_tablero")
+
+    def setUp(self):
+        self.client.force_login(self.staff)
+
+    def datos(self, hora="08:00", picking=11, packing=7, corte=DIA21):
+        def fila(codigo, p, e):
+            return dict(zip("ABCDEFG", (codigo, "Usuario", 1, p, e, 0, 999)))
+
+        return {
+            "corte": corte.isoformat(), "hora": hora,
+            "reporte_3001": xlsx_horario("3001", fila(" SPT00001 ", picking, packing),
+                                         fila("SPT09567", 40, 30), fila("SP01", 20, 10)),
+            "reporte_3005": xlsx_horario("3005", fila("SPT00005", 600, 500)),
+            "packing": xlsx_horario(PACKING, {"A": " 0003 ", "C": 46359, "I": 50, "K": 90}),
+            "pendientes": xlsx_horario(PENDIENTES, {"D": "E", "G": 2, "I": " 3001 "}),
+            "exportacion": xlsx_horario(EXPORTACION, {
+                "C": " 001 ", "H": 20, "I": 8, "J": 12, "O": 20, "P": 8, "Q": 12,
+            }),
+        }
+
+    def aceptar(self, datos):
+        respuesta = self.client.post(self.url, datos, follow=True)
+        self.assertEqual(respuesta.redirect_chain, [(self.url, 302)], respuesta.content.decode())
+        return respuesta.context["recibo"]
+
+    def test_selector_fecha_hora_y_permisos(self):
+        horas = ("08:00", "09:00", "10:30", "11:30", "12:30", "13:30", "15:30", "17:30", "18:00", "20:00")
+        form = self.client.get(self.url).context["form"]
+        self.assertEqual(list(form.fields["hora"].choices)[1:], [(h, h) for h in horas])
+        for cambios in ({"hora": "10:00"}, {"hora": ""}, {"corte": ""}, {"diario": "1"}):
+            with self.subTest(cambios=cambios):
+                self.assertContains(self.client.post(self.url, {**self.datos(), **cambios}), "No se guardó")
+        sin_hora = self.datos()
+        del sin_hora["hora"]
+        self.assertContains(self.client.post(self.url, sin_hora), "Selecciona la hora de extracción")
+        lector = get_user_model().objects.create_user("lector")
+        lector.user_permissions.add(Permission.objects.get(codename="ver_tablero"))
+        self.client.force_login(lector)
+        self.assertEqual(self.client.post(self.url, self.datos()).status_code, 403)
+        self.assertFalse(CrudoHorario.objects.exists())
+        self.assertFalse(CierreProductividad.objects.exists())
+
+    def test_diez_horas_mismos_archivos_y_restricciones_de_vigencia(self):
+        for hora in reales_por_hora(DIA21):
+            self.assertFalse(self.aceptar(self.datos(hora))["repetida"])
+        self.assertEqual(CrudoHorario.objects.count(), 5)
+        self.assertEqual(ConjuntoHorario.objects.count(), 10)
+        sin_intento = ConjuntoHorario.objects.get(hora="09:00")
+        sin_intento.pk = None
+        sin_intento.corte = DIA22
+        sin_intento.save()
+        self.assertIsNone(resultado_horario(DIA22, "09:00"))
+        self.assertIsNone(reales_por_hora(DIA22)["09:00"])
+        self.assertEqual(list(reales_por_hora(DIA21).values()), [{"picking": 11, "packing": 7}] * 10)
+        self.aceptar(self.datos(picking=15))
+        anterior = ConjuntoHorario.objects.get(activo=False)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            ConjuntoHorario.objects.filter(pk=anterior.pk).update(activo=True)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            ConjuntoHorario.objects.filter(pk=anterior.pk).update(hora="10:00")
+        vigente = ConjuntoHorario.objects.get(hora="08:00", activo=True)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            ConjuntoHorario.objects.filter(pk=vigente.pk).update(packing=None)
+        # Ni una referencia equivocada ni la versión anterior deben aportar el real.
+        ConjuntoHorario.objects.filter(pk=vigente.pk).update(packing=vigente.pendientes)
+        self.assertIsNone(reales_por_hora(DIA21)["08:00"])
+
+    def test_dos_horas_y_otro_dia_no_se_acumulan_ni_rellenan(self):
+        self.aceptar(self.datos("10:30", 37, 25))
+        recibo = self.aceptar(self.datos())
+        self.assertEqual((recibo["hora"], recibo["picking"], recibo["packing"]), ("08:00", 11, 7))
+        self.assertTrue(recibo["base_pendiente"])
+        contexto = self.client.get(reverse("local")).context
+        self.assertEqual(contexto["hora"], "10:30")
+        self.assertEqual([i["real"] for i in contexto["indicadores"]], [37, 25])
+        reales = contexto["reales_por_hora"]
+        self.assertEqual(reales["08:00"], {"picking": 11, "packing": 7})
+        self.assertEqual(reales["10:30"], {"picking": 37, "packing": 25})
+        self.assertEqual(list(reales.values()).count(None), 8)
+        self.assertIsNone(reales["09:00"])
+        self.assertEqual(CrudoHorario.objects.count(), 6)
+        self.aceptar(self.datos("08:00", 0, 0, DIA22))
+        self.assertEqual(reales_por_hora(DIA22)["08:00"], {"picking": 0, "packing": 0})
+        self.assertIsNone(reales_por_hora(DIA22)["10:30"])
+        self.assertEqual(reales_por_hora(DIA21), reales)
+        self.assertFalse(CierreProductividad.objects.exists())
+        self.assertEqual(contexto_recepcion()["resultado"]["estado"], "sin corte cargado")
+
+    def test_falta_cualquiera_incluso_al_corregir_no_publica_parciales(self):
+        self.aceptar(self.datos())
+        for campo, tipo in CAMPOS_CRUDOS.items():
+            with self.subTest(tipo=tipo):
+                datos = self.datos("09:00", 24, 19)
+                del datos[campo]
+                respuesta = self.client.post(self.url, datos)
+                self.assertContains(respuesta, f"carga incompleta. Faltantes: {tipo}")
+                self.assertNotContains(respuesta, "Picking real 3001")
+                self.assertIsNone(reales_por_hora(DIA21)["09:00"])
+        datos = self.datos(picking=24)
+        del datos["packing"], datos["exportacion"]
+        self.assertContains(self.client.post(self.url, datos), "Faltantes: PACKING NUEVO, RESUMEN EXPORTACION")
+        self.assertEqual(reales_por_hora(DIA21)["08:00"]["picking"], 11)
+        self.assertEqual((CrudoHorario.objects.count(), IntentoHorario.objects.count()), (5, 1))
+
+    def test_invalida_revierte_todo_y_no_desactiva_la_vigente(self):
+        self.aceptar(self.datos())
+        for hora in ("08:00", "09:00"):
+            datos = self.datos(hora, 52, 31)
+            datos["pendientes"] = xlsx_horario(PENDIENTES, {"G": "incorrecto"})
+            self.assertContains(self.client.post(self.url, datos), "PENDIENTES.xlsx, Sheet1!G2")
+        datos = self.datos("09:00")
+        datos["reporte_3005"] = self.datos()["reporte_3001"]
+        self.assertContains(self.client.post(self.url, datos), "reportes SAP son idénticos")
+        self.assertEqual(reales_por_hora(DIA21)["08:00"]["picking"], 11)
+        self.assertIsNone(reales_por_hora(DIA21)["09:00"])
+        self.assertEqual((CrudoHorario.objects.count(), IntentoHorario.objects.count()), (5, 1))
+
+    def test_versiones_repeticion_historica_y_correccion_de_un_solo_crudo(self):
+        self.aceptar(self.datos())
+        inicial = ConjuntoHorario.objects.get()
+        self.aceptar(self.datos("10:30", 37, 25))
+        otra = ConjuntoHorario.objects.get(hora="10:30")
+        self.assertTrue(self.aceptar(self.datos())["repetida"])
+        self.assertEqual(ConjuntoHorario.objects.count(), 2)
+        self.assertFalse(self.aceptar(self.datos(picking=14))["repetida"])
+        repetida = self.aceptar(self.datos())
+        self.assertTrue(repetida["repetida"])
+        self.assertEqual(repetida["picking"], 14)
+        inicial.refresh_from_db()
+        self.assertFalse(inicial.activo)
+        self.assertEqual(filas_horarias(inicial.reporte_3001)[0]["picking"], 11)
+        self.assertEqual(inicial.intentos.count(), 3)
+        datos = self.datos(picking=14)
+        datos["pendientes"] = xlsx_horario(PENDIENTES, {"G": 99})
+        self.aceptar(datos)
+        vigente = ConjuntoHorario.objects.get(hora="08:00", activo=True)
+        self.assertEqual(filas_horarias(vigente.pendientes)[0]["celdas"]["G"], "99")
+        self.assertEqual(ConjuntoHorario.objects.get(hora="10:30", activo=True), otra)
+        self.assertEqual(reales_por_hora(DIA21)["10:30"], {"picking": 37, "packing": 25})
+        self.assertEqual(reales_por_hora(DIA21)["08:00"], {"picking": 14, "packing": 7})
+        self.assertEqual((ConjuntoHorario.objects.count(), IntentoHorario.objects.count()), (4, 6))
+        self.assertEqual(CrudoHorario.objects.count(), 8)
+
+    def test_archivos_huellas_nombres_usuario_momento_y_procedencia(self):
+        datos = self.datos()
+        originales = {campo: datos[campo].file.getvalue() for campo in CAMPOS_CRUDOS}
+        self.aceptar(datos)
+        intento = IntentoHorario.objects.get()
+        self.assertEqual(intento.usuario, self.staff)
+        self.assertIsNotNone(intento.registrada_en)
+        for campo, tipo in CAMPOS_CRUDOS.items():
+            archivo = getattr(intento.conjunto, campo)
+            self.assertEqual((archivo.tipo, archivo.nombre), (tipo, f"{tipo}.xlsx"))
+            self.assertEqual(archivo.contenido, originales[campo])
+            self.assertEqual(archivo.sha256, sha256(originales[campo]).hexdigest())
+            fila = filas_horarias(archivo)[0]
+            self.assertEqual((fila["archivo"], fila["hoja"], fila["fila"]), (archivo.nombre, "Sheet1", 2))
+            if tipo in ("3001", "3005"):
+                self.assertEqual(fila["columnas"]["picking"], "D")
+            else:
+                self.assertIn("celdas", fila)
+        mp = filas_horarias(intento.conjunto.reporte_3001)[0]
+        self.assertEqual((mp["codigo_sap_original"], mp["total_sap"], mp["suma_componentes"]), (" SPT00001 ", 999, 19))
+        otro = get_user_model().objects.create_user("otro", is_staff=True)
+        self.client.force_login(otro)
+        copia = self.datos()
+        copia["reporte_3001"].name = "renombrado.xlsx"
+        self.aceptar(copia)
+        evento = intento.conjunto.intentos.get(repetida=True)
+        self.assertEqual((evento.usuario, evento.nombres_recibidos["3001"]), (otro, "renombrado.xlsx"))
+        self.assertEqual(CrudoHorario.objects.count(), 5)
+
+    def test_cierre_diario_sin_hora_y_recepcion_aislados_incluso_con_base(self):
+        for dia in (DIA02, DIA21):
+            datos = self.datos(corte=dia)
+            del datos["hora"]
+            self.aceptar({**datos, "diario": "1"})
+        diario = contexto_recepcion()
+        self.assertEqual(diario["resultado"]["creacion"], 0)
+        self.assertTrue(all(real is None for real in reales_por_hora(DIA21).values()))
+        versiones = list(ReporteProductividad.objects.values())
+        self.aceptar(self.datos("20:00", 50, 42))
+        self.aceptar(self.datos("20:00", 53, 42))
+        intermedio = self.datos("10:30", 30, 25, DIA03)
+        intermedio["exportacion"] = xlsx_horario(EXPORTACION, {
+            "C": " 002 ", "H": 20, "I": 14, "J": 6, "O": 20, "P": 14, "Q": 6,
+        })
+        self.aceptar(intermedio)
+        self.assertEqual(contexto_recepcion(), diario)
+        self.assertEqual(list(ReporteProductividad.objects.values()), versiones)
+        self.assertEqual(obtener_corte(DIA21)["picking"], 11)
+        self.assertEqual(reales_por_hora(DIA21)["20:00"]["picking"], 53)
+        self.assertEqual(resultado_horario(DIA21, "20:00")["picking"], 53)
+        self.assertIsNone(resultado_horario(DIA21, "18:00"))
+        datos = self.datos(corte=DIA22)
+        datos["base"] = xlsx_horario(BASE, {"A": "SPT00001", "C": "Persona"})
+        self.aceptar(datos)
+        self.assertEqual(contexto_recepcion(), diario)
+        local = self.client.get(reverse("local")).context["resultado"]
+        self.assertEqual(local["picking_por_persona"], {"Persona": 11})
+        datos = self.datos(picking=88)
+        datos["base"] = xlsx_horario(BASE, {"A": "SPT00001", "C": "Persona"})
+        cantidad = CrudoHorario.objects.count()
+        self.assertContains(self.client.post(self.url, datos), "Base ya registrada para otro corte")
+        self.assertEqual(CrudoHorario.objects.count(), cantidad)
+        self.assertIsNone(reales_por_hora(DIA21)["08:00"])
+
+
 class AccesosT04Tests(TestCase):
     tableros = ("/local/", "/recepcion/")
     carga = "/tablero/cargar/"
@@ -1145,6 +1386,36 @@ class AccesosT04Tests(TestCase):
 
 
 class MigracionTableroTests(TransactionTestCase):
+    def test_migracion_horaria_no_asigna_hora_ni_modifica_cierre_heredado(self):
+        ejecutor = MigrationExecutor(connection)
+        actual = ejecutor.loader.graph.leaf_nodes()
+        anterior = [("honda_operacion", "0013_metas_local")]
+        modelos = (CierreProductividad, ReporteProductividad, CargaProductividad, ArchivoTablero, CargaTablero)
+        try:
+            ejecutor.migrate(anterior)
+            apps = ejecutor.loader.project_state(anterior).apps
+            cierres, reportes, eventos, archivos, cargas = [
+                apps.get_model("honda_operacion", modelo.__name__).objects for modelo in modelos
+            ]
+            usuario = apps.get_model("auth", "User").objects.create(username="operador")
+            cierre = cierres.create(fecha_operativa=DIA21, origen_fecha_operativa="diario", resumen={})
+            for centro in ("3001", "3005"):
+                reporte = reportes.create(cierre=cierre, centro=centro, archivo=f"{centro}.xlsx", filas=[])
+                eventos.create(cierre=cierre, reportes={centro: {"version": reporte.pk}})
+            for tipo in (PACKING, PENDIENTES, EXPORTACION):
+                archivo = archivos.create(tipo=tipo, nombre=f"{tipo}.xlsx", filas=[],
+                                          sha256=sha256(tipo.encode()).hexdigest())
+                cargas.create(archivo=archivo, corte=DIA21, usuario=usuario, repetida=False)
+            originales = [list(tabla.order_by("pk").values())
+                          for tabla in (cierres, reportes, eventos, archivos, cargas)]
+        finally:
+            MigrationExecutor(connection).migrate(actual)
+        self.assertEqual([list(modelo.objects.order_by("pk").values()) for modelo in modelos], originales)
+        self.assertEqual(contexto_recepcion()["corte"], DIA21)
+        self.assertTrue(all(real is None for real in reales_por_hora(DIA21).values()))
+        for modelo in (CrudoHorario, ConjuntoHorario, IntentoHorario):
+            self.assertFalse(modelo.objects.exists())
+
     def test_metas_no_convierten_planes_anteriores_ni_modifican_recepcion(self):
         ejecutor = MigrationExecutor(connection)
         actual = ejecutor.loader.graph.leaf_nodes()

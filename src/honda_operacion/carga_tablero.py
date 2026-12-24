@@ -14,17 +14,16 @@ from django.views.decorators.http import require_http_methods
 
 from .carga import libro
 from .management.commands.guardar_cierre import filas_de_origen
-from .models import ArchivoTablero, CargaTablero, CierreProductividad
+from .models import (
+    HORAS, ArchivoTablero, CargaTablero, CierreProductividad, ConjuntoHorario, CrudoHorario,
+)
 from .productividad import resumir_productividad
 from .tablero import (
-    BASE, CENTROS, EXPORTACION, PACKING, PENDIENTES, asignar_sap, base_vigente,
-    huella, leer_crudo, leer_sap, maestras, obtener_corte,
+    BASE, CAMPOS_CRUDOS, CENTROS, CRUDOS, EXPORTACION, PACKING, PENDIENTES, asignar_sap,
+    base_vigente, huella, leer_crudo, leer_sap, maestras, obtener_corte, resultado_horario,
 )
 
-CAMPOS = {
-    "reporte_3001": "3001", "reporte_3005": "3005", "packing": PACKING,
-    "pendientes": PENDIENTES, "exportacion": EXPORTACION, "base": BASE,
-}
+CAMPOS = {**CAMPOS_CRUDOS, "base": BASE}
 
 
 def libro_opcional(label):
@@ -36,12 +35,25 @@ def libro_opcional(label):
 class FormularioTablero(forms.Form):
     corte = forms.DateField(label="Fecha de corte", input_formats=["%Y-%m-%d"],
                             widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}))
+    hora = forms.ChoiceField(
+        label="Hora de extracción de Local", required=False,
+        choices=[("", "Selecciona una hora"), *((hora, hora) for hora in HORAS)],
+    )
     reporte_3001 = libro_opcional("3001")
     reporte_3005 = libro_opcional("3005")
     packing = libro_opcional(PACKING)
     pendientes = libro_opcional(PENDIENTES)
     exportacion = libro_opcional(EXPORTACION)
     base = libro_opcional("Base del Seguimiento del día del corte (opcional)")
+
+    def clean(self):
+        datos = super().clean()
+        if self.data.get("diario") == "1":
+            if datos.get("hora"):
+                self.add_error("hora", "Para el corte diario deja la hora sin seleccionar.")
+        elif "hora" in datos and not datos["hora"]:
+            self.add_error("hora", "Selecciona la hora de extracción de Local.")
+        return datos
 
     def importar(self, usuario, carpeta):
         rutas = {}
@@ -55,7 +67,7 @@ class FormularioTablero(forms.Form):
                 for bloque in adjunto.chunks():
                     destino.write(bloque)
             rutas[tipo] = ruta
-        return guardar_corte(self.cleaned_data["corte"], rutas, usuario)
+        return guardar_corte(self.cleaned_data["corte"], rutas, usuario, hora=self.cleaned_data["hora"] or None)
 
 
 def registrar_archivo(corte, tipo, ruta, sha, filas, usuario):
@@ -66,7 +78,7 @@ def registrar_archivo(corte, tipo, ruta, sha, filas, usuario):
         raise ValueError(f"{ruta.name}: ya se cargó este archivo como {archivo.tipo}.")
     if tipo == BASE and archivo.cargas.exclude(corte=corte).exists():
         raise ValueError(f"{ruta.name}: Base ya registrada para otro corte. Adjunta el Seguimiento del día.")
-    CargaTablero.objects.create(archivo=archivo, corte=corte, usuario=usuario, repetida=not creado)
+    return CargaTablero.objects.create(archivo=archivo, corte=corte, usuario=usuario, repetida=not creado)
 
 
 def registrar_sap(cierre, centro, ruta, sha, filas, usuario):
@@ -92,9 +104,42 @@ def registrar_sap(cierre, centro, ruta, sha, filas, usuario):
     return {"archivo": ruta.name, "version": version.pk, "tipo": evento, "usuario": usuario.pk}
 
 
-def guardar_corte(corte, archivos, usuario):
+def registrar_conjunto(corte, hora, preparados, usuario):
+    if preparados["3001"][1] == preparados["3005"][1]:
+        raise ValueError("3001 y 3005: los reportes SAP son idénticos. Revisa el archivo de cada centro.")
+    archivos = {}
+    for campo, tipo in CAMPOS_CRUDOS.items():
+        ruta, sha, _ = preparados[tipo]
+        archivo, _ = CrudoHorario.objects.defer("contenido").get_or_create(
+            sha256=sha, defaults={"nombre": ruta.name, "tipo": tipo, "contenido": ruta.read_bytes},
+        )
+        if archivo.tipo != tipo:
+            raise ValueError(f"{ruta.name}: ya se cargó este archivo como {archivo.tipo}.")
+        archivos[campo] = archivo
+
+    base = registrar_archivo(corte, BASE, *preparados[BASE], usuario) if BASE in preparados else None
+    versiones = ConjuntoHorario.objects.filter(corte=corte, hora=hora)
+    conjunto = versiones.filter(**archivos).first()
+    repetida = conjunto is not None
+    # Reenviar una versión histórica deja vigente la última corrección de esa hora.
+    if not repetida:
+        versiones.filter(activo=True).update(activo=False)
+        conjunto = ConjuntoHorario.objects.create(corte=corte, hora=hora, **archivos)
+    return conjunto.intentos.create(
+        usuario=usuario, repetida=repetida, base=base,
+        nombres_recibidos={tipo: ruta.name for tipo, (ruta, _, _) in preparados.items()},
+    )
+
+
+def guardar_corte(corte, archivos, usuario, *, hora=None):
     if not usuario.is_authenticated or not usuario.is_active or not usuario.is_staff:
         raise PermissionDenied
+    if hora is not None:
+        if hora not in HORAS:
+            raise ValueError("Hora de extracción de Local inválida.")
+        faltantes = [tipo for tipo in CRUDOS if tipo not in archivos]
+        if faltantes:
+            raise ValueError(f"carga incompleta. Faltantes: {', '.join(faltantes)}")
     # Todos los adjuntos se leen antes de iniciar cualquier escritura.
     preparados = {}
     for tipo, ruta in archivos.items():
@@ -102,6 +147,8 @@ def guardar_corte(corte, archivos, usuario):
         preparados[tipo] = (ruta, huella(ruta), filas)
     reportes_sap = {centro: preparados[centro] for centro in CENTROS if centro in preparados}
     with transaction.atomic():
+        if hora is not None:
+            return registrar_conjunto(corte, hora, preparados, usuario)
         for tipo, (ruta, sha, filas) in preparados.items():
             if tipo not in CENTROS:
                 registrar_archivo(corte, tipo, ruta, sha, filas, usuario)
@@ -138,16 +185,26 @@ def cargar_tablero(request):
         if form.is_valid():
             with TemporaryDirectory() as tmp:
                 try:
-                    form.importar(request.user, Path(tmp))
+                    intento = form.importar(request.user, Path(tmp))
                 except (ValueError, OSError, CierreProductividad.MultipleObjectsReturned) as error:
                     form.add_error(None, str(error).replace(tmp + "/", ""))
                 else:
                     request.session["carga_tablero"] = form.cleaned_data["corte"].isoformat()
+                    if form.cleaned_data["hora"]:
+                        request.session["hora_tablero"] = [form.cleaned_data["hora"], intento.repetida]
+                    else:
+                        request.session.pop("hora_tablero", None)
                     return redirect("cargar_tablero")
     else:
         form = FormularioTablero()
         corte = request.session.pop("carga_tablero", None)
         if corte:
-            recibo = obtener_corte(date.fromisoformat(corte))
+            horario = request.session.pop("hora_tablero", None)
+            if horario:
+                hora, repetida = horario
+                recibo = resultado_horario(corte, hora) or {"estado": "sin carga"}
+                recibo.update(hora=hora, repetida=repetida)
+            else:
+                recibo = obtener_corte(date.fromisoformat(corte))
             recibo["corte"] = corte
     return render(request, "carga_tablero.html", {"form": form, "recibo": recibo})
