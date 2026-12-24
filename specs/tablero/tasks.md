@@ -25,9 +25,10 @@ queda para una especificación posterior. Ambos se contrastarán
 después con `Seguimiento` en sus propios alcances, sin dar por
 aprobadas fórmulas no conciliadas. No se habilitan cargas ni
 escrituras al piloto por el solo hecho de redactar estas tareas.
-La aprobación de v0.5 habilita el **handoff de T08 a Codex** en
-`task/tablero-T08` desde un árbol limpio; T07 permanece abierta para
-revisión independiente y no se declara cerrada por este handoff.
+T08 se revisó `APROBADO` retrospectivamente el 24-dic-2026 sobre
+`b2785f3`, ya en `main`. Queda habilitado el **handoff de T09 a Codex**
+en `task/tablero-T09` desde un árbol limpio. T07 permanece abierta para
+activación segura, ingreso real y revisión independiente; T08 no la cierra.
 
 ## Resumen
 
@@ -41,8 +42,8 @@ revisión independiente y no se declara cerrada por este handoff.
 | T06 | Verificar integración de TABLERO en copia del piloto | Spec v0.4 y alcance aprobados; T01–T04 | Migraciones y flujo de TABLERO comprobados en copia aislada, con evidencia de estado y huella del piloto original antes/después; incidencias y límites documentados. | [x] Ejecutada en copia y revisada `APROBADO` el 22-dic-2026. No valida despliegue real. |
 | T06.1 | Respaldar y migrar el piloto original | T06 revisada; autorización expresa para migrar el original | Respaldo externo a Git, íntegro y recuperable antes de escribir; migraciones pendientes aplicadas solo al piloto original identificado; datos previos conservados y evidencia posterior registrada. | [x] Ejecutada el 22-dic-2026; revisión `APROBADO` y confirmación explícita de Daniel. Respaldo conservado, 7 migraciones aplicadas, 0 pendientes. |
 | T07 | Habilitar cuentas operativas y de consulta | T05 y T06.1 revisadas; autorización específica para escribir cuentas | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Cuentas aplicadas, permisos verificados en el original y HTTP simulado conforme en copia el 22-dic-2026. Pendientes activación segura de lectores, ingreso real y revisión independiente. |
-| T08 | Separar packing SAP de `PACKING NUEVO` en Local | v0.5 aprobada | Local calcula packing y reparto por colaborador solo desde MP `3001`; el 21-12 da 1123, el 22-12 770, el 02-12 572 y el 03-12 570; no se pierden archivos ni cambia Recepción. | [x] Implementada el 23-dic-2026. Pendiente de revisión independiente. |
-| T09 | Conciliar colaboradores con `Base` diaria | T08 revisada; v0.5 aprobada | Las tablas del 21 concilian con `Base` de ese día; las del 22 suman 950/770 desde SAP + `Base` del 22 y documentan que la tabla de picking del libro suma solo 693, sin ajustar ni asumir personas del 21. | [ ] Espera T08; D04 resuelta para planificación. |
+| T08 | Separar packing SAP de `PACKING NUEVO` en Local | v0.5 aprobada | Local calcula packing y reparto por colaborador solo desde MP `3001`; el 21-12 da 1123, el 22-12 770, el 02-12 572 y el 03-12 570; no se pierden archivos ni cambia Recepción. | [x] Implementada el 23-dic-2026 (`b2785f3`); revisión retrospectiva `APROBADO` el 24-dic-2026, ya en `main`. |
+| T09 | Conciliar colaboradores con `Base` diaria | T08 revisada; v0.5 aprobada | Las tablas del 21 concilian con `Base` de ese día; las del 22 suman 950/770 desde SAP + `Base` del 22 y documentan que la tabla de picking del libro suma solo 693, sin ajustar ni asumir personas del 21. | [ ] Habilitada para Codex; aún no implementada. D04 resuelta para planificación. |
 | T10 | Componentes de meta y proyecciones manuales con historial | v0.5 aprobada; inspección de parámetros existentes | Alberto ingresa `2W`, `4W` y `OLVA` para cada indicador (total = suma), edita meta y solo las horas necesarias para una fecha, y consulta versiones anteriores; las proyecciones iguales del libro del 22 fueron un descuido, no un patrón a copiar. | [ ] Planificada; requiere inspección previa de parámetros, no adelantar a T08. |
 | T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [ ] Planificada; no adelantar a T08. |
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [ ] Planificada, depende de las tareas anteriores y aprobación. |
@@ -929,7 +930,8 @@ abierta para revisión independiente.
 ## Incremento Local v0.5 — tareas aprobadas
 
 La spec v0.5 fue **aprobada explícitamente por Daniel el 23-dic-2026**.
-T08 está implementada y pendiente de revisión independiente.
+T08 fue implementada y revisada `APROBADO` retrospectivamente el
+24-dic-2026; T09 está habilitada para Codex.
 Esta aprobación **no** autoriza cambios en la base piloto. Cada tarea
 se implementa en su propia rama `task/tablero-Txx` y en una sola
 sesión, tras resolver sus dependencias. El revisor contrasta cada
@@ -940,7 +942,8 @@ anterior de T01–T07 no se reescribe.
 ### T08 — Packing SAP sin sumar `PACKING NUEVO`
 
 - [x] Implementada el 23-dic-2026 en `task/tablero-T08` desde
-  `main` limpio (`d1e8da4`). Pendiente de revisión independiente.
+  `main` limpio (`d1e8da4`). Revisión retrospectiva `APROBADO`
+  el 24-dic-2026; `b2785f3` ya estaba en `main` y `origin/main`.
 - **Fuente:** `spec.md` R10, R12, §4, §6.1, §7.3, C05.
 - **Alcance:** modificar solo el cálculo de Local para que picking y
   packing MP procedan de `3001`. Dejar intactos `PACKING NUEVO`, su
@@ -1028,9 +1031,40 @@ sin corte anterior, 504 y 625. El 22 dio 12882, 8075, 4807, 489,
   **157 de 157** en la copia. El control `python -m honda_operacion.movimientos`
   de `AGENTS.md` leyó 392, 1866 y 1773 filas. Se retiró la copia temporal.
 
+#### Revisión independiente de T08 — 24-dic-2026
+
+**Veredicto: `APROBADO` para T08.** La revisión fue posterior al merge:
+`main`, `origin/main` y `task/tablero-T08` ya apuntaban a `b2785f3`.
+Por ello `git diff main...HEAD` estaba vacío; se inspeccionó el diff
+`b2785f3^..b2785f3` y `git diff --check`, sin incidencias. El cambio
+excluye `PACKING NUEVO` del total y reparto de Local, conserva su detalle
+y no toca la carga, los permisos, las migraciones ni el cálculo de Recepción.
+La revisión no acredita una aprobación anterior al merge.
+
+Tras incorporar `data/MOVIMIENTOS.XLSX` (SHA-256
+`40e2ae04a432758cd1b8ecdc696a41703600fcc7ac953bc5616fb06db60d38c4`),
+se reejecutó en el árbol de trabajo
+`.venv/bin/python src/manage.py test honda_operacion`: **157/157**, OK;
+`test honda_operacion.test_tablero`: **42/42**, OK; ambos `manage.py check`,
+sin incidencias; `control_tablero --data-dir data`, packing **572** el
+02-12 y los ocho controles del 03-12 correctos. La lectura CLI de los
+tres archivos de MOVIMIENTOS dio 392, 1866 y 1773 filas. Las regresiones
+de T08 comparan los cuatro libros, totales por colaborador, completitud,
+repetición y conservación de huellas y filas.
+
+Lectura independiente del piloto original con SQLite
+`mode=ro&immutable=1` y `query_only=ON`: `quick_check` dio `ok` y
+`foreign_key_check`, cero filas. Los reportes MP `3001` activos sumaron
+**1187/1123** (21-12) y **950/770** (22-12); `PACKING NUEVO` conservó
+72 y 45 filas con huellas `7e7a09baed49…` y `ddab023acbf4…`.
+La huella SHA-256 del piloto antes y después fue
+`270fca46036fce1e0925e7ba83fbf88b60431841201a2eacaa391302ccb035e0`.
+Esta lectura no equivale a una carga ni autoriza escribir en el piloto.
+
 ### T09 — Atribución por colaborador
 
-- [ ] Pendiente; D04 y aprobación de v0.5 cumplidas. Espera revisión de T08.
+- [ ] Habilitada para Codex: D04, aprobación de v0.5 y revisión
+  `APROBADO` de T08 cumplidas. Aún no implementada.
 - **Fuente:** `spec.md` R05, R07, R15, §4, §6.1, C06.
 - **Alcance:** resolver picking y packing MP `3001` con la `Base!A:C`
   correspondiente al corte, conservar códigos SAP como texto y

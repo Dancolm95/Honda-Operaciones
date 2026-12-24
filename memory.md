@@ -1,6 +1,6 @@
 # Memoria de continuidad
 
-**Última actualización:** 2026-12-23
+**Última actualización:** 2026-12-24
 
 Bitácora para retomar el trabajo. No sustituye `AGENTS.md`, las specs ni las
 tareas. Se actualiza solo después de un avance verificado o de un bloqueo
@@ -9,7 +9,8 @@ comprobado.
 ## Estado actual
 
 - **TABLERO v0.5 (Local) aprobada explícitamente por Daniel el
-  23-dic-2026; T08 habilitada para Codex, sin implementación aún.** Daniel confirmó
+  23-dic-2026; T08 implementada y revisada `APROBADO` retrospectivamente
+  el 24-dic-2026; T09 habilitada para Codex.** Daniel confirmó
   que para todos los cortes el packing real de Local debe ser solo
   el MP de `3001`: el cierre 21-12 da 1123, no 1163; las 40
   líneas de `PACKING NUEVO` se conservan como origen, pero no se
@@ -17,7 +18,7 @@ comprobado.
   proyecciones horarias manuales generalmente iguales durante
   el mes, con cambios excepcionales por día. Se redactaron
   [spec v0.5](specs/tablero/spec.md) y
-  [T08–T12](specs/tablero/tasks.md#incremento-local-v05--tareas-propuestas-no-aprobadas)
+  [T08–T12](specs/tablero/tasks.md#incremento-local-v05--tareas-aprobadas)
   para Local; Recepción mantiene su MVP y HUB se planificará después.
   Los tres módulos se contemplan por etapas para contrastar
   con `Seguimiento`, sin dar por conciliadas las tablas que
@@ -31,10 +32,16 @@ comprobado.
   cinco crudos**, incluido `PACKING NUEVO` para extender
   funciones en el futuro. D03, D04 y D05 quedan resueltas
   para planificación; la causa de los 693 de la tabla del 22
-  sigue desconocida y no altera los 950 del SAP. Codex
-  implementa **solo T08** en `task/tablero-T08` desde árbol
-  limpio, con pruebas y commit local sin push; después corresponde
-  revisión independiente. No se autorizan escrituras en el piloto.
+  sigue desconocida y no altera los 950 del SAP. T08 (`b2785f3`)
+  ya estaba en `main` y `origin/main` al revisarse: el diff de
+  `main...HEAD` estaba vacío y se contrastó el commit con su padre.
+  La suite completa pasó **157/157**, TABLERO **42/42** y ambos `check`
+  sin incidencias. La lectura independiente del piloto confirmó
+  **1187/1123** para el 21 y **950/770** para el 22, con huella estable.
+  [Revisión T08](specs/tablero/tasks.md#revisión-independiente-de-t08--24-dic-2026).
+  Codex puede implementar **solo T09** en `task/tablero-T09` desde árbol
+  limpio, con pruebas y commit local sin push; no se autorizan escrituras
+  en el piloto.
 - **Contraste del 22-12 incorporado al borrador.** Los cinco crudos nuevos
   son legibles; MP `3001` da picking 950 y packing 770, igual a
   `Local!B7:B8`; la regla antigua sumaría 46 de `PACKING NUEVO`
@@ -61,8 +68,9 @@ comprobado.
   `main` cuando se revisó el 22-dic-2026; la revisión sobre
   `a1c38dc..46dfc6a` dio `APROBADO` y Daniel confirmó expresamente su
   aprobación. La suite completa pasó 155 pruebas y los checks local y de
-  ensayo no reportaron incidencias. La integración en la base piloto real
-  sigue sin verificar (sin migraciones ni cargas de TABLERO).
+  ensayo no reportaron incidencias. **Al cierre de T04**, la integración
+  en la base piloto real seguía sin verificar (sin migraciones ni cargas
+  de TABLERO).
   [Acta de T04](specs/tablero/tasks.md#revisión-de-t04--22-dic-2026).
 - **TABLERO T05, T06 y T06.1 revisadas `APROBADO`; T07 habilitada
   (22-dic-2026).** Daniel
@@ -76,7 +84,9 @@ comprobado.
   `APROBADO`, confirmado por Daniel. El respaldo previo sigue conservado;
   no se cargaron XLSX ni se alteraron cuentas en esa tarea. Daniel
   autorizó específicamente la escritura de cuentas de T07 en el piloto
-  original. T07 aún no se ejecutó; no se autorizaron cargas ni parámetros.
+  original. En ese momento T07 aún no se había ejecutado; las cuentas se
+  aplicaron después, según el estado actualizado arriba. No se autorizaron
+  cargas ni parámetros en T07.
   [Tareas](specs/tablero/tasks.md#puesta-en-marcha--tareas-definidas-el-22-dic-2026).
 - **V01 (PANEL) está cerrada.** Se implementó en `6ac27a5` (10-dic-2026
   16:51), se mergeó a `main` el 11-dic-2026 11:02 y se revisó formalmente ese
@@ -219,12 +229,14 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 
 ## Próximo paso
 
-**TABLERO — Codex puede ejecutar solo T07 en
-`productividad_piloto.sqlite3`.** T06.1 está revisada y Daniel autorizó
-por separado crear las cuentas previstas y habilitar `is_staff` para Alberto.
-Verificar y conservar un respaldo actual antes de escribir; no cargar XLSX
-ni parámetros ni adelantar otra tarea. La activación de contraseñas exige
-canal seguro y se documenta si queda pendiente. En paralelo, M05
+**TABLERO — Codex puede implementar solo T09** de
+[`specs/tablero/tasks.md`](specs/tablero/tasks.md#t09--atribución-por-colaborador)
+en `task/tablero-T09`, desde `main` limpio. T08 ya fue revisada
+`APROBADO`; T09 debe conservar la `Base` del día y no atribuir con la del
+anterior ni forzar los 693 del libro del 22 frente a los 950 del SAP.
+No cargar `Base` ni escribir en el piloto sin autorización específica.
+En paralelo, T07 sigue abierta para activación segura de lectores,
+verificación de ingreso real y revisión independiente. M05
 (MOVIMIENTOS) sigue pendiente de la
 comparación por centro de `LT22` y `MOVIMIENTOS-3` del 03-12, según la
 [tarea M05](specs/movimientos/tasks.md#m05--lt22-como-control-de-movimientos).
