@@ -10,7 +10,7 @@ comprobado.
 
 - **TABLERO v0.5 (Local) aprobada explícitamente por Daniel el
   23-dic-2026; T08–T11 implementadas, revisadas `APROBADO` y en
-  `main`; T12 habilitada para Codex.** Daniel confirmó
+  `main`; T12 implementada en `main`, pendiente de revisión.** Daniel confirmó
   que para todos los cortes el packing real de Local debe ser solo
   el MP de `3001`: el cierre 21-12 da 1123, no 1163; las 40
   líneas de `PACKING NUEVO` se conservan como origen, pero no se
@@ -50,9 +50,10 @@ comprobado.
   sintéticas, no acredita una serie histórica real. La migración
   `0014` se probó solo en base temporal: el piloto continúa en
   `0012`. [Revisión T11](specs/tablero/tasks.md#revisión-independiente-de-t11--24-dic-2026).
-  Codex puede implementar **solo T12** en `task/tablero-T12` desde
-  `main` limpio, con pruebas y commit local sin push. No se autorizan
-  escrituras en el piloto.
+  El 24-dic-2026, `git log -3 --oneline` en `main` confirmó el commit
+  `a76ae73` de [T12](specs/tablero/tasks.md#t12--pantalla-compacta-de-local).
+  Queda pendiente la revisión independiente. No se autorizan escrituras
+  en el piloto.
 - **Contraste del 22-12 incorporado al borrador.** Los cinco crudos nuevos
   son legibles; MP `3001` da picking 950 y packing 770, igual a
   `Local!B7:B8`; la regla antigua sumaría 46 de `PACKING NUEVO`
@@ -240,14 +241,16 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 
 ## Próximo paso
 
-**TABLERO — Codex puede implementar solo T12** de
-[`specs/tablero/tasks.md`](specs/tablero/tasks.md#t12--pantalla-compacta-de-local)
-en `task/tablero-T12`, desde `main` limpio. T08–T11 ya recibieron
-veredicto `APROBADO`. Mostrar metas y proyecciones solo si Alberto
-las ingresó, distinguir real observado por hora de «sin carga» y
-de cierres heredados sin hora, y retirar el detalle de transporte de
-Local sin perder sus archivos. No escribir en el piloto sin
-autorización específica.
+**TABLERO — Revisar [T12](specs/tablero/tasks.md#t12--pantalla-compacta-de-local)**
+con OpenCode (`/sdd-review tablero T12`). La implementación ya está en `main`.
+
+**Para generar las próximas tareas**, consultar los
+[siete pendientes priorizados del piloto y del inicio](specs/pendientes_operacion.md)
+del 24-dic-2026. Los dos primeros son las migraciones `0013` y `0014` y el
+inicio por áreas. El registro reúne las observaciones y preguntas abiertas
+para OpenCode. No modifica las especificaciones aprobadas ni autoriza
+escrituras en el piloto.
+
 En paralelo, T07 sigue abierta para activación segura de lectores,
 verificación de ingreso real y revisión independiente. M05
 (MOVIMIENTOS) sigue pendiente de la
