@@ -26,8 +26,8 @@ después con `Seguimiento` en sus propios alcances, sin dar por
 aprobadas fórmulas no conciliadas. No se habilitan cargas ni
 escrituras al piloto por el solo hecho de redactar estas tareas.
 T08 se revisó `APROBADO` retrospectivamente el 24-dic-2026 sobre
-`b2785f3`, ya en `main`. Queda habilitado el **handoff de T09 a Codex**
-en `task/tablero-T09` desde un árbol limpio. T07 permanece abierta para
+`b2785f3`, ya en `main`. **T09 implementada en `task/tablero-T09`**
+el 24-dic-2026, pendiente de revisión. T07 permanece abierta para
 activación segura, ingreso real y revisión independiente; T08 no la cierra.
 
 ## Resumen
@@ -43,7 +43,7 @@ activación segura, ingreso real y revisión independiente; T08 no la cierra.
 | T06.1 | Respaldar y migrar el piloto original | T06 revisada; autorización expresa para migrar el original | Respaldo externo a Git, íntegro y recuperable antes de escribir; migraciones pendientes aplicadas solo al piloto original identificado; datos previos conservados y evidencia posterior registrada. | [x] Ejecutada el 22-dic-2026; revisión `APROBADO` y confirmación explícita de Daniel. Respaldo conservado, 7 migraciones aplicadas, 0 pendientes. |
 | T07 | Habilitar cuentas operativas y de consulta | T05 y T06.1 revisadas; autorización específica para escribir cuentas | Alberto puede cargar y editar parámetros desde la web con su cuenta existente; Ricardo y Anderson solo ven Local y Recepción con sus cuentas individuales, sin otros permisos ni módulos. | [ ] Cuentas aplicadas, permisos verificados en el original y HTTP simulado conforme en copia el 22-dic-2026. Pendientes activación segura de lectores, ingreso real y revisión independiente. |
 | T08 | Separar packing SAP de `PACKING NUEVO` en Local | v0.5 aprobada | Local calcula packing y reparto por colaborador solo desde MP `3001`; el 21-12 da 1123, el 22-12 770, el 02-12 572 y el 03-12 570; no se pierden archivos ni cambia Recepción. | [x] Implementada el 23-dic-2026 (`b2785f3`); revisión retrospectiva `APROBADO` el 24-dic-2026, ya en `main`. |
-| T09 | Conciliar colaboradores con `Base` diaria | T08 revisada; v0.5 aprobada | Las tablas del 21 concilian con `Base` de ese día; las del 22 suman 950/770 desde SAP + `Base` del 22 y documentan que la tabla de picking del libro suma solo 693, sin ajustar ni asumir personas del 21. | [ ] Habilitada para Codex; aún no implementada. D04 resuelta para planificación. |
+| T09 | Conciliar colaboradores con `Base` diaria | T08 revisada; v0.5 aprobada | Las tablas del 21 concilian con `Base` de ese día; las del 22 suman 950/770 desde SAP + `Base` del 22 y documentan que la tabla de picking del libro suma solo 693, sin ajustar ni asumir personas del 21. | [x] Implementada el 24-dic-2026. Pendiente de revisión independiente. |
 | T10 | Componentes de meta y proyecciones manuales con historial | v0.5 aprobada; inspección de parámetros existentes | Alberto ingresa `2W`, `4W` y `OLVA` para cada indicador (total = suma), edita meta y solo las horas necesarias para una fecha, y consulta versiones anteriores; las proyecciones iguales del libro del 22 fueron un descuido, no un patrón a copiar. | [ ] Planificada; requiere inspección previa de parámetros, no adelantar a T08. |
 | T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [ ] Planificada; no adelantar a T08. |
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [ ] Planificada, depende de las tareas anteriores y aprobación. |
@@ -931,7 +931,7 @@ abierta para revisión independiente.
 
 La spec v0.5 fue **aprobada explícitamente por Daniel el 23-dic-2026**.
 T08 fue implementada y revisada `APROBADO` retrospectivamente el
-24-dic-2026; T09 está habilitada para Codex.
+24-dic-2026. T09 está implementada y pendiente de revisión.
 Esta aprobación **no** autoriza cambios en la base piloto. Cada tarea
 se implementa en su propia rama `task/tablero-Txx` y en una sola
 sesión, tras resolver sus dependencias. El revisor contrasta cada
@@ -1063,8 +1063,9 @@ Esta lectura no equivale a una carga ni autoriza escribir en el piloto.
 
 ### T09 — Atribución por colaborador
 
-- [ ] Habilitada para Codex: D04, aprobación de v0.5 y revisión
-  `APROBADO` de T08 cumplidas. Aún no implementada.
+- [x] Implementada el 24-dic-2026 en `task/tablero-T09` desde `main`
+  limpio (`db9043f`). D04 resuelta, v0.5 aprobada y T08 revisada
+  `APROBADO`. Pendiente de revisión independiente.
 - **Fuente:** `spec.md` R05, R07, R15, §4, §6.1, C06.
 - **Alcance:** resolver picking y packing MP `3001` con la `Base!A:C`
   correspondiente al corte, conservar códigos SAP como texto y
@@ -1090,6 +1091,84 @@ Esta lectura no equivale a una carga ni autoriza escribir en el piloto.
 - **Evidencia:** casos con maestra confirmada, ausente y ambigua;
   comparación por persona con libro y crudo, pruebas y ambos `check`.
   Una copia de ensayo no prueba vigencia de la maestra en el piloto.
+
+#### Evidencia de T09 — 24-dic-2026
+
+**Vigencia y atribución.** La carga de SAP y la consulta de Local buscan
+la versión vigente de `Base` solo en la fecha explícita de `CargaTablero`.
+El formulario identifica el Seguimiento del día. Si la huella del libro
+completo ya está vinculada a otro corte, se rechaza la carga íntegra,
+incluso al renombrarlo. Dos libros distintos pueden compartir los valores
+de `Base!A:C`, como el 02 y el 03. Se conservan la repetición y la
+corrección del mismo día, sin migración ni cambios al origen.
+
+**Contraste por persona.** Se usaron los cinco crudos y el Seguimiento
+de cada día en la base temporal de Django. Se compararon los repartos
+de `/local/` con `Local!E17:F28` y `E48:F69`, incluidos los totales
+`F28` y `F69`. Se cotejaron todos los nombres con aporte en cualquiera
+de las dos fuentes. El libro incluye algunas filas en cero y omite otras.
+Una lectura independiente de los XLSX con `openpyxl` en modo de solo
+lectura y valores guardados reprodujo los resultados. Huellas SHA-256
+abreviadas a 12 caracteres.
+
+| Diciembre 2026 | 3001 | Seguimiento | MP + Base del día, picking / packing | Tablas del libro | Diferencia |
+| --- | --- | --- | ---: | ---: | ---: |
+| 21 | `3001-4.xlsx` · `6ae55e84eef6` | `0861af7d40b9` | 1187 / 1123 | 1187 / 1123 | 0 / 0 |
+| 22 | `3001-22.xlsx` · `73a38cde238c` | `8cc2f08d893e` | 950 / 770 | 693 / 770 | +257 / 0 |
+
+El 21 ambas tablas coinciden por colaborador. Peña suma 30 de picking
+entre dos códigos (2 + 28). El 22 su packing suma 180 (1 + 179) y
+todo el packing concilia. `SPT09701` figura a nombre de Bazan el 21
+(`Base!A46:C46`, sin fila en el 3001 de ese día) y de Villate el 22
+(`Base!A52:C52`, 33 líneas de picking en `Sheet1!D33` del 3001).
+
+| Picking del 22 | SAP + Base del 22 | Tabla del libro | Diferencia |
+| --- | ---: | ---: | ---: |
+| Cabrera | 49 | Ausente | +49 |
+| Castañeda | 170 | 131 | +39 |
+| Inaga | 122 | 84 | +38 |
+| Negrette | 119 | 102 | +17 |
+| Paez | 90 | 6 | +84 |
+| Rosales | 152 | 149 | +3 |
+| Villate | 33 | 6 | +27 |
+
+Las demás cantidades coinciden. Se conservan los **950** de SAP,
+también publicados en `Local!B7`. La diferencia frente a los **693**
+de `F28` es **257**. La causa sigue sin confirmar. No se ajustaron datos.
+
+**Antecedente (§7.3).** Se revisó `limpiar_transformar_datos` de
+`src/etl/jobs/usuarios.py` y `produccion.py` del ETL anterior. El primero
+filtra SPT y concatena nombre y apellido, sin resolver vigencia diaria.
+Con el filtro SPT del segundo, el picking de los mismos crudos suma
+1197 y 972 antes de excluir las 10 y 22 líneas de Kits (`SPT09567`)
+por R11. Se mantiene la clasificación de TABLERO. Por R15 y D04,
+aprobadas por Daniel el 23-dic, se toma la persona única de `Base!A:C`
+del día. No intervienen los alias de transporte ni `PACKING NUEVO`.
+
+**Regresiones.** Con Base del 21 y sin la del 22, el recibo y Local
+indican «Base pendiente» y el 22 conserva 950/770 en «Sin asignar».
+Al aportar solo la Base del 22 se resuelve el reparto sin reescribir SAP
+ni cambiar el 21. Una corrección controlada del 03 con un código ambiguo
+y otro ausente agrupa 16/381 en una fila visible por indicador. Se
+comprobaron el orden descendente, el desempate por nombre, los espacios
+y ceros de ` SPT00001 ` en los dos orígenes y que repetir la versión
+inicial no desplace la corregida.
+
+**Verificación del 24-dic-2026**
+
+- `.venv/bin/python src/manage.py test honda_operacion.test_tablero`
+  pasó **46/46** y `.venv/bin/python src/manage.py test honda_operacion`
+  pasó **161/161** en el árbol de trabajo.
+- `.venv/bin/python src/manage.py check` y
+  `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`
+  terminaron sin incidencias.
+- `.venv/bin/python src/manage.py control_tablero --data-dir data`
+  confirmó packing 572 el 02 y los ocho controles del 03. La lectura de
+  MOVIMIENTOS de `AGENTS.md` dio 392, 1866 y 1773 filas.
+- `git diff --check` sin incidencias. Sin carga de Base ni escrituras
+  en el piloto. `shasum -a 256 productividad_piloto.sqlite3` dio
+  `270fca46036fce1e0925e7ba83fbf88b60431841201a2eacaa391302ccb035e0`
+  antes y después. Las pruebas no acreditan una Base vigente en el piloto.
 
 ### T10 — Meta diaria y proyecciones manuales
 

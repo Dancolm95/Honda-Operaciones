@@ -25,13 +25,15 @@ from .models import (
     ParametroLocal, ReporteProductividad,
 )
 from .productividad import leer_hoja
-from .tablero import BASE, PACKING, PENDIENTES, EXPORTACION, archivo_vigente, obtener_corte
+from .tablero import BASE, CRUDOS, PACKING, PENDIENTES, EXPORTACION, archivo_vigente, obtener_corte
 from .test_ingesta import editar_hojas, poner_celda
 
 
 DATA = settings.BASE_DIR / "data"
 DIA02 = date(2026, 12, 2)
 DIA03 = date(2026, 12, 3)
+DIA21 = date(2026, 12, 21)
+DIA22 = date(2026, 12, 22)
 
 
 def archivo_editado(ruta, cambios):
@@ -90,7 +92,7 @@ class TableroTests(TestCase):
         resultado = obtener_corte(DIA03)
         self.assertEqual({campo: resultado[campo] for campo in CONTROL_03}, CONTROL_03)
         self.assertEqual(resultado["estado"], "carga completa")
-        self.assertFalse(resultado["base_pendiente"])
+        self.assertTrue(resultado["base_pendiente"])
         self.assertEqual(len(resultado["detalle_packing"]), 47)
         self.assertEqual(sum(resultado["picking_por_persona"].values()), 429)
         self.assertEqual(sum(resultado["packing_por_persona"].values()), 570)
@@ -156,7 +158,9 @@ class TableroTests(TestCase):
         resultado = obtener_corte(DIA03)
         self.assertEqual(resultado["picking_por_persona"], {"Sin asignar": 429})
         self.assertEqual(resultado["packing"], 570)
-        self.cargar(2, omitir=("3001", "3005", PACKING, PENDIENTES, EXPORTACION))
+        self.cargar(2, omitir=CRUDOS)
+        self.assertEqual(obtener_corte(DIA03), resultado)
+        self.cargar(3, omitir=CRUDOS)
         self.assertFalse(obtener_corte(DIA03)["base_pendiente"])
 
     def test_carga_sin_sap_conserva_crudos_sin_crear_productividad(self):
@@ -313,6 +317,108 @@ class TableroTests(TestCase):
                     self.assertEqual(sum(indicador["personas"].values()), total)
                     self.assertContains(respuesta, f'<strong class="total">{total}</strong>', html=True)
                 self.assertEqual(self.estado_crudos(), crudos)
+
+    def test_local_base_diaria_pendiente_y_posterior_sin_reescribir_sap(self):
+        self.cargar(21)
+        anterior = obtener_corte(DIA21)
+        recibo = self.cargar(22, omitir=(BASE,))
+        self.assertContains(recibo, "Base pendiente")
+        respuesta = self.client.get(reverse("local"))
+        self.assertContains(respuesta, "Base pendiente")
+        resultado = respuesta.context["resultado"]
+        self.assertEqual(resultado["picking_por_persona"], {"Sin asignar": 950})
+        self.assertEqual(resultado["packing_por_persona"], {"Sin asignar": 770})
+        reporte = ReporteProductividad.objects.get(cierre__fecha_operativa=DIA22, centro="3001")
+        filas = reporte.filas
+        self.assertTrue(all(f["persona_base"] is None for f in filas if f["categoria"] == "MP"))
+
+        self.cargar(22, omitir=CRUDOS)
+        actualizado = obtener_corte(DIA22)
+        self.assertFalse(actualizado["base_pendiente"])
+        self.assertEqual(actualizado["picking_por_persona"]["VILLATE VILLALOBOS JULLIET MARICELL"], 33)
+        self.assertNotIn("BAZAN URRUTIA ANDRES", actualizado["picking_por_persona"])
+        self.assertEqual(obtener_corte(DIA21), anterior)
+        reporte.refresh_from_db()
+        self.assertEqual(reporte.filas, filas)
+
+    def test_base_del_mismo_libro_no_se_reutiliza_en_otro_corte(self):
+        self.cargar(21, omitir=CRUDOS)
+        anterior = self.estado_crudos()
+        datos = self.datos(22)
+        datos["base"] = SimpleUploadedFile("copia.xlsx", archivos_control(DATA, 21)[BASE].read_bytes())
+        respuesta = self.client.post(self.url, datos)
+        self.assertContains(respuesta, "Base ya registrada para otro corte")
+        self.assertEqual(self.estado_crudos(), anterior)
+
+    def test_local_reparto_contra_seguimiento_de_cada_dia(self):
+        diferencias_22 = {
+            "CABRERA JAVIER ROBERT SMITH": 49,
+            "CASTAÑEDA LLERENA JUMALAY SHANTAL": 39,
+            "INAGA GUTIERREZ MICHEL ANDREINA": 38,
+            "NEGRETTE ACOSTA ANTONY DEIVI": 17,
+            "PAEZ JAUREGUI ANGEL ARTURO": 84,
+            "ROSALES ESTRELLA JHOSVET RAFAEL": 3,
+            "VILLATE VILLALOBOS JULLIET MARICELL": 27,
+        }
+        for corte, persona, picking, packing in (
+            (DIA21, "BAZAN URRUTIA ANDRES", 1187, 1123),
+            (DIA22, "VILLATE VILLALOBOS JULLIET MARICELL", 950, 770),
+        ):
+            self.cargar(corte.day)
+            libro = leer_hoja(archivos_control(DATA, corte.day)[BASE], "Local")
+            base = archivo_vigente(corte, BASE)
+            self.assertEqual([f["celdas"]["C"] for f in base.filas
+                              if f["celdas"].get("A") == "SPT09701"], [persona])
+            resultado = self.client.get(reverse("local")).context["resultado"]
+            for actividad, inicio, fin, total in (("picking", 18, 28, picking), ("packing", 49, 69, packing)):
+                with self.subTest(corte=corte, actividad=actividad):
+                    tabla = {libro[i]["E"].strip(): int(libro[i]["F"]) for i in range(inicio, fin)
+                             if libro.get(i, {}).get("E", "").strip()}
+                    reparto = resultado[f"{actividad}_por_persona"]
+                    self.assertEqual(sum(tabla.values()), int(libro[fin]["F"]))
+                    self.assertEqual(sum(reparto.values()), total)
+                    self.assertEqual(resultado[actividad], total)
+                    # El libro incluye algunos ceros y omite otros. Comparamos toda línea aportada.
+                    diferencias = {nombre: reparto.get(nombre, 0) - tabla.get(nombre, 0)
+                                   for nombre in reparto.keys() | tabla.keys()
+                                   if reparto.get(nombre, 0) != tabla.get(nombre, 0)}
+                    if corte == DIA22 and actividad == "picking":
+                        self.assertEqual(sum(tabla.values()), 693)
+                        self.assertEqual(diferencias, diferencias_22)
+                        self.assertEqual(sum(diferencias.values()), 257)
+                    else:
+                        self.assertEqual(diferencias, {})
+
+    def test_local_agrupa_ambiguos_y_ausentes_y_ordena_por_lineas_y_nombre(self):
+        def editar_base(hoja):
+            poner_celda(hoja, "A2", "SPT09528")  # Segunda persona para el código de la fila 24.
+            poner_celda(hoja, "A13", "")  # Sin entrada para SPT09576.
+            poner_celda(hoja, "A15", " SPT00001 ")
+            poner_celda(hoja, "C15", "Zeta")
+            poner_celda(hoja, "C29", "Alfa")
+
+        base = SimpleUploadedFile("base.xlsx", editar_hojas({BASE: editar_base}))
+        sap = archivo_editado(archivos_control(DATA, 3)["3001"], {
+            "A8": " SPT00001 ", "D8": "11", "E8": "137",
+        })
+        self.cargar(3, cambios={"reporte_3001": sap})
+        self.cargar(3, omitir=CRUDOS, cambios={"base": base})
+        self.cargar(3, omitir=CRUDOS)  # Repetir la versión inicial no desplaza la corregida.
+        reporte = ReporteProductividad.objects.get(centro="3001")
+        fila = next(f for f in reporte.filas if f["fila"] == 8)
+        self.assertEqual(fila["codigo_sap_original"], " SPT00001 ")
+        maestra = archivo_vigente(DIA03, BASE)
+        self.assertEqual(next(f for f in maestra.filas if f["fila"] == 15)["celdas"]["A"], " SPT00001 ")
+        respuesta = self.client.get(reverse("local"))
+        for indicador, sin_asignar, empate in zip(
+            respuesta.context["indicadores"], (16, 381), (11, 137), strict=True,
+        ):
+            personas = indicador["personas"]
+            self.assertEqual(personas["Sin asignar"], sin_asignar)
+            self.assertEqual(list(personas.values()), sorted(personas.values(), reverse=True))
+            self.assertEqual([nombre for nombre, valor in personas.items() if valor == empate], ["Alfa", "Zeta"])
+            self.assertContains(respuesta, f'<tr><th scope="row" class="texto">Sin asignar</th>'
+                                f'<td>{sin_asignar}</td></tr>', html=True)
 
     def test_local_exige_packing_nuevo_y_repetirlo_no_suma_lineas(self):
         self.cargar(2, omitir=(PACKING, BASE))

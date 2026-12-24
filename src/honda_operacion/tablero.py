@@ -185,6 +185,10 @@ def persona_unica(candidatos):
     return resolver_asignacion_base("", candidatos, {})[0] or SIN_ASIGNAR
 
 
+def ordenar_reparto(cantidades):
+    return dict(sorted(cantidades.items(), key=lambda par: (-par[1], par[0])))
+
+
 def calcular(crudos, base=None, exportacion_anterior=None):
     faltantes = [tipo for tipo in CRUDOS if tipo not in crudos]
     resultado = {"estado": "carga incompleta" if faltantes else "carga completa",
@@ -214,7 +218,8 @@ def calcular(crudos, base=None, exportacion_anterior=None):
         creacion=None if exportacion_anterior is None else avanzado - conteo(exportacion_anterior, "I"),
         reposicion=sum(fila["recepcion"] for fila in local + exportacion),
         pendiente_reposicion=pendiente_reposicion,
-        picking_por_persona=dict(picking_por_persona), packing_por_persona=dict(packing_por_persona),
+        picking_por_persona=ordenar_reparto(picking_por_persona),
+        packing_por_persona=ordenar_reparto(packing_por_persona),
         detalle_packing=detalle, facturas=[{**fila, "fecha_inicio": fecha_presentacion(fila["celdas"].get("M", "")),
                                          "fecha_fin": fecha_presentacion(fila["celdas"].get("N", ""))} for fila in facturas],
     )
@@ -231,9 +236,7 @@ def archivo_vigente(corte, tipo):
 
 
 def base_vigente(corte):
-    fecha = (CargaTablero.objects.filter(corte__lte=corte, archivo__tipo=BASE)
-             .order_by("-corte").values_list("corte", flat=True).first())
-    return archivo_vigente(fecha, BASE) if fecha is not None else None
+    return archivo_vigente(corte, BASE)
 
 
 @transaction.atomic

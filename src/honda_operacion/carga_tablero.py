@@ -41,7 +41,7 @@ class FormularioTablero(forms.Form):
     packing = libro_opcional(PACKING)
     pendientes = libro_opcional(PENDIENTES)
     exportacion = libro_opcional(EXPORTACION)
-    base = libro_opcional("Base (opcional)")
+    base = libro_opcional("Base del Seguimiento del día del corte (opcional)")
 
     def importar(self, usuario, carpeta):
         rutas = {}
@@ -64,6 +64,8 @@ def registrar_archivo(corte, tipo, ruta, sha, filas, usuario):
     )
     if archivo.tipo != tipo:
         raise ValueError(f"{ruta.name}: ya se cargó este archivo como {archivo.tipo}.")
+    if tipo == BASE and archivo.cargas.exclude(corte=corte).exists():
+        raise ValueError(f"{ruta.name}: Base ya registrada para otro corte. Adjunta el Seguimiento del día.")
     CargaTablero.objects.create(archivo=archivo, corte=corte, usuario=usuario, repetida=not creado)
 
 
