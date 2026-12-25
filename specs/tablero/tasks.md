@@ -30,8 +30,10 @@ T08 se revisó `APROBADO` retrospectivamente el 24-dic-2026 sobre
 veredicto `APROBADO` el 24-dic-2026; ambos commits ya están en `main`,
 pero las migraciones de T10 se probaron solo en bases temporales.
 T11 (`44a63de`) recibió veredicto `APROBADO` el 24-dic-2026,
-ya en `main`. T12 se implementó el 24-dic-2026 en `task/tablero-T12`
-y queda pendiente de revisión. No se autorizaron escrituras en el piloto.
+ya en `main`. T12 se implementó el 24-dic-2026 en `task/tablero-T12`;
+Daniel confirmó su aprobación y merge a `main` (`a76ae73`).
+No consta un acta de revisión independiente de T12 ni se autorizaron
+escrituras en el piloto.
 T07 permanece abierta para activación segura, ingreso real y
 revisión independiente; este handoff no la cierra.
 
@@ -51,7 +53,7 @@ revisión independiente; este handoff no la cierra.
 | T09 | Conciliar colaboradores con `Base` diaria | T08 revisada; v0.5 aprobada | Las tablas del 21 concilian con `Base` de ese día; las del 22 suman 950/770 desde SAP + `Base` del 22 y documentan que la tabla de picking del libro suma solo 693, sin ajustar ni asumir personas del 21. | [x] Implementada el 24-dic-2026 (`4e98b23`); revisión `APROBADO` el 24-dic-2026, ya en `main`. |
 | T10 | Componentes de meta y proyecciones manuales con historial | v0.5 aprobada; inspección de parámetros existentes | Alberto ingresa `2W`, `4W` y `OLVA` para cada indicador (total = suma), edita meta y solo las horas necesarias para una fecha, y consulta versiones anteriores; las proyecciones iguales del libro del 22 fueron un descuido, no un patrón a copiar. | [x] Implementada el 24-dic-2026 (`43531dc`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración no aplicada al piloto. |
 | T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [x] Implementada el 24-dic-2026 (`44a63de`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración solo en base temporal. |
-| T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [x] Implementada el 24-dic-2026 en `task/tablero-T12`. Pendiente de revisión. |
+| T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [x] Implementada el 24-dic-2026 (`a76ae73`), aprobada y mergeada en `main` según confirmación de Daniel. Sin acta de revisión independiente documentada. |
 
 ## Detalle de tareas
 
@@ -936,7 +938,8 @@ abierta para revisión independiente.
 
 La spec v0.5 fue **aprobada explícitamente por Daniel el 23-dic-2026**.
 T08–T11 fueron implementadas y revisadas `APROBADO` el
-24-dic-2026. T12 está implementada y pendiente de revisión.
+24-dic-2026. T12 está implementada y mergeada en `main`, con aprobación
+confirmada por Daniel; no consta un acta de revisión independiente.
 Esta aprobación **no** autoriza cambios en la base piloto. Cada tarea
 se implementa en su propia rama `task/tablero-Txx` y en una sola
 sesión, tras resolver sus dependencias. El revisor contrasta cada
@@ -1483,7 +1486,8 @@ escrituras en él.
 
 - [x] Implementada el 24-dic-2026 en `task/tablero-T12` desde `main`
   limpio (`8dc98e6`), con v0.5 aprobada y T08–T11 revisadas
-  `APROBADO`. Pendiente de revisión independiente.
+  `APROBADO`. Daniel confirmó después su aprobación y merge a `main`
+  (`a76ae73`); no consta un acta de revisión independiente.
 - **Fuente:** `spec.md` R05, R06, R12–R15, §6.1, C07–C08.
 - **Alcance:** reorganizar `/local/` para mostrar picking y packing
   reales, meta diaria, avance y proyecciones manuales por hora junto
@@ -1568,3 +1572,12 @@ en v0.4. Según R12–R15 aprobadas por Daniel el 23-dic, Local muestra
   planes v0.4 y última migración de la aplicación `0012`. T12 no
   inició sesión, escribió ni migró el piloto. No se acreditó despliegue
   ni ingreso operativo. T07 sigue abierta.
+
+#### Estado posterior de T12 — 24-dic-2026
+
+Daniel confirmó en esta conversación que T12 ya fue aprobada y mergeada
+en `main`. Se verificó que `main` contiene `a76ae73`, commit de T12,
+con el árbol de trabajo limpio antes de esta actualización documental.
+La evidencia de implementación consta arriba; no se registra un veredicto
+de revisión independiente sin su acta. El merge no acredita despliegue
+en el piloto ni autoriza aplicar las migraciones `0013` y `0014`.

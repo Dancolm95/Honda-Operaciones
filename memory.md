@@ -10,7 +10,8 @@ comprobado.
 
 - **TABLERO v0.5 (Local) aprobada explícitamente por Daniel el
   23-dic-2026; T08–T11 implementadas, revisadas `APROBADO` y en
-  `main`; T12 implementada en `main`, pendiente de revisión.** Daniel confirmó
+  `main`; T12 aprobada y mergeada en `main` según confirmación posterior
+  de Daniel, sin acta de revisión independiente documentada.** Daniel confirmó
   que para todos los cortes el packing real de Local debe ser solo
   el MP de `3001`: el cierre 21-12 da 1123, no 1163; las 40
   líneas de `PACKING NUEVO` se conservan como origen, pero no se
@@ -50,10 +51,10 @@ comprobado.
   sintéticas, no acredita una serie histórica real. La migración
   `0014` se probó solo en base temporal: el piloto continúa en
   `0012`. [Revisión T11](specs/tablero/tasks.md#revisión-independiente-de-t11--24-dic-2026).
-  El 24-dic-2026, `git log -3 --oneline` en `main` confirmó el commit
-  `a76ae73` de [T12](specs/tablero/tasks.md#t12--pantalla-compacta-de-local).
-  Queda pendiente la revisión independiente. No se autorizan escrituras
-  en el piloto.
+  El 24-dic-2026, `main` contiene el commit `a76ae73` de
+  [T12](specs/tablero/tasks.md#t12--pantalla-compacta-de-local).
+  Daniel confirmó su aprobación y merge; no consta un acta de revisión
+  independiente. No se autorizan escrituras en el piloto.
 - **Contraste del 22-12 incorporado al borrador.** Los cinco crudos nuevos
   son legibles; MP `3001` da picking 950 y packing 770, igual a
   `Local!B7:B8`; la regla antigua sumaría 46 de `PACKING NUEVO`
@@ -241,8 +242,9 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 
 ## Próximo paso
 
-**TABLERO — Revisar [T12](specs/tablero/tasks.md#t12--pantalla-compacta-de-local)**
-con OpenCode (`/sdd-review tablero T12`). La implementación ya está en `main`.
+**TABLERO — T12 aprobada y en `main` por confirmación de Daniel.**
+Si se necesita acreditar la revisión independiente, registrar su acta
+sin inferir un veredicto de la aprobación comunicada.
 
 **Para generar las próximas tareas**, consultar los
 [siete pendientes priorizados del piloto y del inicio](specs/pendientes_operacion.md)
