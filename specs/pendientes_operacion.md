@@ -5,7 +5,16 @@
 Estas siete observaciones provienen de las notas de Daniel sobre el uso de la
 aplicación. El orden refleja el riesgo para el piloto y el impacto en el trabajo
 diario de Alberto. Las propuestas y preguntas sirven para preparar las tareas
-con OpenCode. Quedan pendientes de aprobación y no autorizan cambios en el piloto.
+con OpenCode. Salvo el punto 1, quedan pendientes de aprobación; este registro
+no autoriza cambios nuevos en el piloto.
+
+**Seguimiento (24-dic-2026):** el punto 1 se definió como
+[TABLERO T13](tablero/tasks.md#t13--respaldo-y-aplicación-de-0013-y-0014-al-piloto),
+se aprobó y autorizó expresamente, se aplicó en el piloto original y recibió
+[revisión independiente `APROBADO`](tablero/tasks.md#revisión-independiente-de-t13--24-dic-2026).
+Quedan por definir los puntos 2–7; no se convierten en tareas aprobadas
+por su presencia en esta lista. T13 no acreditó una carga horaria real
+ni cerró T07.
 
 ## Prioridades propuestas
 
@@ -21,7 +30,7 @@ con OpenCode. Quedan pendientes de aprobación y no autorizan cambios en el pilo
 
 ## Qué aclarar antes de generar las tareas
 
-### 1. Migraciones del piloto · TABLERO
+### 1. Migraciones del piloto · TABLERO (resuelto por T13)
 
 El 24-dic-2026 se consultó `django_migrations` con `sqlite3 -readonly`.
 La última migración registrada de `honda_operacion` era `0012_parametro_factura`.
@@ -34,12 +43,20 @@ Prever respaldo recuperable, comprobación de datos previos y validación de
 metas y cargas horarias en copia. La autorización anterior cubrió hasta
 `0012`. Para escribir en el piloto se requiere autorización específica.
 
+**Estado posterior:** Daniel autorizó específicamente `0013` y `0014` en
+T13. El piloto llegó a `0014` con respaldo recuperable y revisión
+independiente de conservación de los datos anteriores. El párrafo previo
+describe el estado **antes** de T13, no un bloqueo vigente. No se cargaron
+metas ni conjuntos horarios reales en esa tarea.
+
 ### 2. Inicio por áreas e identidad visual · PANEL y TABLERO
 
 La [versión aprobada de PANEL](panel/spec.md) prioriza el estado de
 las fuentes y excluye indicadores. Cambiar esa prioridad requiere revisar la
-especificación y obtener aprobación. Local tiene una vista horaria pendiente
-de revisión en T12. Recepción conserva su versión inicial y HUB está por definir.
+especificación y obtener aprobación. Local tiene una vista horaria T12
+aprobada y mergeada según confirmación de Daniel, sin acta de revisión
+independiente documentada. Recepción conserva su versión inicial y HUB
+está por definir.
 
 - ¿Qué dato o gráfico necesita ver Alberto primero en cada área? Para Local,
   considerar meta, proyección y real de la última hora cargada.

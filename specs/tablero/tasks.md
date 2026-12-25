@@ -40,6 +40,9 @@ Daniel aprobó explícitamente T13 y autorizó la escritura de las migraciones
 `0013` y `0014` en el piloto original el 24-dic-2026, en esta conversación.
 La ejecución sigue condicionada a sus comprobaciones previas; la autorización
 no incluye cargar datos ni modificar cuentas.
+T13 se ejecutó en `main` (`029e24e`) y recibió revisión independiente
+`APROBADO` el 24-dic-2026 para su alcance de migración; no acredita ingresos
+HTTP reales ni una serie histórica horaria. T07 permanece abierta.
 
 ## Resumen
 
@@ -58,7 +61,7 @@ no incluye cargar datos ni modificar cuentas.
 | T10 | Componentes de meta y proyecciones manuales con historial | v0.5 aprobada; inspección de parámetros existentes | Alberto ingresa `2W`, `4W` y `OLVA` para cada indicador (total = suma), edita meta y solo las horas necesarias para una fecha, y consulta versiones anteriores; las proyecciones iguales del libro del 22 fueron un descuido, no un patrón a copiar. | [x] Implementada el 24-dic-2026 (`43531dc`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración no aplicada al piloto. |
 | T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [x] Implementada el 24-dic-2026 (`44a63de`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración solo en base temporal. |
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [x] Implementada el 24-dic-2026 (`a76ae73`), aprobada y mergeada en `main` según confirmación de Daniel. Sin acta de revisión independiente documentada. |
-| T13 | Preparar y aplicar `0013` y `0014` al piloto original | T10–T11 revisadas, código en `main`; T13 y escritura de ambas migraciones aprobadas el 24-dic-2026 | Estado y plan verificados; respaldo recuperable y ensayo conforme en copia; migraciones previstas aplicadas y datos previos preservados en el original, con comprobaciones posteriores. | [ ] Ejecutada en el original el 24-dic-2026. Controles conformes. Abierta hasta revisión independiente. |
+| T13 | Preparar y aplicar `0013` y `0014` al piloto original | T10–T11 revisadas, código en `main`; T13 y escritura de ambas migraciones aprobadas el 24-dic-2026 | Estado y plan verificados; respaldo recuperable y ensayo conforme en copia; migraciones previstas aplicadas y datos previos preservados en el original, con comprobaciones posteriores. | [x] Ejecutada en el original el 24-dic-2026 (`029e24e`); revisión independiente `APROBADO` para migración y conservación de datos. Sin prueba de ingreso real ni serie horaria. |
 
 ## Detalle de tareas
 
@@ -1862,3 +1865,38 @@ Los cortes 02 y 03 siguieron incompletos. Recepción del 22 conservó
   Se conservó el piloto migrado sin restaurarlo. No se eliminaron cargas,
   se ingresaron parámetros ni se cambiaron cuentas. T07 sigue abierta.
   T13 espera revisión independiente.
+
+#### Revisión independiente de T13 — 24-dic-2026
+
+**Veredicto: `APROBADO` para la aplicación de `0013` y `0014` y conservación
+de los datos previos.** `main` ya contenía el commit documental `029e24e`
+al revisar: `git diff main...HEAD` estaba vacío, por lo que se contrastó
+ese commit con su padre y el «Hecho cuando» de T13. Árbol limpio;
+el commit solo añadió evidencia en este `tasks.md`. La aprobación y la
+autorización de Daniel constan arriba; no se infieren autorizaciones para
+cargas, borrados o cuentas.
+
+- Revisión independiente en **solo lectura** de original y respaldo T13:
+  SHA-256 `89f0ce37ad59d60d4b5a05da7aeb7ade14e5757ab22233c1d55cf657bc95ed01`
+  y `cfc2784ab5907a6e027aef67e4e29221055b4f86bb4117f413a03d0e8e06d85c`,
+  respectivamente, coincidentes con la evidencia de ejecución.
+  `PRAGMA integrity_check` devolvió `ok` y `foreign_key_check` cero
+  infracciones en ambos. El respaldo se recuperó en memoria y pasó
+  ambos controles; su última migración era `0012_parametro_factura`.
+- La comparación independiente de filas con multiplicidad confirmó
+  igualdad de las **22 tablas anteriores de datos** (excluidos catálogos
+  y `django_migrations`). En el original aparecen solo las dos migraciones
+  nuevas de `honda_operacion`, `0013_metas_local` y
+  `0014_conjuntos_horarios`; las cinco tablas nuevas están vacías.
+  Migraciones totales 30→32, tipos de contenido 20→25 y permisos de
+  catálogo 86→106. No se detectó pérdida ni cambio de datos anteriores.
+- Reejecución: `.venv/bin/python -B src/manage.py test honda_operacion`
+  **179/179**, ambos `manage.py check` sin incidencias y lectura de los
+  tres MOVIMIENTOS **392/1866/1773** filas. Se usó clave de prueba en
+  entorno para evitar escribir la clave local. La huella del piloto siguió
+  igual después; estas pruebas usan base temporal y no sustituyen la
+  comparación independiente del original.
+- **Límites:** no se reprodujo retrospectivamente el bloqueo exclusivo
+  durante la escritura, ni se hizo ingreso HTTP real, carga operativa o
+  serie horaria real. El respaldo y los controles constan; la revisión
+  no cierra T07 ni autoriza nuevas escrituras en el piloto.

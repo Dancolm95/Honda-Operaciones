@@ -8,19 +8,20 @@ comprobado.
 
 ## Estado actual
 
-- **T13 (TABLERO) aprobada y autorizada por Daniel el 24-dic-2026,
-  pendiente de reconciliación previa a la escritura.** La lectura en solo lectura
-  confirmó que continúa en `0012`, con integridad correcta, pero su huella
-  cambió desde T12 y ahora hay archivos y cargas TABLERO adicionales,
-  además de nuevos cierres y reportes. Daniel confirmó que hizo algunas
-  cargas de prueba y no necesita conservarlas; no solicitó una eliminación
-  concreta. Aún deben identificarse todas las diferencias antes de escribir.
-  Ver
-  [lectura previa de T13](specs/tablero/tasks.md#lectura-previa-de-t13--24-dic-2026-bloqueo-antes-de-la-ejecución).
-  No se aplicaron `0013`/`0014` ni se escribió en el original. Antes de
-  migrar, Codex debe reconciliar el estado nuevo en solo lectura y ensayar
-  en copia; la autorización no dispensa las comprobaciones previas ni
-  incluye borrar cargas.
+- **T13 (TABLERO) aplicada al piloto y revisada `APROBADO` el
+  24-dic-2026.** Daniel aprobó la tarea y autorizó expresamente `0013` y
+  `0014`; Codex reconcilió en lectura las cargas de prueba y sesiones,
+  ensayó en copias, conservó un respaldo recuperable y migró el original
+  hasta `0014` sin borrar cargas ni modificar cuentas. El commit
+  documental `029e24e` registra la ejecución. En la
+  [revisión independiente](specs/tablero/tasks.md#revisión-independiente-de-t13--24-dic-2026)
+  se recuperó el respaldo en memoria, se compararon 22 tablas de datos
+  anteriores sin diferencias y se confirmaron dos migraciones y cinco
+  tablas nuevas vacías en el original. Pasaron 179 pruebas, ambos `check`
+  y los tres controles MOVIMIENTOS; la huella del piloto siguió estable.
+  No se verificaron ingreso HTTP real, carga horaria operativa ni serie
+  horaria histórica. El servidor quedó apagado por indicación de Daniel.
+  La migración no cierra T07 ni autoriza nuevas escrituras.
 - **TABLERO v0.5 (Local) aprobada explícitamente por Daniel el
   23-dic-2026; T08–T11 implementadas, revisadas `APROBADO` y en
   `main`; T12 aprobada y mergeada en `main` según confirmación posterior
@@ -57,17 +58,19 @@ comprobado.
   se verificó en pruebas, no en el piloto. T10 (`43531dc`) pasó 167
   pruebas y ambos `check`; su migración `0013` se probó solo en base
   temporal. La huella del piloto cambió antes de crear la rama T10
-  por causa no identificada; permanece en `0012`, sin planes v0.4.
+  por causa no identificada; en ese momento permanecía en `0012`, sin
+  planes v0.4.
   [Revisiones T09 y T10](specs/tablero/tasks.md#revisión-independiente-de-t09--24-dic-2026).
   T11 (`44a63de`) pasó 176 pruebas y ambos `check`; preserva
   versiones por hora y compatibilidad con Recepción en fixtures
   sintéticas, no acredita una serie histórica real. La migración
-  `0014` se probó solo en base temporal: el piloto continúa en
-  `0012`. [Revisión T11](specs/tablero/tasks.md#revisión-independiente-de-t11--24-dic-2026).
+  `0014` se probó solo en base temporal en T11; el piloto llegó a
+  `0014` después, en T13.
+  [Revisión T11](specs/tablero/tasks.md#revisión-independiente-de-t11--24-dic-2026).
   El 24-dic-2026, `main` contiene el commit `a76ae73` de
   [T12](specs/tablero/tasks.md#t12--pantalla-compacta-de-local).
   Daniel confirmó su aprobación y merge; no consta un acta de revisión
-  independiente. No se autorizan escrituras en el piloto.
+  independiente. La autorización posterior para migrar se limitó a T13.
 - **Contraste del 22-12 incorporado al borrador.** Los cinco crudos nuevos
   son legibles; MP `3001` da picking 950 y packing 770, igual a
   `Local!B7:B8`; la regla antigua sumaría 46 de `PACKING NUEVO`
@@ -82,8 +85,10 @@ comprobado.
   crudo), mientras la de packing suma 770. `Base` reasigna
   `SPT09701` entre los libros del 21 y el 22. D04 registra
   la discrepancia de colaboradores sin inventar su causa.
-  No se ha autorizado carga
-  ni se ha conciliado una serie real de cortes horarios.
+  En ese contraste no se había autorizado una carga ni conciliado
+  una serie real de cortes horarios. Daniel confirmó después algunas
+  cargas de prueba, conservadas durante T13; no acreditan una serie
+  horaria real.
 - **T07 aún abierta para revisión.** Las cuentas ya se aplicaron al piloto
   el 22-dic-2026 con autorización; los accesos se probaron por HTTP
   simulado en copia. Faltan activar con seguridad las cuentas lectoras,
@@ -255,10 +260,12 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 
 ## Próximo paso
 
-**T13 (TABLERO):** entregar a Codex solo T13. Debe reconciliar en lectura
-el estado nuevo, ensayar en copia y comprobar el respaldo antes de aplicar
-`0013`/`0014`. La tarea y la escritura están aprobadas; ante diferencias
-sin explicar se detiene antes de escribir. No incluye limpiar cargas.
+**Pendientes de Operación:** T13 está revisada `APROBADO`; continuar con
+los puntos 2–7 de [pendientes_operacion.md](specs/pendientes_operacion.md).
+Primero acordar con Daniel y Alberto el contenido del inicio por áreas y
+la identidad visual de MP (punto 2); PANEL v0.2 excluye indicadores y HUB
+no está definido. No crear tareas aprobadas ni cambiar las specs vigentes
+sin resolver esas decisiones y obtener aprobación explícita.
 
 **TABLERO — T12 aprobada y en `main` por confirmación de Daniel.**
 Si se necesita acreditar la revisión independiente, registrar su acta
@@ -266,10 +273,10 @@ sin inferir un veredicto de la aprobación comunicada.
 
 **Para generar las próximas tareas**, consultar los
 [siete pendientes priorizados del piloto y del inicio](specs/pendientes_operacion.md)
-del 24-dic-2026. Los dos primeros son las migraciones `0013` y `0014` y el
-inicio por áreas. El registro reúne las observaciones y preguntas abiertas
-para OpenCode. No modifica las especificaciones aprobadas ni autoriza
-escrituras en el piloto.
+del 24-dic-2026. El primero (migraciones `0013` y `0014`) quedó cerrado
+como T13; el siguiente es el inicio por áreas. El registro reúne las
+observaciones y preguntas abiertas para OpenCode. No modifica las
+especificaciones aprobadas ni autoriza nuevas escrituras en el piloto.
 
 En paralelo, T07 sigue abierta para activación segura de lectores,
 verificación de ingreso real y revisión independiente. M05
