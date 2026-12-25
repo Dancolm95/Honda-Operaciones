@@ -58,7 +58,7 @@ no incluye cargar datos ni modificar cuentas.
 | T10 | Componentes de meta y proyecciones manuales con historial | v0.5 aprobada; inspección de parámetros existentes | Alberto ingresa `2W`, `4W` y `OLVA` para cada indicador (total = suma), edita meta y solo las horas necesarias para una fecha, y consulta versiones anteriores; las proyecciones iguales del libro del 22 fueron un descuido, no un patrón a copiar. | [x] Implementada el 24-dic-2026 (`43531dc`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración no aplicada al piloto. |
 | T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [x] Implementada el 24-dic-2026 (`44a63de`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración solo en base temporal. |
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [x] Implementada el 24-dic-2026 (`a76ae73`), aprobada y mergeada en `main` según confirmación de Daniel. Sin acta de revisión independiente documentada. |
-| T13 | Preparar y aplicar `0013` y `0014` al piloto original | T10–T11 revisadas, código en `main`; T13 y escritura de ambas migraciones aprobadas el 24-dic-2026 | Estado y plan verificados; respaldo recuperable y ensayo conforme en copia; migraciones previstas aplicadas y datos previos preservados en el original, con comprobaciones posteriores. | [ ] Alcance y escritura aprobados expresamente por Daniel el 24-dic-2026; pendiente de ejecución y evidencia de integración real. |
+| T13 | Preparar y aplicar `0013` y `0014` al piloto original | T10–T11 revisadas, código en `main`; T13 y escritura de ambas migraciones aprobadas el 24-dic-2026 | Estado y plan verificados; respaldo recuperable y ensayo conforme en copia; migraciones previstas aplicadas y datos previos preservados en el original, con comprobaciones posteriores. | [ ] Aprobada y autorizada; bloqueada antes de la ejecución por cambios no explicados en el piloto desde T12. Ver lectura previa al final. |
 
 ## Detalle de tareas
 
@@ -1675,3 +1675,26 @@ en el piloto ni autoriza aplicar las migraciones `0013` y `0014`.
   resultados de comprobaciones posteriores y límites de lo no
   verificado, sin credenciales ni datos personales. Revisión
   independiente antes de declarar T13 cerrada.
+
+#### Lectura previa de T13 — 24-dic-2026; bloqueo antes de la ejecución
+
+Tras la aprobación de Daniel, una lectura del original con Python `-B`,
+SQLite `mode=ro&immutable=1` y `PRAGMA query_only=ON` constató `quick_check=ok`,
+`foreign_key_check=0`, ninguna tabla de `PerfilLocal` ni `ConjuntoHorario` y
+última migración `honda_operacion 0012`. No había archivos auxiliares
+SQLite. El SHA-256 actual es
+`aef99c190ed8a05175800046cc234231603c7722d8cd2f5e8de926e80cff6aaf`,
+distinto del último documentado en T12
+(`d89718f3379bcd6b2d64bbe44f76f537de62701f17d23fb0b6f557838d4b0350`).
+El archivo mide 9.392.128 bytes y su modificación figura el
+24-dic-2026 a las 19:24:14 (-05:00).
+
+Frente al cierre de T07, constan 6 `ArchivoTablero` (antes 0), 12
+`CargaTablero` (antes 0), 4 cierres (antes 2), 9 reportes de
+productividad (antes 5), 7 cargas de productividad (antes 3) y 8 sesiones
+(antes 9). `ParametroLocal` conserva cero filas. La lectura no establece
+quién ni cómo hizo esos cambios, ni si las cargas son las esperadas.
+**T13 queda bloqueada:** confirmar la procedencia y conservación de este
+estado y reconciliarlo con las comprobaciones previas antes de entregar
+la aplicación de migraciones a Codex. No se realizó copia, respaldo,
+migración ni escritura en el piloto en esta lectura.

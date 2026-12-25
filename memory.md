@@ -8,6 +8,16 @@ comprobado.
 
 ## Estado actual
 
+- **T13 (TABLERO) aprobada y autorizada por Daniel el 24-dic-2026, pero
+  bloqueada antes de migrar el piloto.** La lectura previa en solo lectura
+  confirmó que continúa en `0012`, con integridad correcta, pero su huella
+  cambió desde T12 y ahora hay archivos y cargas TABLERO adicionales,
+  además de nuevos cierres y reportes. Se desconoce la procedencia y si
+  esas cargas son las esperadas. Ver
+  [lectura previa de T13](specs/tablero/tasks.md#lectura-previa-de-t13--24-dic-2026-bloqueo-antes-de-la-ejecución).
+  No se aplicaron `0013`/`0014` ni se escribió en el original. Antes de
+  entregar la migración a Codex, confirmar y reconciliar el estado nuevo;
+  la autorización no dispensa las comprobaciones previas.
 - **TABLERO v0.5 (Local) aprobada explícitamente por Daniel el
   23-dic-2026; T08–T11 implementadas, revisadas `APROBADO` y en
   `main`; T12 aprobada y mergeada en `main` según confirmación posterior
@@ -241,6 +251,11 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 | ¿Qué reglas de roles, estados y equivalencia con `ZLP70` rigen para clasificar `LT22`? | M04; no bloquea M05 como control | MOVIMIENTOS D02–D05 |
 
 ## Próximo paso
+
+**T13 (TABLERO):** aclarar y reconciliar las nuevas cargas y el cambio de
+huella observados en el piloto antes de entregar a Codex la aplicación de
+`0013`/`0014`. La tarea y la escritura están aprobadas, pero la condición
+de detenerse ante cambios no explicados sigue vigente.
 
 **TABLERO — T12 aprobada y en `main` por confirmación de Daniel.**
 Si se necesita acreditar la revisión independiente, registrar su acta
