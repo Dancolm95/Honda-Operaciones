@@ -4,6 +4,8 @@
 enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico). La versión 0.1 fue
 aprobada el 10-dic-2026.
+La v0.3 de inicio por áreas es **borrador pendiente de aprobación**:
+V03 y V04 no están habilitadas.
 **Estado:** V01 implementada en `6ac27a5` (10-dic), mergeada a `main` el
 11-dic-2026 y revisada ese mismo día. El piloto tiene `0008` aplicada el
 10-dic-2026 y `ver_movimientos` verificado el 11-dic-2026. La revisión formal
@@ -24,6 +26,8 @@ en vivo en el laptop de Daniel; no requiere exportar una maqueta.
 | --- | --- | --- | --- | --- |
 | V01 | Inicio con tarjetas de todos los módulos | I03b, M06 | Tras el ingreso se ven las tarjetas de Productividad, Libro, Movimientos, Pendientes, Packing, Exportación y Áreas; con estado real, enlaces y `por_confirmar`. | [x] Commit del 10-dic-2026; mergeada a `main` y revisada el 11-dic-2026. Revisión APROBADO. Ver «Revisión formal». |
 | V02 | Inicio «Estado de fuentes» claro para el dueño | V01, INGESTA I03b, MOVIMIENTOS M06 y spec v0.2 aprobada | En `/` se ve el resumen de datos cargados (cortes 02/12 y 03/12, hojas vigentes 10, último cierre y movimientos), la tabla de las 10 fuentes con su estado legible y enlaces, y los bloques de Libro, Productividad y Movimientos; sin indicadores ni totales. | [x] Implementada y verificada el 17-dic-2026; revisada formalmente el 17-dic-2026 (APROBADO) y mergeada en `main` (`e28612c`). Ver evidencia y revisión. |
+| V03 | Priorizar Local y Recepción diarios en el inicio | v0.3 aprobada; TABLERO v0.5 en `main` | `/` muestra fecha y estado reales de Local y Recepción, el último corte completo de Recepción con seis cifras, Local sin hora inventada y botón diario de cinco crudos solo a staff; fuentes v0.2 siguen accesibles. | [ ] Propuesta, bloqueada hasta aprobación de v0.3. |
+| V04 | Añadir HUB diario al inicio | V03 revisada/mergeada; TABLERO T14 revisada/mergeada; v0.3 y v0.6 aprobadas | Staff ve HUB con fecha, líneas y diferencia diaria negativa permitida; sin fuente/anterior muestra estados, botón a carga HUB; lectores sin ampliación de acceso. | [ ] Propuesta, bloqueada por aprobaciones y T14. |
 
 ## Tareas cerradas
 
@@ -289,3 +293,75 @@ sigue en `6ac27a5`, al que apuntan `main`, `origin/main` y `task/panel-V01`.
 - V02 reutiliza `base.html`, `productividad.css` y las rutas existentes; no
   agrega modelos, migraciones ni escrituras.
 - La suite completa debe seguir pasando.
+
+## Inicio por áreas v0.3 — tareas propuestas, no habilitadas
+
+### V03 — Priorizar Local y Recepción diarios
+
+- [ ] **Bloqueada:** `spec.md` v0.3 es borrador. Su preparación no
+  sustituye aprobación de Daniel. Implementar sola en
+  `task/panel-V03` desde `main` limpio.
+- **Fuente:** `spec.md` §2.1, R13–R16, C10–C11 y §7.9;
+  TABLERO v0.5 R01, R05, R09, R13 y §6.1–§6.2;
+  `specs/pendientes_operacion.md` §2 y §4.
+- **Alcance:** colocar primero Local y Recepción y una tarjeta HUB sin
+  cifras (solo para personal con acceso mientras T14 no exista).
+  Local reutiliza resumen existente de hora completa o cierre diario
+  sin hora confirmada. Recepción presenta las seis cifras del último
+  corte diario completo y advierte si hay una carga más reciente
+  incompleta; botón para staff a `/tablero/cargar/` con instrucciones
+  de fecha, modo diario y los cinco crudos de R01. Añadir al
+  formulario existente un modo de actualización completa, validado
+  en servidor antes de escribir, sin romper su modo parcial heredado.
+  Consultar el último diario completo de Recepción entre fechas
+  diarias archivadas, no la última fecha global ni un conjunto
+  horario. Elegir la última hora completa propia de Local, o su
+  cierre heredado rotulado como diario, sin atribuir hora a ese cierre.
+  Mantener los siete
+  módulos y enlaces a fuentes de V02 en nivel secundario, sin quitar
+  accesos. No enviar archivos ni editar valores desde `/`.
+- **No incluye:** ingestión HUB, nuevos indicadores, cálculo horario
+  para Recepción, migraciones, recursos visuales MP no aportados ni
+  escritura en el piloto. No ampliar los accesos de T07.
+- **Depende de:** aprobación explícita de v0.3; no depende de T14
+  para Local y Recepción. T12 está confirmada mergeada sin acta de
+  revisión independiente documentada.
+- **Hecho cuando:** con fixtures de cortes 21/22, el inicio muestra
+  fechas y estados independientes, Local diario sin hora supuesta
+  hasta que haya un conjunto real, Recepción solo números del último
+  corte completo (22: 12882/8075/4807/489/529/602 según evidencia
+  T13) y aviso de un corte posterior incompleto sin cifras parciales.
+  Staff ve el enlace al formulario de cinco archivos y modo diario;
+  enviar cuatro archivos por ese modo no escribe ni publica cifras,
+  mientras el modo parcial anterior sigue disponible;
+  solo `ver_tablero` no ve botones; módulos anteriores siguen
+  accesibles. La suite, ambos `check` y acceso/errores/vacíos pasan
+  en base temporal; GET del panel no escribe.
+- **Evidencia requerida:** respuesta y pruebas HTTP para staff,
+  lector, sin sesión y sin permiso, conteos completos/incompletos,
+  consulta sin cargas, enlaces conservados, suite y checks; informar
+  qué no demuestra la base temporal. No cargar XLSX en piloto.
+
+### V04 — Incorporar HUB diario al inicio
+
+- [ ] **Bloqueada:** requiere v0.3 y TABLERO v0.6 aprobadas, V03
+  revisada y mergeada, T14 revisada y mergeada. Una sola tarea en
+  `task/panel-V04`; no adelantarla durante V03 o T14.
+- **Fuente:** `spec.md` §2.1, R13–R16, C12, §7.9;
+  TABLERO v0.6 R16–R18, C09–C10 y T14.
+- **Alcance:** sustituir el estado sin datos de HUB del personal por
+  total diario de líneas, fecha y diferencia con el día anterior
+  confirmado; el enlace protegido «Actualizar HUB» abre el formulario
+  de T14 para fecha y XLSX. No leer `Hub` de INGESTA como si fuera una
+  carga HUB; mantener fuentes secundarias y los accesos anteriores.
+- **No incluye:** cambios a reglas HUB, ingesta, permisos de lectores,
+  proyecciones/horas, cargar datos reales ni migrar el piloto.
+- **Hecho cuando:** con archivos aceptados del 21/22 en base temporal,
+  staff ve 8368 y 8366/−2 según la fecha vigente; sin anterior ve
+  «sin corte anterior» y sin archivo «sin cargar». Solo staff ve el
+  botón, lectores ven Local/Recepción según D02 sin cifras HUB;
+  errores de HUB no ocultan las otras áreas. Pasan pruebas de permisos,
+  ausencia de escrituras en GET, ambos `check` y suite completa.
+- **Evidencia requerida:** casos antes/después de T14 en fixture,
+  enlace, accesos, vacíos, errores, suite, controles de crudos y límites
+  de no haber publicado una serie horaria real.

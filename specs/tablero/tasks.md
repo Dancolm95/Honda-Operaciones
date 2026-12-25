@@ -2,6 +2,8 @@
 
 **Spec:** [`spec.md`](spec.md), versión 0.5 **aprobada explícitamente
 por Daniel el 23-dic-2026**.
+La v0.6 para HUB diario es **borrador, no aprobado**; T14 no está
+habilitada por la sola disponibilidad de `HUB-21.XLSX`.
 T01–T07 documentan el MVP v0.4 aprobado explícitamente por Daniel
 el 21-dic-2026; T08–T12 se implementan una por sesión, respetando
 sus dependencias y sin adelantar la tarea siguiente. El enfoque técnico está en
@@ -62,6 +64,7 @@ HTTP reales ni una serie histórica horaria. T07 permanece abierta.
 | T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [x] Implementada el 24-dic-2026 (`44a63de`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración solo en base temporal. |
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [x] Implementada el 24-dic-2026 (`a76ae73`), aprobada y mergeada en `main` según confirmación de Daniel. Sin acta de revisión independiente documentada. |
 | T13 | Preparar y aplicar `0013` y `0014` al piloto original | T10–T11 revisadas, código en `main`; T13 y escritura de ambas migraciones aprobadas el 24-dic-2026 | Estado y plan verificados; respaldo recuperable y ensayo conforme en copia; migraciones previstas aplicadas y datos previos preservados en el original, con comprobaciones posteriores. | [x] Ejecutada en el original el 24-dic-2026 (`029e24e`); revisión independiente `APROBADO` para migración y conservación de datos. Sin prueba de ingreso real ni serie horaria. |
+| T14 | Archivar y resumir HUB diario | Aprobación explícita de v0.6, incluidas R16–R18 y el alcance mínimo D08 | Se archivan XLSX y versiones por fecha con intentos; HUB 21 da 8368, HUB 22 da 8366 y −2 con ambos días; sin anterior se indica faltante, sin alterar Local/Recepción ni lectores. | [ ] Propuesta, bloqueada hasta aprobación de v0.6; sin autorización de escritura en el piloto. |
 
 ## Detalle de tareas
 
@@ -1900,3 +1903,53 @@ cargas, borrados o cuentas.
   durante la escritura, ni se hizo ingreso HTTP real, carga operativa o
   serie horaria real. El respaldo y los controles constan; la revisión
   no cierra T07 ni autoriza nuevas escrituras en el piloto.
+
+## Incremento HUB diario v0.6 — tarea propuesta, no habilitada
+
+### T14 — Archivar y resumir HUB diario
+
+- [ ] **Pendiente y bloqueada.** Requiere aprobación explícita de
+  `spec.md` v0.6; recibir `HUB-21.XLSX` no equivale a aprobar una regla
+  ni autoriza cargarlo en el piloto original. Una sesión, una tarea,
+  rama `task/tablero-T14` desde `main` limpio.
+- **Fuente:** `spec.md` §2.3, R16–R18, §6.3, §7.5, C09–C10 y D06–D08;
+  `data/HUB-21.XLSX`, `HUB-22.XLSX`, libros `Seguimiento` de ambos
+  días y ETL anterior `src/etl/jobs/despacho_3005.py`,
+  `limpiar_transformar_datos` (comparación y límites en §7.5).
+- **Alcance:** crear un formulario HUB separado que exige corte
+  explícito y un XLSX con `Sheet1`, DT y líneas; validarlo antes de
+  escribir. Guardar bytes y filas de origen con coordenadas y huellas,
+  versiones por fecha, una activa e intentos aceptados, incluidos los
+  repetidos. Exponer para el panel un resumen diario de la última
+  versión activa: líneas actuales, fecha del corte y diferencia solo
+  con el día calendario anterior confirmado, conservando negativos.
+  Rechazar fecha ausente, encabezados o líneas inválidas y archivo
+  idéntico asociado a otro corte sin confirmación; no inferir fecha
+  del nombre. Usar protección `is_staff` para carga y consulta de
+  resultados HUB en este primer alcance. Inspeccionar dependencias
+  migratorias reales y probar toda migración nueva solo en SQLite
+  temporal/copia; no migrar ni cargar el piloto sin autorización propia.
+- **No incluye:** ETL previo de calendario, `FLGP`, truncamiento de
+  pendientes, proyecciones horarias, clasificación de estados,
+  normalización numérica de DT, HUB para lectores, cambios al cálculo
+  de Recepción o Local, panel inicial (V04), cargas reales ni limpieza
+  del piloto.
+- **Depende de:** aprobación de v0.6 (pendiente), T10/T11 en `main`
+  (cumplido) y decisiones D06–D08 según lo que se quiera exponer:
+  T14 no amplía permisos; D07 limita la diferencia al día calendario
+  anterior. No depende de T07 para prueba en base temporal.
+- **Hecho cuando:** `HUB-21.XLSX` da 24 DT, 8368 líneas y «sin corte
+  anterior» si no se cargó el 20; con `HUB-22.XLSX`, 24 DT, 8366
+  líneas y −2 si el 21 está aceptado; 02/03 dan 3962/3962 y 0
+  solo con ambos cortes. Repetición no duplica totales e historial;
+  corrección conserva versión antigua; DT de diez dígitos no se
+  alteran para coincidir con los seis del libro. Sin fuente o
+  encabezado válido no se publica cifra. Las pruebas de permisos,
+  persistencia y regresión (Local/Recepción y suite) pasan en base
+  temporal; el piloto original sigue intacto.
+- **Evidencia requerida:** cotejo de huellas y 24 DT de ambos crudos,
+  `ZLP_75!Tabla7/Tabla8` y `Hub!B2/B4/B5` del mismo corte,
+  comparación de comportamiento con `limpiar_transformar_datos`,
+  capturas de estados sin anterior/negativo y permisos, comandos,
+  pruebas y huella del piloto antes/después si se consulta en
+  solo lectura. No atribuir cifras horarias del Excel a este flujo.

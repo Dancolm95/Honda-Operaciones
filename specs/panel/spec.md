@@ -1,21 +1,24 @@
 # Especificación — PANEL
 
 **ID:** PANEL
-**Versión:** 0.2 (Estado de fuentes)
-**Estado:** aprobada
-**Aprobación:** la v0.1 fue aprobada por Daniel el 10 de diciembre de 2026 para
+**Versión:** 0.3 (borrador, inicio por áreas)
+**Estado:** **borrador pendiente de aprobación explícita**; la v0.2 sigue
+siendo el último alcance aprobado. La v0.1 fue aprobada por Daniel el
+10 de diciembre de 2026 para
 el bloque funcional visible. La v0.2 fue aprobada explícitamente por Daniel el
 17 de diciembre de 2026, incluidas las propuestas D05–D07: inicio «Estado de
 fuentes» en `/`, textos legibles junto a los estados y fechas de los cortes
 cargados.
-**Última actualización:** 2026-12-17
+**Última actualización:** 2026-12-24
 
 ## 1. Objetivo
 
-Convertir el inicio posterior al ingreso en una vista clara de **estado de
-fuentes**: qué información está cargada, qué módulos ya la usan, qué está por
-confirmar y dónde se consulta. El panel no reemplaza las pantallas de cada
-módulo ni produce indicadores.
+La v0.2 aprobada convirtió el inicio posterior al ingreso en una vista
+de **estado de fuentes**. La v0.3 propone dar prioridad al último
+resumen verificable de **Local, Recepción y HUB** por separado, y
+mantener la trazabilidad y los demás enlaces en un segundo nivel.
+El panel no reemplaza las pantallas de cada módulo ni define
+fórmulas propias: consulta resultados de TABLERO aprobados.
 
 La pantalla se mostrará en vivo al dueño en el laptop de Daniel. Debe entenderse
 sin conocimientos de software y sin presentar como terminado lo que la matriz de
@@ -53,6 +56,47 @@ alineación marca como parcial o no cubierto.
 - Sustituir las pantallas de cada módulo.
 - Administrar usuarios, permisos o reglas.
 - Avanzar las filas 2, 3, 4 o 5 de la matriz de alineación.
+
+### 2.1 Inicio por áreas — propuesta v0.3, no aprobada
+
+La v0.2 anterior describe el estado histórico de la pantalla existente.
+Daniel pidió que **Local, Recepción y HUB** ocupen primero el inicio, con
+el dato comprobable del último corte cargado **por área**. Este cambio
+supone sustituir la prioridad visual de R02 y la exclusión de indicadores
+de R06/R12 **solo para las tres tarjetas nuevas**; los enlaces a
+Libro, Productividad, Movimientos y fuentes no se pierden, pero pasan a
+información secundaria. Su ubicación final y los lineamientos visuales
+de MP quedan por confirmar con Alberto (D09).
+
+- Local: fecha y, solo si existe conjunto completo, hora de extracción
+  confirmada; meta, proyección y real de la última hora con datos,
+  **sin interpolar**. Si solo hay cierre diario heredado, mostrar su
+  fecha y real diario separadamente, con «sin carga horaria».
+- Recepción: fecha del último corte diario **completo** y las seis
+  cifras ya definidas en TABLERO §6.2; una carga posterior incompleta se
+  señala, sin usar sus parciales ni hacerla pasar por el corte completo.
+  Su botón «Actualizar Recepción» abre el formulario existente de carga
+  **diaria sin hora**, en un modo de actualización completa que exige
+  fecha explícita y los cinco crudos `3001`,
+  `3005`, `PACKING NUEVO`, `PENDIENTES` y `RESUMEN EXPORTACION`.
+  `Base` sigue siendo maestra aparte opcional. El formulario diario
+  actual permite cargas parciales; ese comportamiento histórico se
+  conserva para completar cortes por partes, pero el modo abierto
+  desde el nuevo botón no acepta ni guarda una entrega incompleta.
+  Sin los cinco no se publica un resumen nuevo. No convertir la carga
+  diaria en horario.
+- HUB: fecha, líneas actuales y «corte hoy» **solo** si hay fuente
+  aceptada y reglas de TABLERO v0.6 aprobadas e implementadas; un
+  negativo es legítimo. Sin corte anterior confirmado muestra
+  «sin corte anterior». Su botón abre el formulario propio de HUB con
+  fecha y un `HUB-*.XLSX`; antes de implementar ese formulario el panel
+  no ofrece un botón que prometa una carga inexistente.
+- Cada tarjeta separa fecha de corte de fecha de importación y no
+  atribuye una hora de extracción si no está archivada. Sin fuente
+  o sin autorización muestra un estado explícito, nunca un cero
+  supuesto ni cifras de un XLSX no cargado. El inicio sigue siendo
+  de solo lectura: los botones **enlazan** a formularios protegidos,
+  no ejecutan escrituras por GET.
 
 ## 3. Actores y permisos
 
@@ -99,6 +143,10 @@ corrige la referencia genérica de la v0.1: `panel.py` lee `CargaOrigen` y
 | R10 | El resumen muestra los cortes cargados con sus fechas, tomadas de `CargaOrigen.corte`, sin deducirlas del nombre del archivo. Si no hay cortes, muestra «Sin cargar». | INGESTA R02; decisión del 17-dic-2026 |
 | R11 | Junto al estado técnico se muestra una explicación breve: `por_confirmar` = «cargada, sin regla aprobada todavía»; «En uso» = «la usa Productividad»; «Control» = «control de conteos de Movimientos, sin clasificar»; «Sin cargar» = hoja ausente en el último corte. La etiqueta no modifica el estado almacenado. | Aclaración para el dueño; decisión del 17-dic-2026 |
 | R12 | El panel no muestra totales de producción, indicadores, metas, SLA ni variaciones; solo conteos de datos archivados ya existentes (cortes, hojas, archivos y reportes activos) y fechas. | R06; matriz de alineación |
+| R13 (borrador v0.3) | Las tres áreas encabezan `/` con datos y fechas independientes por área; R02, R06 y R12 conservan su alcance histórico v0.2 pero **no** restringen estas tarjetas si v0.3 se aprueba. No calcular ni publicar cifras HUB sin TABLERO v0.6 aprobada. | Pedido de Daniel del 24-dic-2026; TABLERO v0.5 y borrador v0.6 |
+| R14 (borrador v0.3) | Local distingue última hora completa con extracción conocida de cierre diario sin hora; Recepción usa el último corte diario completo y señala uno posterior incompleto; HUB muestra solo la versión diaria aceptada. Fechas de extracción/corte e importación no se confunden ni se mezclan entre áreas. | Decisiones de Daniel sobre resumen diario y última carga; TABLERO R01, R05, R09, R13 |
+| R15 (borrador v0.3) | «Actualizar Recepción» solicita los cinco archivos de TABLERO en su formulario diario; «Actualizar HUB» solicita un XLSX y fecha en el formulario HUB **solo al existir ese flujo aprobado**. Ambos enlaces se ofrecen solo a personal activo. El panel no cambia permisos, no escribe por GET ni acepta archivos directamente. | Confirmaciones de Daniel; TABLERO §3, R01 y borrador v0.6 |
+| R16 (borrador v0.3) | Quien solo tiene `ver_tablero` conserva consulta de Local y Recepción; no se le muestran cifras HUB ni se le habilita su carga por inferencia. El personal activo puede ver las tres áreas y cargar donde exista formulario. La ampliación a Ricardo y Anderson requiere la decisión D06 de TABLERO v0.6. | TABLERO D02 y D06; seguridad vigente |
 
 ## 6. Datos y validaciones
 
@@ -121,6 +169,13 @@ corrige la referencia genérica de la v0.1: `panel.py` lee `CargaOrigen` y
 - **Error:** si una consulta falla, el bloque muestra un aviso; no inventa datos
   ni oculta el resto del panel.
 - **Sin escrituras:** el panel solo ejecuta `SELECT`; no escribe en la base.
+
+**v0.3 (propuesta):** no se promueve la hoja `Hub` archivada de INGESTA
+a fuente numérica. Cada resumen procede del almacén de su área: Local
+de los conjuntos horarios o cierre heredado; Recepción del corte
+diario completo ya calculado por TABLERO; HUB del archivo HUB activo
+solo tras T14. La ausencia de planes, Base o corte anterior se muestra
+como tal; si un área falla, las otras conservan su estado.
 
 ## 7. Enfoque técnico
 
@@ -197,6 +252,39 @@ pruebas automáticas usan SQLite temporal.
 | C04, C07 | `panel.py`, `acceso.html` | `test_panel`; tabla de fuentes y estados |
 | C05 | Plantilla, `productividad.css` | `test_panel`; sin indicadores y reutilización visual |
 | C08, C09 | `test_panel`, evidencias | `test_panel`; ausencias, errores, solo lectura |
+| C10, C11 (borrador) | `panel.py`, `acceso.html` | `test_panel`; último corte completo por área, botón diario, permiso y ninguna escritura |
+| C12 (borrador) | `panel.py`, `acceso.html`; TABLERO T14 | `test_panel`; HUB diario, negativo, faltantes y acceso acotado |
+
+### 7.9 Enfoque propuesto v0.3
+
+`panel.contexto_panel` y `templates/acceso.html` presentan primero las
+áreas autorizadas y dejan debajo la información de fuentes de v0.2.
+Para Local y Recepción consultan las funciones actuales de
+`tablero.py`, sin trasladar fórmulas a PANEL ni crear modelos nuevos.
+Una primera tarea puede entregar Local/Recepción antes de T14. La
+tarjeta HUB depende del servicio diario y carga separados de TABLERO
+v0.6; PANEL solo consulta, muestra estados y enlaza al formulario ya
+implementado. En ambos pasos contrastar permisos, corte completo,
+ausencias, independencia de fechas y que GET no escriba. La carga
+diaria de Recepción ya dispone del botón `diario=1` en
+`carga_tablero.html`, pero su `FormularioTablero.clean` **no** exige
+los cinco adjuntos: V03 debe añadir un modo de actualización completa
+con validación del servidor (no solo instrucciones visuales), manteniendo
+el modo diario parcial heredado. Buscar la última fecha **diaria** con
+`obtener_corte(fecha)["estado"] == "carga completa"` entre fechas
+diarias archivadas, sin tomar un conjunto horario como corte diario ni
+extrapolar datos de días posteriores. Para Local, buscar
+independientemente el conjunto horario completo más reciente y, si
+no existe, el cierre diario heredado pertinente; no reutilizar
+`contexto_ultimo_corte`, que consulta la última fecha global y podría
+ocultar un último corte válido de un área. No publicar parciales.
+Las pruebas de vistas y suite usan base temporal; no
+autorizar escritura en piloto ni ingreso real solo por aprobar v0.3.
+
+El ETL anterior no contiene un panel de inicio (`§7.4`); el cálculo
+HUB se contrasta en TABLERO §7.5 con
+`src/etl/jobs/despacho_3005.py`, `limpiar_transformar_datos`.
+PANEL no replica esa función ni suma celdas del libro.
 
 ## 8. Criterios de aceptación
 
@@ -211,6 +299,9 @@ pruebas automáticas usan SQLite temporal.
 | C07 | La tabla de fuentes muestra las 10 hojas agrupadas por módulo: `Base` y `ZLP_70` en uso por Productividad; `LT22` como control de Movimientos; `LRF1`, `ZLP_99`, `ZLP_75`, `ZLP_55`, `Local`, `Hub` y `Recepcion` como `por_confirmar`; cada hoja vigente enlaza a `/ingesta/` con corte y hoja. | R05, R07, R09 | V02 |
 | C08 | Los estados llevan explicación legible; una hoja ausente muestra «Sin cargar»; un error de consulta muestra aviso sin ocultar el resto. | R03, R11 | V02 |
 | C09 | No se crean modelos ni migraciones; el panel solo ejecuta `SELECT`; los enlaces de fuentes responden 200 con permiso y 403 sin permiso; la suite completa pasa. | — | V02 |
+| C10 (borrador v0.3) | Local y Recepción aparecen primero con la fecha de **sus** fuentes aceptadas; Local muestra meta/proyección/real solo para una hora completa confirmada y, sin ella, el cierre diario como diario y «sin carga horaria». Recepción usa únicamente un corte diario completo con sus seis cifras de TABLERO; si hay corte incompleto posterior lo advierte sin publicar parciales. | R13–R14; TABLERO R01, R05, R09, C03, C07–C08 | V03 |
+| C11 (borrador v0.3) | Solo personal activo ve «Actualizar Recepción», que abre el modo diario de carga completa y **rechaza sin escritura** un envío con cualquiera de los cinco crudos de R01 faltante. El modo parcial anterior sigue funcionando por separado. Los lectores no ven botones de carga. Se conservan enlaces secundarios del panel v0.2 y no hay escrituras por GET ni modelos nuevos. | R04, R13, R15 | V03 |
+| C12 (borrador v0.3) | Tras T14, el personal ve HUB con fecha, 8368 para el 21-12 y 8366 y −2 para el 22-12 si ambos cortes se aceptaron; sin día anterior muestra «sin corte anterior». «Actualizar HUB» abre la carga protegida con fecha y XLSX. Quien solo consulta Local/Recepción no recibe cifras HUB sin decisión sobre D06. Un error de un área no oculta las demás. | R13–R16; TABLERO C09–C10 pendientes | V04 |
 
 ## 9. Dudas abiertas
 
@@ -231,6 +322,9 @@ Dudas de la v0.2:
 | D05 | ¿La vista «Estado de fuentes» reemplaza en `/` las siete tarjetas actuales, conservando nombres y enlaces, o se muestra como pantalla separada? Propuesta: reemplazar en `/`. | Confirmación de Daniel | **Confirmada el 17-dic-2026:** reemplaza en `/` las siete tarjetas actuales, conservando nombres y enlaces. |
 | D06 | ¿Se muestran juntos el estado técnico `por_confirmar` y la explicación «cargada, sin regla aprobada todavía»? Propuesta: sí, con etiquetas y leyenda breve. | Confirmación de Daniel | **Confirmada el 17-dic-2026:** sí, estado técnico y explicación legible juntos. |
 | D07 | ¿Se listan todas las fechas de cortes cargados o solo el último? Propuesta: último corte destacado y cantidad de cortes con sus fechas. | Confirmación de Daniel | **Confirmada el 17-dic-2026:** último corte destacado y cantidad de cortes con sus fechas. |
+| D08 (v0.3) | ¿Reemplazar la prioridad «Estado de fuentes» por las tres áreas, sin quitar las consultas existentes? | Aprobación de spec v0.3 | **Dirección confirmada por Daniel el 24-dic-2026; propuesta aún sin aprobar.** |
+| D09 (v0.3) | ¿Dónde quedan las fuentes/otros módulos y qué lineamientos visuales MP se aplican? | Revisión con Alberto de jerarquía y recursos visuales; no usar identidad nueva inventada | **Pendiente; v0.3 reutiliza estilo actual sin eliminar enlaces.** |
+| D10 (v0.3) | ¿Cuándo ofrecer HUB a Ricardo y Anderson y qué detalle diario les corresponde? | Decisión TABLERO D06 y autorización de permisos | **Pendiente; no ampliar acceso por inferencia.** |
 
 ## 10. Historial de cambios
 
@@ -240,3 +334,4 @@ Dudas de la v0.2:
 | 2026-12-10 | 0.1 | Aprobación explícita de Daniel para el bloque funcional visible. | Daniel |
 | 2026-12-17 | 0.2 | Borrador: inicio «Estado de fuentes» con resumen, tabla de las 10 fuentes por módulo, estados legibles y enlaces; mantiene permisos y la ausencia de indicadores. Pendiente de aprobación. | OpenCode |
 | 2026-12-17 | 0.2 | Aprobación explícita de Daniel: inicio «Estado de fuentes», reemplazo en `/` de las siete tarjetas, estados legibles y fechas de los cortes cargados (D05–D07 confirmadas). | Daniel |
+| 2026-12-24 | 0.3 (borrador) | Prioriza Local, Recepción y HUB por último dato aceptado de cada área; botón para carga diaria de cinco crudos de Recepción y, tras T14, carga de un XLSX HUB. Mantiene acceso existente y deja la identidad visual detallada para Alberto. Cambia R02/R06/R12 solo para tarjetas nuevas; requiere aprobación explícita. | Daniel / OpenCode |

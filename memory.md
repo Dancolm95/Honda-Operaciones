@@ -8,6 +8,19 @@ comprobado.
 
 ## Estado actual
 
+- **PANEL v0.3 y TABLERO v0.6 son borradores, no aprobados.** Daniel
+  confirmó que el inicio debe priorizar Local, Recepción y HUB por
+  últimos crudos verificables; Recepción seguirá pidiendo los cinco
+  crudos, y HUB puede mostrar diferencias negativas. El
+  `HUB-21.XLSX` inicialmente recibido era idéntico al del 22;
+  Daniel lo sustituyó. La nueva huella
+  `09a52e83081f77fc74ca998466875b7d38bfca2d40276c89ad5a27c23afabc8a`
+  corresponde a 24 DT y 8368 líneas, iguales a `ZLP_75!Tabla8` del
+  21 y `Tabla7` del 22; `HUB-22.XLSX` suma 8366 y el libro da −2.
+  Se redactaron [PANEL V03–V04](specs/panel/tasks.md#inicio-por-áreas-v03--tareas-propuestas-no-habilitadas)
+  y [TABLERO T14](specs/tablero/tasks.md#incremento-hub-diario-v06--tarea-propuesta-no-habilitada),
+  bloqueadas hasta aprobación. No se autorizaron cargas ni migraciones
+  nuevas en el piloto.
 - **T13 (TABLERO) aplicada al piloto y revisada `APROBADO` el
   24-dic-2026.** Daniel aprobó la tarea y autorizó expresamente `0013` y
   `0014`; Codex reconcilió en lectura las cargas de prueba y sesiones,
@@ -259,6 +272,14 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 | ¿Qué reglas de roles, estados y equivalencia con `ZLP70` rigen para clasificar `LT22`? | M04; no bloquea M05 como control | MOVIMIENTOS D02–D05 |
 
 ## Próximo paso
+
+**Revisar los borradores PANEL v0.3 y TABLERO v0.6 con Daniel.**
+Confirmar si basta el primer resumen HUB de líneas actuales y
+diferencia diaria, quién puede consultarlo además de Alberto y
+qué significa «día anterior» cuando falta un corte consecutivo.
+Solo después de aprobación explícita se habilitan V03 y T14;
+V04 depende de ambas. Los detalles de identidad visual se
+contrastan con Alberto.
 
 **Pendientes de Operación:** T13 está revisada `APROBADO`; continuar con
 los puntos 2–7 de [pendientes_operacion.md](specs/pendientes_operacion.md).

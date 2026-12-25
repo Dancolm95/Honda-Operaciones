@@ -1,11 +1,13 @@
-# Especificación — TABLERO (MVP e incremento Local)
+# Especificación — TABLERO (MVP, Local y borrador HUB diario)
 
 **ID:** TABLERO
-**Versión:** 0.5 (incremento de Local)
-**Estado:** **aprobada explícitamente por Daniel el 23-dic-2026** tras cerrar
+**Versión:** 0.6 (borrador para HUB diario)
+**Estado:** **borrador pendiente de aprobación explícita** para el incremento
+HUB diario. La v0.5 de Local fue **aprobada explícitamente por Daniel el
+23-dic-2026** tras cerrar
 D03–D05: cinco crudos por hora, Base del día, meta por componentes y
 proyecciones manuales con excepciones e historial. La aprobación de la
-spec no autoriza escrituras en el piloto ni sustituye las dependencias,
+v0.5 no autoriza escrituras en el piloto ni sustituye las dependencias,
 la implementación individual o la revisión de cada tarea T08–T12.
 T01–T07 corresponden al MVP v0.4 y conservan su evidencia histórica.
 **Aprobación anterior:** v0.4 aprobada explícitamente por Daniel el 21-dic-2026; formaliza
@@ -16,7 +18,7 @@ de las tareas. La v0.2 había sido aprobada el 21-dic-2026 (recorte MVP: dos
 tableros, cinco crudos, parámetros mensuales y fórmulas fijas). La v0.3
 incorpora la instrucción textual de Daniel del 21-dic-2026 sobre presentación
 de números.
-**Última actualización:** 2026-12-23
+**Última actualización:** 2026-12-24
 
 > **Nota de alcance.** El MVP prioriza el resultado visible. No es un catálogo
 > de KPI ni un motor de indicadores: son dos pantallas con fórmulas fijas sobre
@@ -24,7 +26,8 @@ de números.
 > como un incremento acotado, no como motor genérico de KPI. El incremento
 > v0.5 solo planifica Local. La pantalla inicial de Recepción ya existe,
 > pero su conciliación ampliada contra `Seguimiento` se especificará después;
-> HUB aún no tiene pantalla del tablero y se definirá por separado. Los tres
+> HUB aún no tiene pantalla propia del tablero: v0.6 propone su primer
+> resumen diario para el inicio. Los tres
 > módulos son objetivo por etapas, sin copiar celdas contradictorias del libro
 > como si fueran reglas confirmadas.
 
@@ -34,7 +37,9 @@ Cargar los crudos y consultar `Local` y `Recepción` con reglas contrastables
 contra el libro `Seguimiento`, sin mantener fórmulas en Excel. En v0.5
 Alberto elige fecha y hora al cargar un conjunto, define la meta diaria
 y las proyecciones horarias para el mes y registra excepciones cuando cambie
-la capacidad. Recepción conserva el alcance del MVP aprobado.
+la capacidad. Recepción conserva el alcance del MVP aprobado. La v0.6
+propone añadir únicamente un resumen **diario** y carga propia de HUB,
+sin convertir el libro en fuente de una serie horaria.
 
 ## 2. Alcance y exclusiones
 
@@ -51,6 +56,10 @@ la capacidad. Recepción conserva el alcance del MVP aprobado.
 
 ### 2.2 No incluye — backlog explícito
 
+Esta lista describe el alcance aprobado de v0.5. La propuesta v0.6
+levanta únicamente la exclusión de un **resumen diario acotado de HUB**
+según §2.3, sin aprobar las demás piezas del backlog.
+
 - Catálogo genérico de KPI (`DefinicionKpi`, `ValorKpi`), definiciones
   versionadas, fórmulas configurables y motor de cálculo genérico.
 - Snapshots genéricos de KPI y comparación de definiciones; v0.5 solo propone
@@ -66,6 +75,34 @@ la capacidad. Recepción conserva el alcance del MVP aprobado.
   aceptada a **cada día de su Seguimiento**, sin inferir maestra
   para días sin carga.
 - Gráficos adicionales, alertas automáticas y extracción directa de SAP.
+
+### 2.3 HUB diario — alcance propuesto de v0.6, aún no aprobado
+
+- Alberto adjunta **un `HUB-*.XLSX` y la fecha del corte elegida
+  explícitamente**. El archivo no prueba por sí solo la fecha ni la hora de
+  extracción. No se mezcla con el conjunto de cinco crudos de Local/Recepción.
+- Archivar el XLSX original, su huella, hoja, fila, columna y valores de origen
+  de cada DT; conservar los diez dígitos y ceros iniciales del crudo. Guardar
+  cada intento aceptado. Repetir el mismo archivo/corte no duplica cantidades;
+  una corrección aceptada deja activa la nueva versión y conserva la anterior;
+  reenviar una versión histórica registra el intento pero no reactiva
+  silenciosamente esa versión. Un archivo ya asociado a otro corte no
+  se reasigna por su
+  nombre; se detiene para confirmar fecha y procedencia.
+- Publicar **solo** el total diario de líneas `# de Líneas` de la versión
+  activa y «corte hoy» como diferencia con el corte del **día anterior
+  confirmado** de HUB, si existe. La diferencia puede ser negativa: no se
+  fuerza a cero. Si no hay archivo anterior de ese día, mostrar
+  «sin corte anterior», sin usar el corte disponible más antiguo como si
+  fuera el día anterior. No derivar una hora ni avances horarios del XLSX.
+- Las demás cifras de `Hub` (`Pendiente Picking/Packing`, porcentajes,
+  proyecciones, plan real, clientes pendientes, tiempos, estados y SLA) quedan
+  **fuera** de este primer alcance: sus fórmulas o equivalencia operativa no
+  están aprobadas. La hoja `Hub` archivada sigue consultable como origen,
+  no como indicador publicado.
+- El permiso de carga reutiliza `is_staff`. No se amplía el acceso de los
+  lectores Ricardo y Anderson, confirmado para Local y Recepción en D02,
+  hasta decidir explícitamente quién puede ver HUB; ver D06.
 
 ## 3. Acceso
 
@@ -179,6 +216,9 @@ una serie histórica de extractos SAP por hora.
 | R13 | Cada carga operativa horaria se identifica por fecha y hora de extracción elegidas por Alberto antes de subir **los cinco crudos de R01**; el desplegable ofrece **08:00, 09:00, 10:30, 11:30, 12:30, 13:30, 15:30, 17:30, 18:00 y 20:00** (incluye `Local!F2=20:00`). Registra quién cargó, cuándo, archivos y huellas. Una corrección conserva versiones anteriores y una repetición no duplica números. El real por hora proviene solo del conjunto aceptado completo de esa hora; no se interpolan horas faltantes ni se atribuye la hora de subida como extracción. | Horas y cinco crudos por hora confirmados por Daniel; v0.5 aprobada el 23-dic-2026 |
 | R14 | Alberto ingresa manualmente para picking y packing los componentes **`2W`, `4W` y `OLVA`**; la meta diaria de cada indicador es la suma de sus tres componentes (no una fórmula de capacidad o dotación). Mantiene un perfil mensual y proyecciones manuales para las horas de R13. Si cambia la dotación, puede corregir para una fecha los componentes y **solo las proyecciones de las horas que necesite**; las demás horas heredan el perfil mensual y los demás días no cambian. La app conserva historial consultable de valores anteriores, usuario y momento de cambio, sin borrar las versiones previas; no calcula automáticamente componentes ni proyecciones ni presupone que una meta cambie las proyecciones. Sin datos confirmados muestra «sin meta» o «sin proyección», no cero. El 22 había seis trabajadores menos, la meta fue 864 y las proyecciones del libro quedaron sin corregir por descuido, no por regla. | Confirmaciones de Daniel sobre componentes, horas, corrección puntual e historial; v0.5 aprobada el 23-dic-2026 |
 | R15 | Las tablas de Local agrupan los reales MP de `3001` por colaborador resuelto con `Base!A:C` del **libro de ese día**, para picking y packing por separado; la maestra diaria fue confirmada por Daniel. Una asignación inexistente o ambigua permanece «Sin asignar», con su cantidad; no se inventa una persona. `SPT09701` cambia de persona entre el 21 y el 22. Si la tabla del libro difiere del crudo (picking del 22: 693 frente a 950), se conserva el total y la atribución verificable, se documenta la discrepancia y no se fuerza una conciliación ni se presupone la causa. No se carga `Base` en el piloto sin autorización. | Confirmación de Daniel y libros `Seguimiento` del 21 y 22-12; reglas de datos |
+| R16 (borrador) | El total diario de HUB es la suma decimal de `# de Líneas` (`HUB-*.XLSX`, `Sheet1!E`) de las filas válidas de la versión activa, sin convertir DT a número ni tomar la cifra cacheada del libro como origen. Fecha del corte elegida por Alberto; sin archivo aceptado se muestra «sin carga». | Contraste `ZLP_75`/`Hub` del 21 y 22-12; pendiente de aprobar v0.6 |
+| R17 (borrador) | «Corte hoy» = total del corte actual − total del día anterior confirmado de HUB. La diferencia negativa se muestra tal cual; si falta el corte anterior no se publica diferencia. Los crudos diarios no se convierten en serie horaria. | `Hub!B2`, `B4`, `B5` del 22-12; Daniel confirmó que se pueden mostrar negativos; fuente y ventana operativa pendientes de aprobación v0.6 |
+| R18 (borrador) | Cada archivo HUB aceptado conserva bytes, procedencia y huella; reenvíos conservan intentos sin duplicar resultados ni reactivar una versión histórica. Una corrección del mismo corte conserva la versión anterior y deja una sola vigente por fecha. Fecha, archivo, usuario y hora de importación se registran por separado de una hora de extracción no comprobada. | Reglas de datos de `AGENTS.md`; pendiente de aprobar v0.6 |
 
 ## 6. Cálculos fijos
 
@@ -225,6 +265,27 @@ una serie histórica de extractos SAP por hora.
   `3` si `LP = 0`, `2` si `LT > 0`, `1` en otro caso. Sin `LC` se muestra
   «sin LC» y no se calcula `LP`.
 
+### 6.3 HUB diario (borrador v0.6)
+
+`Seguimiento 21-12-2026.xlsx`, `ZLP_75!Tabla8`, suma **8368** líneas;
+`HUB-21.XLSX` tiene 24 DT y suma **8368** en `Sheet1!E`. En el libro del
+22, `ZLP_75!Tabla7` (día anterior) vuelve a sumar **8368** y
+`Tabla8` (actual) suma **8366**, igual que `HUB-22.XLSX` (24 DT).
+`Hub!B2` suma `Tabla7['# de Líneas']`, `Hub!B4` suma `Tabla8` y
+`Hub!B5=B4-B2`: **8366 − 8368 = −2** el 22-12. Los dos XLSX son archivos
+distintos (SHA-256 del 21:
+`09a52e83081f77fc74ca998466875b7d38bfca2d40276c89ad5a27c23afabc8a`;
+del 22:
+`6908efe557274bb87a7e1a36713c6220428f89ad43ec0308dd51e7ae4fc54940`).
+El emparejamiento de los 24 DT de cada corte con el libro coincide **solo
+como diagnóstico numérico**: en `ZLP_75` se ven seis dígitos y en el crudo
+diez. Hay diferencias en porcentajes/estados y otras columnas; no se
+aprueba una equivalencia literal de filas ni se modifica el DT original.
+El 02 carece de crudo confirmado del día anterior; el 03 tiene los
+crudos 02 y 03, ambos con 3962 líneas y diferencia diaria 0.
+La frase «día anterior» fuera de días calendario consecutivos requiere
+confirmación operativa (D07); no se suplanta con cualquier corte previo.
+
 ## 7. Enfoque técnico
 
 ### 7.1 Módulos
@@ -263,7 +324,8 @@ migraciones nuevas continúan desde la última aplicada (`0009`); no se
 renumeran. Los modelos de KPI, snapshots, permisos adicionales y calendario
 **no** se crean en el MVP v0.4.
 
-**Extensión técnica v0.5 (propuesta, no implementada).** Guardar cada
+**Extensión técnica definida en v0.5 (implementada por T09–T12; se conserva
+la formulación original del enfoque).** Guardar cada
 conjunto horario aceptado como una unidad identificada por fecha, hora,
 usuario e intentos, con referencias a las versiones de los cinco archivos
 y los reportes SAP correspondientes. Conservar la versión anterior
@@ -330,6 +392,37 @@ el cierre 21 heredado. No existen en `data/` conjuntos intermedios
 reales del 21: las pruebas horarias de múltiples cargas usarán
 fixtures controladas y **no** demostrarán una secuencia histórica real.
 
+### 7.5 Enfoque propuesto para HUB diario v0.6
+
+Mantener separado el flujo de cinco crudos existente. Un formulario HUB
+para personal activo (`is_staff`) recibe fecha explícita y un XLSX
+`Sheet1` con encabezados `# DT` y `# de Líneas`; usa la validación y
+lectura XLSX existentes. Una carga aceptada archiva bytes originales y
+filas con coordenadas, usuario, fecha de importación y SHA-256, con
+versiones por corte e intentos repetidos. La selección diaria consulta
+solo la versión vigente de HUB; no modifica `ArchivoTablero`, los
+conjuntos horarios ni los reportes SAP previos. Un modelo pequeño para
+archivo y otro para carga/versiones puede añadirse tras `0014`; primero
+inspeccionar el estado real de migraciones, sin escribir en el piloto
+sin autorización específica. El servicio diario devuelve fecha del
+corte, total de líneas y diferencia con el día anterior confirmado,
+o estados explícitos de faltante/error. No usar `Hub!G:J` para inventar
+una serie de crudos horarios.
+
+**Comparación con el ETL previo.** En
+`docs/fase_1/proyecto_anterior/Proyecto_ETL_fuente/src/etl/jobs/despacho_3005.py`,
+`limpiar_transformar_datos` (líneas 22–127) calcula pendientes de
+picking/packing truncando por fila a entero (61–77) y aplica calendario,
+fecha de entrega y `FLGP` (81–117). En cambio, `Hub!B2/B4/B5` del Excel
+solo suma las líneas de `ZLP_75!Tabla7/Tabla8` y resta acumulados.
+Con los mismos casos 21/22, el alcance v0.6 reproduce 8368/8366 y −2,
+sin reutilizar los pendientes, calendarios ni la sustitución mensual
+del ETL. Daniel confirmó explícitamente **solo** que se admiten
+diferencias negativas; la regla completa de esta sección necesita su
+aprobación de v0.6. `HUB-21` y `HUB-22` no prueban equivalencia literal
+de DT ni de las columnas de avance. No copiar arquitectura ni
+credenciales del ETL.
+
 ## 8. Criterios de aceptación
 
 Los C01–C04 documentan la **aceptación histórica del MVP v0.4** y
@@ -347,6 +440,8 @@ packing 581 que v0.4 aceptó para el 02-12.
 | C06 (v0.5) | Con la `Base` confirmada para **cada día**, las tablas de picking y packing por colaborador del 21-12 concilian con `Local!E17:F28` y `E48:F69` (sumas 1187 y 1123). Con la `Base` del 22-12, las tablas suman **950/770**; se registra que el libro muestra **693/770** en sus tablas, sin forzar 950 a 693 ni atribuir `SPT09701` a la persona del 21. Sin maestra diaria o con asignación ambigua se muestra «Sin asignar». No se infiere la causa del 693. | R05, R07, R15 | T09 |
 | C07 (v0.5) | Alberto ingresa `2W`, `4W` y `OLVA` de picking y packing; cada meta diaria se obtiene sumando sus tres componentes. Puede editar sin recargar SAP el perfil mensual y corregir para una fecha únicamente las horas necesarias, dejando las demás heredadas del mes; el historial permite consultar valores previos, quién y cuándo los cambió. La pantalla distingue proyección, meta y real observado, y muestra estados si falta alguno, sin tomar metas de crudos ni calcular proyecciones. | R03, R05, R14 | T10, T12 |
 | C08 (v0.5) | Alberto selecciona fecha y una de las diez horas de R13 y sube **los cinco crudos**, incluido `PACKING NUEVO`, para completar cada conjunto. Sin cualquiera de ellos no se publica real horario. Las versiones se conservan por hora, las repeticiones no duplican y el real proviene únicamente del conjunto completo y activo. No se extrapolan horas faltantes ni se atribuye hora a cierres heredados. Local presenta las horas y las dos tablas sin detalle extenso; Recepción y permisos anteriores siguen operando. | R01, R04, R06, R09, R13, R15 | T11, T12 |
+| C09 (borrador v0.6) | Con fecha elegida y `HUB-21.XLSX`, el total diario es 8368; con `HUB-22.XLSX`, 8366 y «corte hoy» −2 si el 21 es la versión previa confirmada. Sin el archivo del día anterior, el total actual permanece visible y la diferencia indica «sin corte anterior». La repetición no cambia resultados y la corrección conserva versiones e intentos. | R16–R18 | T14 |
+| C10 (borrador v0.6) | El XLSX original y los DT de diez dígitos se conservan; la comparación numérica con `ZLP_75` de seis dígitos se documenta solo como control, no modifica códigos. Solo personal autorizado carga HUB; no se alteran Recepción, Local, permisos lectores ni datos previos. Sin crudo no hay total ni cifras horarias ficticias. | R06–R08, R16–R18 | T14 |
 
 ## 9. Dudas y decisiones
 
@@ -357,6 +452,13 @@ packing 581 que v0.4 aceptó para el 02-12.
 | D03 (v0.5) | **Confirmado:** el desplegable incluye 08:00, 09:00, 10:30, 11:30, 12:30, 13:30, 15:30, 17:30, 18:00 y 20:00; `Local!F2` corresponde a 20:00. Alberto debe subir **los cinco crudos por hora**, incluido `PACKING NUEVO` aunque no sume a Local, para habilitar extensiones posteriores. | Define completitud de T11; no se inventa hora para cierres heredados ni se omite un archivo. | **Resuelta por Daniel; v0.5 aprobada el 23-dic-2026. T11 pendiente de implementación y revisión.** |
 | D04 (v0.5) | **Confirmado:** la `Base` de cada `Seguimiento` corresponde a ese día, no a todo el mes; el picking real del 22 es 950 de `ZLP_70`/`3001`. **Discrepancia observada, causa sin confirmar:** `Local!F28=693` en la tabla de picking del libro. | La maestra determina atribución y cambia `SPT09701` entre el 21 y el 22. T09 conserva el total y la atribución del SAP + `Base` del día, documenta el 693 como discrepancia, sin presumir su causa ni impedir la planificación. | **Regla operativa resuelta por Daniel; causa del 693 no se inventa ni bloquea T09.** No se escribe `Base` en el piloto sin autorización. |
 | D05 (v0.5) | **Confirmado:** Alberto ingresa `2W`, `4W` y `OLVA` (total = suma), modifica manualmente meta y proyecciones si cambia la dotación; la excepción de fecha corrige **solo las horas necesarias**, el resto hereda el mes. Es útil consultar los valores anteriores, con responsable y momento del cambio. El 22 había seis trabajadores menos y las proyecciones iguales del Excel fueron un descuido. | Contrato de T10: componentes por indicador, perfil mensual, excepciones puntuales e historial consultable; sin fórmula automática de capacidad. | **Resuelta por Daniel; v0.5 aprobada el 23-dic-2026. T10 requiere inspección de parámetros existentes antes de migrar.** |
+| D06 (v0.6) | ¿Quién puede consultar el nuevo resumen HUB: solo Alberto o también Ricardo y Anderson? | D02 autorizó a los lectores solo Local y Recepción; no ampliar permisos por inferencia. | **Pendiente.** T14 puede limitar consulta de HUB al personal activo; exponer cifras a lectores requiere decisión previa. |
+| D07 (v0.6) | ¿«Día anterior» es el calendario inmediatamente anterior, el último día operativo o el último corte disponible? | El 21 y 22 son días consecutivos; no prueban fines de semana ni ausencia de cortes. | **Pendiente para ampliar la ventana.** MVP propuesto: diferencia solo con fecha calendario anterior confirmada; en otro caso «sin corte anterior». |
+| D08 (v0.6) | ¿Las líneas E y su diferencia son el primer resumen HUB suficiente hasta la reunión con Alberto? | R16–R18 no publican pendientes, packing completado ni proyecciones del libro. | **Pendiente de aprobación explícita de v0.6.** No habilitar T14 solo por disponer del XLSX. |
+
+Los estados de D03–D05 reflejan el momento de aprobación de v0.5;
+T10 y T11 se implementaron después. D06–D08 corresponden solo al
+incremento en borrador v0.6.
 
 ## 10. Historial de cambios
 
@@ -374,3 +476,4 @@ packing 581 que v0.4 aceptó para el 02-12.
 | 2026-12-23 | 0.5 (borrador) | Daniel confirma diez horas de extracción, componentes `2W`/`4W`/`OLVA`, `Base` del día, corrección solo de horas necesarias e historial de parámetros. D04 y D05 quedan resueltas para planificación; D03 sigue abierta solo por completitud de crudos horarios. | Daniel / OpenCode |
 | 2026-12-23 | 0.5 (borrador) | Daniel confirma que cada corte horario requiere los cinco crudos, incluido `PACKING NUEVO` para futuras extensiones. D03 queda resuelta; el incremento actual sigue centrado en Local. Recepción existente y HUB futuro se contrastarán con `Seguimiento` en etapas propias. | Daniel / OpenCode |
 | 2026-12-23 | 0.5 | Daniel aprueba explícitamente el borrador de Local y recuerda que Codex implementa una tarea por sesión. T08 queda como siguiente tarea; la aprobación documental no habilita escrituras en el piloto. | Daniel / OpenCode |
+| 2026-12-24 | 0.6 (borrador) | Propone primer resumen HUB diario: carga propia del XLSX con fecha explícita, líneas actuales y diferencia contra el día anterior confirmado, incluidos negativos. Compara `HUB-21/22` con `ZLP_75` y el ETL anterior; pendientes, porcentajes y acceso lector no se presumen. Sin aprobación ni autorización para escribir en el piloto. | Daniel / OpenCode |
