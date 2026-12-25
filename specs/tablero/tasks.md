@@ -58,7 +58,7 @@ no incluye cargar datos ni modificar cuentas.
 | T10 | Componentes de meta y proyecciones manuales con historial | v0.5 aprobada; inspección de parámetros existentes | Alberto ingresa `2W`, `4W` y `OLVA` para cada indicador (total = suma), edita meta y solo las horas necesarias para una fecha, y consulta versiones anteriores; las proyecciones iguales del libro del 22 fueron un descuido, no un patrón a copiar. | [x] Implementada el 24-dic-2026 (`43531dc`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración no aplicada al piloto. |
 | T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [x] Implementada el 24-dic-2026 (`44a63de`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración solo en base temporal. |
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [x] Implementada el 24-dic-2026 (`a76ae73`), aprobada y mergeada en `main` según confirmación de Daniel. Sin acta de revisión independiente documentada. |
-| T13 | Preparar y aplicar `0013` y `0014` al piloto original | T10–T11 revisadas, código en `main`; T13 y escritura de ambas migraciones aprobadas el 24-dic-2026 | Estado y plan verificados; respaldo recuperable y ensayo conforme en copia; migraciones previstas aplicadas y datos previos preservados en el original, con comprobaciones posteriores. | [ ] Aprobada y autorizada; Daniel confirmó algunas cargas de prueba. Pendiente reconciliar todas las diferencias antes de escribir; ver lectura previa y aclaración. |
+| T13 | Preparar y aplicar `0013` y `0014` al piloto original | T10–T11 revisadas, código en `main`; T13 y escritura de ambas migraciones aprobadas el 24-dic-2026 | Estado y plan verificados; respaldo recuperable y ensayo conforme en copia; migraciones previstas aplicadas y datos previos preservados en el original, con comprobaciones posteriores. | [ ] Ejecutada en el original el 24-dic-2026. Controles conformes. Abierta hasta revisión independiente. |
 
 ## Detalle de tareas
 
@@ -1592,7 +1592,8 @@ en el piloto ni autoriza aplicar las migraciones `0013` y `0014`.
 ### T13 — Respaldo y aplicación de `0013` y `0014` al piloto
 
 - [ ] **Alcance y escritura aprobados expresamente por Daniel el 24-dic-2026
-  en esta conversación; no iniciada.** La autorización se limita a aplicar
+  en esta conversación. Ejecutada y pendiente de revisión independiente.**
+  La autorización se limita a aplicar
   `0013_metas_local` y `0014_conjuntos_horarios` al piloto original después
   de cumplir todas las comprobaciones previas de T13. No autoriza cargas,
   parámetros ni cambios de cuentas. Las autorizaciones de T06.1 y T07
@@ -1707,3 +1708,157 @@ filas concretas ni se autorizó una limpieza; T13 continúa siendo una
 migración sin eliminación de datos. Codex puede iniciar la comprobación
 de solo lectura y el ensayo en copia, pero debe reconciliar el estado
 real y detenerse antes de escribir si aparecen diferencias sin explicar.
+
+#### Ejecución de T13 — 24-dic-2026
+
+**Identificación y pausa.** `git status --porcelain` vacío en `main`
+(`8019e9b`). `git diff --stat a76ae73 -- src` sin diferencias. Se comprobó
+`git check-ignore -v`, `Path.resolve(strict=True)`, un único enlace,
+inodo 47512353, diario SQLite `delete` y ausencia de auxiliares.
+El único alias Django, `default` de `honda_operacion.settings`, usa
+`django.db.backends.sqlite3`. Su ruta y `PRAGMA database_list` coincidieron
+con `$HOME/DevProjects/Honda-Operacion/productividad_piloto.sqlite3`.
+
+La primera lectura coincidió con «Lectura previa de T13» en tamaño,
+modificación y SHA-256. `/bin/ps` y `/usr/sbin/lsof -nP` detectaron
+`src/manage.py runserver 127.0.0.1:8000` con conexiones activas. A las
+19:47:02 de Lima cambió la huella y se observó una sesión adicional
+(8 a 9) y un nuevo `last_login`. Se detuvo la ejecución antes de escribir.
+Daniel reconoció el ingreso, los cambios de acceso de los dos lectores y
+las diferencias de sesiones, indicó conservar todo y autorizó detener
+ese servidor y dejarlo apagado. Se comprobaron PID, filiación, inicio,
+comando, directorio y escucha antes de enviar `SIGTERM` al proceso
+servidor. Finalizaron ambos procesos. Se repitieron los controles de
+procesos, descriptores del piloto y escucha en 8000, sin actividad.
+
+**Reconciliación en lectura.** Se ejecutaron comprobaciones por entrada
+estándar con `PYTHONPATH=src .venv/bin/python -B -u -` (Django 5.2.20,
+SQLite 3.54.1), `mode=ro`, `PRAGMA query_only=ON` y transacciones de
+lectura. Se compararon filas por clave con el respaldo previo a T07,
+cuya huella coincidió con la registrada, y con las altas y permisos
+documentados en T07. Se identificaron las dos altas y sus permisos
+directos, el cambio de staff y los accesos confirmados. Frente al
+respaldo, ocho sesiones coincidían, faltaba una antigua y había una nueva.
+No se atribuye cada evento a una persona a partir de esos metadatos.
+
+- Respecto a T07 se añadió un origen cuya huella y contenido coinciden
+  con `Seguimiento 22-12-2026.xlsx`, una carga, 11 hojas, 11 vínculos y
+  11 vigencias. Esta ingesta no equivale a una Base de TABLERO.
+- Se identificaron dos cierres (21 y 22), cuatro reportes y seis archivos
+  de TABLERO nuevos. Se cotejaron las diez huellas con los XLSX locales,
+  las filas y valores SAP y las celdas de los otros crudos, respetando
+  los nombres originales aunque cambie el nombre del archivo local.
+  Los cuatro intentos de productividad coinciden por instante y corte
+  con cuatro tandas de tres intentos de TABLERO. Las dos primeras son
+  iniciales del 21 y 22. Las dos del 24 a las 12:13:54 y 12:14:42
+  repiten el corte del 22 con las mismas versiones y archivos.
+  Se conservaron los 12 intentos, incluidas las pruebas.
+- `obtener_corte` reprodujo los controles diarios de T08. Antes de
+  migrar, `contexto_recepcion` requería `honda_operacion_intentohorario`,
+  tabla aún ausente en `0012`. Se usaron los controles diarios como
+  referencia para verificar las consultas completas después de migrar.
+  Al comparar las lecturas de Django y SQLite se verificó campo a campo
+  que las diferencias de representación eran fechas y horas convertidas
+  por Django. Las comparaciones posteriores usaron el mismo lector a
+  ambos lados.
+
+**Plan y ensayo.** Se inspeccionaron ambos archivos de migración,
+`MigrationExecutor`, el historial y `call_command("migrate", "--plan")`.
+El plan global y el dirigido a `0014_conjuntos_horarios` coincidieron.
+Solo quedaban `0013_metas_local` desde `0012_parametro_factura` y después
+`0014_conjuntos_horarios`, ambas hacia adelante, con la dependencia
+de usuario satisfecha. No hubo conflictos ni otras pendientes.
+
+Se crearon copias independientes en directorios 0700 de `/private/tmp`
+con archivos 0600 y SHA-256 igual al original previo a migrar. El filtro
+de `sqlite3.connect` solo admitió la URI de la copia de cada ensayo.
+Se verificó el destino efectivo antes de migrar. En el primer ensayo
+ambas migraciones pasaron. La comprobación posterior de consultas
+intentó `BEGIN IMMEDIATE` con `query_only` y SQLite lo rechazó. Se
+verificó la copia ya migrada en lectura con `DEFERRED` y se repitió el
+procedimiento completo en una segunda copia, usando `DEFERRED` solo
+para la verificación de lectura. Pasaron conservación, esquema, integridad,
+relaciones, permisos, consultas y plantillas. La segunda copia migrada
+midió 9.482.240 bytes, SHA-256
+`669f24f8f8c0978d33baf33d1d8488704d0a1b6ff21e035327e9226c9e9d2c2f`.
+Tras la comparación final se retiraron solo las dos copias temporales
+de ensayo, identificadas por ruta y huella.
+
+**Respaldo conservado fuera de Git.**
+`$HOME/Honda-Operacion-respaldo-T13-20261224-r9_7lvbu/productividad_piloto_pre_0013.sqlite3`.
+Tras comprobar exclusividad, se mantuvo una lectura SQLite durante
+`shutil.copyfileobj` de `rb` a `xb`, con `fsync`, directorio 0700 y
+archivo 0400. Se reabrió en lectura y se recuperó por
+`sqlite3.Connection.backup` a `:memory:`. Original, respaldo y recuperación
+coincidieron en esquema y filas con multiplicidad de las 26 tablas,
+incluidas las 30 migraciones hasta `0012`. En los tres,
+`PRAGMA integrity_check` dio `ok` y `PRAGMA foreign_key_check` cero filas.
+La recuperación se comprobó de nuevo inmediatamente antes de migrar.
+
+| Archivo y momento | Bytes | SHA-256 con `shasum -a 256` |
+| --- | ---: | --- |
+| Primera lectura, antes del ingreso confirmado | 9.392.128 | `aef99c190ed8a05175800046cc234231603c7722d8cd2f5e8de926e80cff6aaf` |
+| Original estabilizado antes de migrar y respaldo antes y después | 9.392.128 | `cfc2784ab5907a6e027aef67e4e29221055b4f86bb4117f413a03d0e8e06d85c` |
+| Original migrado y tras los controles | 9.482.240 | `89f0ce37ad59d60d4b5a05da7aeb7ade14e5757ab22233c1d55cf657bc95ed01` |
+
+**Aplicación al original.** Se comprobó de nuevo Git limpio, la ausencia
+de descriptores y de escucha en 8000 y la identidad del archivo. En una
+única conexión Django limitada a la URI del piloto con `mode=rw` y
+espera cero se usó `PRAGMA locking_mode=EXCLUSIVE` y `BEGIN EXCLUSIVE`
+seguido de `COMMIT`. Bajo bloqueo se repitieron huella, integridad, filas,
+permisos, destino y plan. Un segundo proceso obtuvo `SQLITE_BUSY` antes
+y después de migrar. El autorizador SQLite impidió modificar las tablas
+previas de aplicación y cuentas y limitó las altas en tablas previas
+a los registros de migración y catálogos de Django.
+
+Se ejecutó una vez en el piloto
+`call_command("migrate", "honda_operacion", "0014_conjuntos_horarios", "--noinput", database="default")`.
+El 24-dic-2026 a las 19:53:54 de Lima se aplicaron en orden
+`0013_metas_local` y `0014_conjuntos_horarios`, ambas con resultado `OK`.
+
+**Comprobación del original.** Bajo bloqueo y en una nueva lectura
+independiente se verificaron las filas anteriores, las relaciones y
+las consultas. La comparación directa con el respaldo conservó todas
+las filas de negocio, cuentas, permisos asignados, sesiones e historial.
+El esquema y las filas del original migrado coincidieron con el segundo
+ensayo salvo los instantes de aplicación de las dos migraciones.
+
+| Control | Antes | Después |
+| --- | ---: | ---: |
+| Tablas con `sqlite_sequence` / migraciones | 26 / 30 | 31 / 32 |
+| Tipos de contenido / permisos de catálogo | 20 / 86 | 25 / 106 |
+| Cuentas / activas / staff / superusuarios | 3 / 3 / 1 / 0 | 3 / 3 / 1 / 0 |
+| Grupos / miembros / permisos de grupo / directos | 1 / 1 / 6 / 2 | 1 / 1 / 6 / 2 |
+| Sesiones / entradas del admin | 9 / 0 | 9 / 0 |
+| Orígenes / cargas / vínculos / hojas / vigencias / contratos | 3 / 6 / 61 / 31 / 31 / 10 | 3 / 6 / 61 / 31 / 31 / 10 |
+| Archivos / cargas de movimientos | 3 / 3 | 3 / 3 |
+| Cierres / reportes / activos / cargas de productividad | 4 / 9 / 8 / 7 | 4 / 9 / 8 / 7 |
+| Archivos / intentos de TABLERO | 6 / 12 | 6 / 12 |
+| Planes v0.4 / parámetros por factura | 0 / 0 | 0 / 0 |
+
+Las únicas altas de catálogo son cinco tipos y sus 20 permisos estándar,
+sin asignaciones. En `sqlite_sequence` avanzaron los contadores de esos
+dos catálogos y migraciones y apareció el de conjuntos en cero.
+Se verificaron las cinco tablas nuevas vacías, diez claves foráneas,
+dos metas generadas y restricciones de perfil, excepción, hora, vigencia
+y versión. Integridad `ok`, cero infracciones de claves foráneas.
+
+En copia y original se ejecutaron `contexto_local`, `contexto_recepcion`
+y `render_to_string` sin login. Local mostró el 22 con 950/770,
+Base pendiente, cantidades sin asignar, sin meta ni proyecciones,
+cierre sin hora y diez horas sin carga. El 21 mantuvo 1187/1123.
+Los cortes 02 y 03 siguieron incompletos. Recepción del 22 conservó
+12882, 8075, 4807, 489, 529 y 602, con 114 filas de planificación.
+
+- `.venv/bin/python -B src/manage.py migrate --check` terminó con código
+  0 y `migrate --plan` sin operaciones pendientes.
+- `.venv/bin/python -B src/manage.py check` y
+  `.venv/bin/python -B src/manage.py check --settings=honda_operacion.settings_ensayo`
+  sin incidencias. `.venv/bin/python -B src/manage.py test honda_operacion`
+  pasó **179/179** en base de pruebas. La lectura de MOVIMIENTOS de
+  `AGENTS.md` dio 392, 1866 y 1773 filas.
+- El servidor quedó apagado por indicación de Daniel. No se inició sesión
+  ni se probó HTTP real, una carga operativa o una serie horaria real.
+  Se conservó el piloto migrado sin restaurarlo. No se eliminaron cargas,
+  se ingresaron parámetros ni se cambiaron cuentas. T07 sigue abierta.
+  T13 espera revisión independiente.
