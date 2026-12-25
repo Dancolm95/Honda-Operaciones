@@ -58,7 +58,7 @@ no incluye cargar datos ni modificar cuentas.
 | T10 | Componentes de meta y proyecciones manuales con historial | v0.5 aprobada; inspección de parámetros existentes | Alberto ingresa `2W`, `4W` y `OLVA` para cada indicador (total = suma), edita meta y solo las horas necesarias para una fecha, y consulta versiones anteriores; las proyecciones iguales del libro del 22 fueron un descuido, no un patrón a copiar. | [x] Implementada el 24-dic-2026 (`43531dc`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración no aplicada al piloto. |
 | T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [x] Implementada el 24-dic-2026 (`44a63de`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración solo en base temporal. |
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [x] Implementada el 24-dic-2026 (`a76ae73`), aprobada y mergeada en `main` según confirmación de Daniel. Sin acta de revisión independiente documentada. |
-| T13 | Preparar y aplicar `0013` y `0014` al piloto original | T10–T11 revisadas, código en `main`; T13 y escritura de ambas migraciones aprobadas el 24-dic-2026 | Estado y plan verificados; respaldo recuperable y ensayo conforme en copia; migraciones previstas aplicadas y datos previos preservados en el original, con comprobaciones posteriores. | [ ] Aprobada y autorizada; bloqueada antes de la ejecución por cambios no explicados en el piloto desde T12. Ver lectura previa al final. |
+| T13 | Preparar y aplicar `0013` y `0014` al piloto original | T10–T11 revisadas, código en `main`; T13 y escritura de ambas migraciones aprobadas el 24-dic-2026 | Estado y plan verificados; respaldo recuperable y ensayo conforme en copia; migraciones previstas aplicadas y datos previos preservados en el original, con comprobaciones posteriores. | [ ] Aprobada y autorizada; Daniel confirmó algunas cargas de prueba. Pendiente reconciliar todas las diferencias antes de escribir; ver lectura previa y aclaración. |
 
 ## Detalle de tareas
 
@@ -1698,3 +1698,12 @@ quién ni cómo hizo esos cambios, ni si las cargas son las esperadas.
 estado y reconciliarlo con las comprobaciones previas antes de entregar
 la aplicación de migraciones a Codex. No se realizó copia, respaldo,
 migración ni escritura en el piloto en esta lectura.
+
+**Aclaración posterior de Daniel (24-dic-2026):** realizó algunas cargas
+para probar la aplicación y no necesita conservar esas cargas de prueba.
+Esto explica la presencia de cargas nuevas en general, pero no identifica
+por sí solo cada diferencia de tablas y sesiones. No se pidió borrar
+filas concretas ni se autorizó una limpieza; T13 continúa siendo una
+migración sin eliminación de datos. Codex puede iniciar la comprobación
+de solo lectura y el ensayo en copia, pero debe reconciliar el estado
+real y detenerse antes de escribir si aparecen diferencias sin explicar.
