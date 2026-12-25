@@ -36,6 +36,10 @@ No consta un acta de revisión independiente de T12 ni se autorizaron
 escrituras en el piloto.
 T07 permanece abierta para activación segura, ingreso real y
 revisión independiente; este handoff no la cierra.
+Daniel aprobó explícitamente T13 y autorizó la escritura de las migraciones
+`0013` y `0014` en el piloto original el 24-dic-2026, en esta conversación.
+La ejecución sigue condicionada a sus comprobaciones previas; la autorización
+no incluye cargar datos ni modificar cuentas.
 
 ## Resumen
 
@@ -54,6 +58,7 @@ revisión independiente; este handoff no la cierra.
 | T10 | Componentes de meta y proyecciones manuales con historial | v0.5 aprobada; inspección de parámetros existentes | Alberto ingresa `2W`, `4W` y `OLVA` para cada indicador (total = suma), edita meta y solo las horas necesarias para una fecha, y consulta versiones anteriores; las proyecciones iguales del libro del 22 fueron un descuido, no un patrón a copiar. | [x] Implementada el 24-dic-2026 (`43531dc`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración no aplicada al piloto. |
 | T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [x] Implementada el 24-dic-2026 (`44a63de`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración solo en base temporal. |
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [x] Implementada el 24-dic-2026 (`a76ae73`), aprobada y mergeada en `main` según confirmación de Daniel. Sin acta de revisión independiente documentada. |
+| T13 | Preparar y aplicar `0013` y `0014` al piloto original | T10–T11 revisadas, código en `main`; T13 y escritura de ambas migraciones aprobadas el 24-dic-2026 | Estado y plan verificados; respaldo recuperable y ensayo conforme en copia; migraciones previstas aplicadas y datos previos preservados en el original, con comprobaciones posteriores. | [ ] Alcance y escritura aprobados expresamente por Daniel el 24-dic-2026; pendiente de ejecución y evidencia de integración real. |
 
 ## Detalle de tareas
 
@@ -1581,3 +1586,92 @@ con el árbol de trabajo limpio antes de esta actualización documental.
 La evidencia de implementación consta arriba; no se registra un veredicto
 de revisión independiente sin su acta. El merge no acredita despliegue
 en el piloto ni autoriza aplicar las migraciones `0013` y `0014`.
+
+## Puesta en marcha de Local v0.5 — tarea aprobada
+
+### T13 — Respaldo y aplicación de `0013` y `0014` al piloto
+
+- [ ] **Alcance y escritura aprobados expresamente por Daniel el 24-dic-2026
+  en esta conversación; no iniciada.** La autorización se limita a aplicar
+  `0013_metas_local` y `0014_conjuntos_horarios` al piloto original después
+  de cumplir todas las comprobaciones previas de T13. No autoriza cargas,
+  parámetros ni cambios de cuentas. Las autorizaciones de T06.1 y T07
+  tampoco se amplían.
+- **Fuente:** `spec.md` v0.5 aprobada, §7.2, §7.4, R03–R06, R13–R15 y
+  C07–C08; T10 (`0013_metas_local`) y T11 (`0014_conjuntos_horarios`);
+  precedente T06/T06.1; `specs/pendientes_operacion.md` §1.
+  Es una operación de despliegue de reglas ya aprobadas, sin regla de
+  negocio nueva ni reutilización adicional de lógica del ETL anterior.
+- **Alcance:**
+  - En solo lectura, identificar la ruta absoluta del piloto original,
+    configuración efectiva de Django, estado de `django_migrations`,
+    integridad y claves foráneas, SHA-256 y conteos de referencia.
+    Inspeccionar `ParametroLocal` v0.4, cuentas y permisos, cierres,
+    reportes, cargas, archivos, vigencias e historiales existentes sin
+    imprimir datos personales. La última lectura documentada (24-dic-2026)
+    encontró `0012` y ningún plan v0.4; no presumir que siga así.
+    La huella cambió durante T12 por una causa no determinada: comparar
+    con el estado actual y detenerse si hay alteraciones sin explicar,
+    escrituras concurrentes o dudas sobre el destino.
+  - Inspeccionar con el código aprobado el plan de migraciones y sus
+    dependencias antes de escribir. Se esperan `0013_metas_local` y
+    después `0014_conjuntos_horarios` como únicas pendientes de
+    `honda_operacion` si el original permanece en `0012`; si hay otras
+    migraciones pendientes, una aplicación parcial, un plan distinto o
+    datos incompatibles, detenerse y consultar antes de migrar.
+  - Preparar una copia aislada fuera de Git, confirmar que Django apunta
+    únicamente a esa copia y ensayar allí las migraciones previstas.
+    Verificar la conservación de registros anteriores, el estado de los
+    planes v0.4, la integridad y las relaciones, las nuevas estructuras
+    para metas/historial y conjuntos horarios, y las consultas de Local y
+    Recepción sin regresión. No ingresar metas, Base ni archivos operativos
+    por suposición; si hacen falta valores de prueba, usarlos solo en otra
+    base de ensayo identificada, nunca en el original ni atribuirlos a
+    Alberto. Una prueba en copia no acredita la integración real.
+  - Antes de cualquier migración del original y con autorización
+    específica registrada, confirmar ausencia de escritores concurrentes,
+    crear un respaldo consistente, protegido y recuperable fuera de Git;
+    verificar integridad, apertura/restauración aislada, migraciones,
+    conteos y SHA-256 del respaldo; conservarlo. Identificar sin ambigüedad
+    el archivo al que apunta Django, volver a comparar plan y estado
+    inmediatamente antes de ejecutar. Si no hay exclusividad o no se
+    cumple una comprobación previa, detenerse sin escribir.
+  - Aplicar al original exclusivamente las migraciones autorizadas que
+    sigan pendientes, en orden. Después comprobar `migrate --check`,
+    `manage.py check` (local y ensayo cuando corresponda), integridad,
+    claves foráneas, migraciones efectivas, cuentas/permisos y persistencia
+    de todos los datos y conteos previos; comprobar que las nuevas tablas
+    y relaciones existen sin reinterpretar planes v0.4 ni atribuir horas
+    a cierres anteriores. Registrar SHA-256 antes/después del original
+    y del respaldo, sin suponer que la huella del original deba conservarse.
+    Si las dos ya estaban aplicadas al llegar, verificar y documentar
+    ese estado, sin repetir escrituras ni atribuirlas a T13.
+- **No incluye:** editar código o migraciones, modificar specs o reglas,
+  cargar XLSX/Base o parámetros reales, crear/activar cuentas, asignar
+  contraseñas, cambiar permisos, iniciar sesión en el piloto, probar una
+  serie horaria real, restaurar automáticamente un respaldo, ampliar
+  Recepción/HUB, hacer merge o push. T07 conserva sus pendientes propios.
+- **Depende de:** T10 y T11 revisadas `APROBADO` y en `main` (cumplido);
+  T12 confirmada mergeada (sin acta independiente); aprobación explícita
+  de este alcance y autorización específica de Daniel para escribir
+  `0013`/`0014` en el piloto original (ambas confirmadas el 24-dic-2026
+  en esta conversación). El ensayo
+  conforme, el respaldo recuperable y la exclusividad son puertas
+  obligatorias antes de la primera escritura. No depende del cierre de
+  T07 ni autoriza sus operaciones.
+- **Hecho cuando:** constan estado previo, plan y resultado conforme en
+  copia; respaldo conservado, íntegro y recuperable; con autorización
+  registrada, `0013` y `0014` figuran aplicadas en el original sin otras
+  migraciones inesperadas; los controles posteriores pasan, permanecen
+  los datos, cuentas, permisos y planes previos sin reinterpretación y no
+  hubo cargas ni parámetros inventados. Si una comprobación falla o
+  falta autorización, detenerse, preservar original y respaldo, informar
+  estado exacto y mantener T13 abierta.
+- **Evidencia requerida:** aprobación y autorización identificables;
+  comandos, configuración/destino comprobado, plan de migración antes y
+  después, resultados de ensayo en copia, controles de integridad y
+  conteos comparados, ruta protegida/tamaño/huella y prueba de
+  recuperación del respaldo, huellas del original antes y después,
+  resultados de comprobaciones posteriores y límites de lo no
+  verificado, sin credenciales ni datos personales. Revisión
+  independiente antes de declarar T13 cerrada.
