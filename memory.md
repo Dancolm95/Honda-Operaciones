@@ -1,6 +1,6 @@
 # Memoria de continuidad
 
-**Última actualización:** 2026-12-24
+**Última actualización:** 2026-12-28
 
 Bitácora para retomar el trabajo. No sustituye `AGENTS.md`, las specs ni las
 tareas. Se actualiza solo después de un avance verificado o de un bloqueo
@@ -8,7 +8,17 @@ comprobado.
 
 ## Estado actual
 
-- **PANEL v0.3 y TABLERO v0.6 son borradores, no aprobados.** Daniel
+- **PANEL v0.3 y TABLERO v0.6 aprobadas expresamente por Daniel el
+  28-dic-2026.** Alcance mínimo: Local y Recepción primero en el inicio;
+  actualización completa de Recepción con cinco crudos; HUB con líneas
+  y diferencia contra el día calendario anterior confirmado, incluidos
+  negativos, visible inicialmente solo a personal autorizado. V03
+  y T14 están habilitadas **por separado** para implementación en
+  ramas de tarea; V04 espera V03 y T14 revisadas y mergeadas.
+  La aprobación de las specs no autoriza cargas ni migraciones en el
+  piloto original. El diseño detallado con Alberto y la ampliación de
+  acceso HUB a lectores quedan para después.
+- **Contraste que sustentó los borradores del 24-dic.** Daniel
   confirmó que el inicio debe priorizar Local, Recepción y HUB por
   últimos crudos verificables; Recepción seguirá pidiendo los cinco
   crudos, y HUB puede mostrar diferencias negativas. El
@@ -17,9 +27,9 @@ comprobado.
   `09a52e83081f77fc74ca998466875b7d38bfca2d40276c89ad5a27c23afabc8a`
   corresponde a 24 DT y 8368 líneas, iguales a `ZLP_75!Tabla8` del
   21 y `Tabla7` del 22; `HUB-22.XLSX` suma 8366 y el libro da −2.
-  Se redactaron [PANEL V03–V04](specs/panel/tasks.md#inicio-por-áreas-v03--tareas-propuestas-no-habilitadas)
-  y [TABLERO T14](specs/tablero/tasks.md#incremento-hub-diario-v06--tarea-propuesta-no-habilitada),
-  bloqueadas hasta aprobación. No se autorizaron cargas ni migraciones
+  Se redactaron [PANEL V03–V04](specs/panel/tasks.md#inicio-por-áreas-v03--tareas-aprobadas)
+  y [TABLERO T14](specs/tablero/tasks.md#incremento-hub-diario-v06--tarea-aprobada).
+  No se autorizaron cargas ni migraciones
   nuevas en el piloto.
 - **T13 (TABLERO) aplicada al piloto y revisada `APROBADO` el
   24-dic-2026.** Daniel aprobó la tarea y autorizó expresamente `0013` y
@@ -273,20 +283,19 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 
 ## Próximo paso
 
-**Revisar los borradores PANEL v0.3 y TABLERO v0.6 con Daniel.**
-Confirmar si basta el primer resumen HUB de líneas actuales y
-diferencia diaria, quién puede consultarlo además de Alberto y
-qué significa «día anterior» cuando falta un corte consecutivo.
-Solo después de aprobación explícita se habilitan V03 y T14;
-V04 depende de ambas. Los detalles de identidad visual se
-contrastan con Alberto.
+**Implementar primero PANEL V03 en Codex, una sola tarea, desde `main`
+limpio en `task/panel-V03`.** Revisar pruebas y evidencia con OpenCode,
+obtener confirmación de Daniel para merge lineal, y luego implementar
+TABLERO T14 en su propia rama/sesión. Ambas están habilitadas, pero
+V04 espera que V03 y T14 estén revisadas y mergeadas. No hacer push ni
+escribir en el piloto por la aprobación documental. Los detalles de
+identidad visual y el eventual acceso lector de HUB se contrastarán
+con Alberto.
 
 **Pendientes de Operación:** T13 está revisada `APROBADO`; continuar con
 los puntos 2–7 de [pendientes_operacion.md](specs/pendientes_operacion.md).
-Primero acordar con Daniel y Alberto el contenido del inicio por áreas y
-la identidad visual de MP (punto 2); PANEL v0.2 excluye indicadores y HUB
-no está definido. No crear tareas aprobadas ni cambiar las specs vigentes
-sin resolver esas decisiones y obtener aprobación explícita.
+El contenido inicial de las tres áreas ya tiene alcance mínimo aprobado;
+la identidad visual detallada y las ampliaciones de HUB siguen abiertas.
 
 **TABLERO — T12 aprobada y en `main` por confirmación de Daniel.**
 Si se necesita acreditar la revisión independiente, registrar su acta

@@ -51,24 +51,26 @@ metas ni conjuntos horarios reales en esa tarea.
 
 ### 2. Inicio por áreas e identidad visual · PANEL y TABLERO
 
-**Avance documental (24-dic-2026):** [PANEL v0.3](panel/spec.md) y
-[TABLERO v0.6](tablero/spec.md) están **en borrador**, con
-[V03–V04](panel/tasks.md#inicio-por-áreas-v03--tareas-propuestas-no-habilitadas)
-y [T14](tablero/tasks.md#incremento-hub-diario-v06--tarea-propuesta-no-habilitada)
-propuestas, ninguna habilitada sin aprobación explícita. Daniel pidió
+**Aprobación documental (28-dic-2026):** [PANEL v0.3](panel/spec.md) y
+[TABLERO v0.6](tablero/spec.md) están **aprobadas expresamente**, con
+[V03–V04](panel/tasks.md#inicio-por-áreas-v03--tareas-aprobadas)
+y [T14](tablero/tasks.md#incremento-hub-diario-v06--tarea-aprobada).
+V03 y T14 pueden implementarse por separado; V04 espera a ambas
+revisadas y mergeadas. Daniel pidió
 primero las tres áreas, Recepción diaria con los cinco crudos y HUB
 diario desde su propio XLSX; admitió diferencias negativas. El
 `HUB-21.XLSX` corregido suma 8368 y el del 22, 8366; ello permite
 contrastar el −2 de `Hub!B5` sin aprobar otras fórmulas. Quedan por
-confirmar acceso lector de HUB, definición de día anterior fuera
-de cortes consecutivos y el diseño visual con Alberto.
+confirmar una posible ampliación futura del acceso lector de HUB
+y del cálculo fuera de días calendario consecutivos, y el diseño
+visual con Alberto. La aprobación no autoriza escrituras en el piloto.
 
-La [versión aprobada de PANEL](panel/spec.md) prioriza el estado de
-las fuentes y excluye indicadores. Cambiar esa prioridad requiere revisar la
-especificación y obtener aprobación. Local tiene una vista horaria T12
+La anterior versión v0.2 de PANEL priorizaba el estado de fuentes;
+v0.3 aprobó las tarjetas por áreas sin eliminar esos enlaces.
+Local tiene una vista horaria T12
 aprobada y mergeada según confirmación de Daniel, sin acta de revisión
 independiente documentada. Recepción conserva su versión inicial y HUB
-está por definir.
+tiene un primer alcance diario aprobado, pendiente de implementar.
 
 - ¿Qué dato o gráfico necesita ver Alberto primero en cada área? Para Local,
   considerar meta, proyección y real de la última hora cargada.

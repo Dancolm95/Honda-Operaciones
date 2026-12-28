@@ -156,3 +156,16 @@ Como pauta para cada jornada, reservar cuatro horas para la tarea, una para comp
 ## Siguiente incremento · MOVIMIENTOS
 
 El 7 de diciembre Daniel eligió MOVIMIENTOS como siguiente módulo y confirmó que deben admitirse los tres archivos recibidos. La [especificación](movimientos/spec.md) registra dos formatos: 33 columnas en el archivo inicial y 69 en los archivos `-2` y `-3`. M01 inventarió los tres; M02 y M02b verificaron la lectura de celdas e íconos de origen. Daniel pidió registrar cada carga repetida en el historial. M03a archivó los tres originales en la base piloto y registra los intentos de carga con la hora de importación. M03b esperará la fecha, hora y parámetros de extracción SAP, ausentes de los libros. M04 requiere confirmar con Operaciones los roles de usuario, los estados incluidos y la correspondencia de las categorías del ETL anterior con ZLP70.
+
+## Lunes 28 de diciembre · inicio por áreas y HUB diario
+
+Daniel aprobó explícitamente [PANEL v0.3](panel/spec.md) y
+[TABLERO v0.6](tablero/spec.md): primer resumen de HUB solo con líneas
+y diferencia frente al día calendario anterior confirmado, visible
+inicialmente para personal autorizado. El orden de entrega propuesto
+es [V03](panel/tasks.md#v03--priorizar-local-y-recepción-diarios),
+[T14](tablero/tasks.md#t14--archivar-y-resumir-hub-diario) y
+[V04](panel/tasks.md#v04--incorporar-hub-diario-al-inicio);
+V03 y T14 son independientes, V04 espera ambas revisadas y mergeadas.
+Cada tarea exige rama limpia, pruebas y revisión; la aprobación
+documental no autoriza cargar ni migrar el piloto.

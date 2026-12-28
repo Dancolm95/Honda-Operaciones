@@ -4,8 +4,9 @@
 enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico). La versión 0.1 fue
 aprobada el 10-dic-2026.
-La v0.3 de inicio por áreas es **borrador pendiente de aprobación**:
-V03 y V04 no están habilitadas.
+La v0.3 de inicio por áreas fue **aprobada explícitamente por Daniel el
+28-dic-2026**. V03 queda habilitada para implementación aislada;
+V04 conserva las dependencias de V03 y TABLERO T14.
 **Estado:** V01 implementada en `6ac27a5` (10-dic), mergeada a `main` el
 11-dic-2026 y revisada ese mismo día. El piloto tiene `0008` aplicada el
 10-dic-2026 y `ver_movimientos` verificado el 11-dic-2026. La revisión formal
@@ -26,8 +27,8 @@ en vivo en el laptop de Daniel; no requiere exportar una maqueta.
 | --- | --- | --- | --- | --- |
 | V01 | Inicio con tarjetas de todos los módulos | I03b, M06 | Tras el ingreso se ven las tarjetas de Productividad, Libro, Movimientos, Pendientes, Packing, Exportación y Áreas; con estado real, enlaces y `por_confirmar`. | [x] Commit del 10-dic-2026; mergeada a `main` y revisada el 11-dic-2026. Revisión APROBADO. Ver «Revisión formal». |
 | V02 | Inicio «Estado de fuentes» claro para el dueño | V01, INGESTA I03b, MOVIMIENTOS M06 y spec v0.2 aprobada | En `/` se ve el resumen de datos cargados (cortes 02/12 y 03/12, hojas vigentes 10, último cierre y movimientos), la tabla de las 10 fuentes con su estado legible y enlaces, y los bloques de Libro, Productividad y Movimientos; sin indicadores ni totales. | [x] Implementada y verificada el 17-dic-2026; revisada formalmente el 17-dic-2026 (APROBADO) y mergeada en `main` (`e28612c`). Ver evidencia y revisión. |
-| V03 | Priorizar Local y Recepción diarios en el inicio | v0.3 aprobada; TABLERO v0.5 en `main` | `/` muestra fecha y estado reales de Local y Recepción, el último corte completo de Recepción con seis cifras, Local sin hora inventada y botón diario de cinco crudos solo a staff; fuentes v0.2 siguen accesibles. | [ ] Propuesta, bloqueada hasta aprobación de v0.3. |
-| V04 | Añadir HUB diario al inicio | V03 revisada/mergeada; TABLERO T14 revisada/mergeada; v0.3 y v0.6 aprobadas | Staff ve HUB con fecha, líneas y diferencia diaria negativa permitida; sin fuente/anterior muestra estados, botón a carga HUB; lectores sin ampliación de acceso. | [ ] Propuesta, bloqueada por aprobaciones y T14. |
+| V03 | Priorizar Local y Recepción diarios en el inicio | v0.3 aprobada; TABLERO v0.5 en `main` | `/` muestra fecha y estado reales de Local y Recepción, el último corte completo de Recepción con seis cifras, Local sin hora inventada y botón diario de cinco crudos solo a staff; fuentes v0.2 siguen accesibles. | [ ] Habilitada por aprobación expresa del 28-dic-2026; implementación pendiente. |
+| V04 | Añadir HUB diario al inicio | V03 revisada/mergeada; TABLERO T14 revisada/mergeada; v0.3 y v0.6 aprobadas | Staff ve HUB con fecha, líneas y diferencia diaria negativa permitida; sin fuente/anterior muestra estados, botón a carga HUB; lectores sin ampliación de acceso. | [ ] Bloqueada hasta V03 y T14 revisadas/mergeadas; specs aprobadas. |
 
 ## Tareas cerradas
 
@@ -294,12 +295,12 @@ sigue en `6ac27a5`, al que apuntan `main`, `origin/main` y `task/panel-V01`.
   agrega modelos, migraciones ni escrituras.
 - La suite completa debe seguir pasando.
 
-## Inicio por áreas v0.3 — tareas propuestas, no habilitadas
+## Inicio por áreas v0.3 — tareas aprobadas
 
 ### V03 — Priorizar Local y Recepción diarios
 
-- [ ] **Bloqueada:** `spec.md` v0.3 es borrador. Su preparación no
-  sustituye aprobación de Daniel. Implementar sola en
+- [ ] **Habilitada:** `spec.md` v0.3 aprobada expresamente por Daniel
+  el 28-dic-2026. Implementar sola en
   `task/panel-V03` desde `main` limpio.
 - **Fuente:** `spec.md` §2.1, R13–R16, C10–C11 y §7.9;
   TABLERO v0.5 R01, R05, R09, R13 y §6.1–§6.2;
@@ -344,7 +345,7 @@ sigue en `6ac27a5`, al que apuntan `main`, `origin/main` y `task/panel-V01`.
 
 ### V04 — Incorporar HUB diario al inicio
 
-- [ ] **Bloqueada:** requiere v0.3 y TABLERO v0.6 aprobadas, V03
+- [ ] **Bloqueada:** v0.3 y TABLERO v0.6 ya están aprobadas; requiere V03
   revisada y mergeada, T14 revisada y mergeada. Una sola tarea en
   `task/panel-V04`; no adelantarla durante V03 o T14.
 - **Fuente:** `spec.md` §2.1, R13–R16, C12, §7.9;

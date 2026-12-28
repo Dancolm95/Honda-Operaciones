@@ -2,8 +2,10 @@
 
 **Spec:** [`spec.md`](spec.md), versión 0.5 **aprobada explícitamente
 por Daniel el 23-dic-2026**.
-La v0.6 para HUB diario es **borrador, no aprobado**; T14 no está
-habilitada por la sola disponibilidad de `HUB-21.XLSX`.
+La v0.6 para HUB diario fue **aprobada explícitamente por Daniel el
+28-dic-2026**, limitada a líneas y diferencia con el día calendario
+anterior para personal autorizado. T14 está habilitada para código,
+sin permiso para escrituras en el piloto.
 T01–T07 documentan el MVP v0.4 aprobado explícitamente por Daniel
 el 21-dic-2026; T08–T12 se implementan una por sesión, respetando
 sus dependencias y sin adelantar la tarea siguiente. El enfoque técnico está en
@@ -64,7 +66,7 @@ HTTP reales ni una serie histórica horaria. T07 permanece abierta.
 | T11 | Registrar conjuntos y reales por hora | D03 resuelta; v0.5 aprobada | Fecha/hora de extracción elegidas, **cinco crudos obligatorios por hora**, versiones por hora con archivos SAP íntegros, repetición idempotente y horas sin carga vacías; Recepción y datos heredados sin alteración. | [x] Implementada el 24-dic-2026 (`44a63de`); revisión `APROBADO` el 24-dic-2026, ya en `main`. Migración solo en base temporal. |
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [x] Implementada el 24-dic-2026 (`a76ae73`), aprobada y mergeada en `main` según confirmación de Daniel. Sin acta de revisión independiente documentada. |
 | T13 | Preparar y aplicar `0013` y `0014` al piloto original | T10–T11 revisadas, código en `main`; T13 y escritura de ambas migraciones aprobadas el 24-dic-2026 | Estado y plan verificados; respaldo recuperable y ensayo conforme en copia; migraciones previstas aplicadas y datos previos preservados en el original, con comprobaciones posteriores. | [x] Ejecutada en el original el 24-dic-2026 (`029e24e`); revisión independiente `APROBADO` para migración y conservación de datos. Sin prueba de ingreso real ni serie horaria. |
-| T14 | Archivar y resumir HUB diario | Aprobación explícita de v0.6, incluidas R16–R18 y el alcance mínimo D08 | Se archivan XLSX y versiones por fecha con intentos; HUB 21 da 8368, HUB 22 da 8366 y −2 con ambos días; sin anterior se indica faltante, sin alterar Local/Recepción ni lectores. | [ ] Propuesta, bloqueada hasta aprobación de v0.6; sin autorización de escritura en el piloto. |
+| T14 | Archivar y resumir HUB diario | Aprobación explícita de v0.6, incluidas R16–R18 y el alcance mínimo D08 | Se archivan XLSX y versiones por fecha con intentos; HUB 21 da 8368, HUB 22 da 8366 y −2 con ambos días; sin anterior se indica faltante, sin alterar Local/Recepción ni lectores. | [ ] Habilitada por aprobación expresa del 28-dic-2026; sin autorización de escritura en el piloto. |
 
 ## Detalle de tareas
 
@@ -1904,13 +1906,13 @@ cargas, borrados o cuentas.
   serie horaria real. El respaldo y los controles constan; la revisión
   no cierra T07 ni autoriza nuevas escrituras en el piloto.
 
-## Incremento HUB diario v0.6 — tarea propuesta, no habilitada
+## Incremento HUB diario v0.6 — tarea aprobada
 
 ### T14 — Archivar y resumir HUB diario
 
-- [ ] **Pendiente y bloqueada.** Requiere aprobación explícita de
-  `spec.md` v0.6; recibir `HUB-21.XLSX` no equivale a aprobar una regla
-  ni autoriza cargarlo en el piloto original. Una sesión, una tarea,
+- [ ] **Habilitada para implementación.** Daniel aprobó expresamente
+  `spec.md` v0.6 el 28-dic-2026; no autoriza cargar archivos ni
+  aplicar migraciones en el piloto original. Una sesión, una tarea,
   rama `task/tablero-T14` desde `main` limpio.
 - **Fuente:** `spec.md` §2.3, R16–R18, §6.3, §7.5, C09–C10 y D06–D08;
   `data/HUB-21.XLSX`, `HUB-22.XLSX`, libros `Seguimiento` de ambos
@@ -1934,10 +1936,11 @@ cargas, borrados o cuentas.
   normalización numérica de DT, HUB para lectores, cambios al cálculo
   de Recepción o Local, panel inicial (V04), cargas reales ni limpieza
   del piloto.
-- **Depende de:** aprobación de v0.6 (pendiente), T10/T11 en `main`
-  (cumplido) y decisiones D06–D08 según lo que se quiera exponer:
-  T14 no amplía permisos; D07 limita la diferencia al día calendario
-  anterior. No depende de T07 para prueba en base temporal.
+- **Depende de:** aprobación de v0.6 y T10/T11 en `main`
+  (cumplidas). D06–D08 se resolvieron para el alcance mínimo:
+  solo staff y diferencia respecto del día calendario anterior,
+  con posibilidad de negativos; T14 no amplía permisos lectores.
+  No depende de T07 para prueba en base temporal.
 - **Hecho cuando:** `HUB-21.XLSX` da 24 DT, 8368 líneas y «sin corte
   anterior» si no se cargó el 20; con `HUB-22.XLSX`, 24 DT, 8366
   líneas y −2 si el 21 está aceptado; 02/03 dan 3962/3962 y 0
