@@ -5,7 +5,7 @@ enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico). La versión 0.1 fue
 aprobada el 10-dic-2026.
 La v0.3 de inicio por áreas fue **aprobada explícitamente por Daniel el
-28-dic-2026**. V03 queda habilitada para implementación aislada;
+28-dic-2026**. V03 está implementada localmente y pendiente de revisión.
 V04 conserva las dependencias de V03 y TABLERO T14.
 **Estado:** V01 implementada en `6ac27a5` (10-dic), mergeada a `main` el
 11-dic-2026 y revisada ese mismo día. El piloto tiene `0008` aplicada el
@@ -27,7 +27,7 @@ en vivo en el laptop de Daniel; no requiere exportar una maqueta.
 | --- | --- | --- | --- | --- |
 | V01 | Inicio con tarjetas de todos los módulos | I03b, M06 | Tras el ingreso se ven las tarjetas de Productividad, Libro, Movimientos, Pendientes, Packing, Exportación y Áreas; con estado real, enlaces y `por_confirmar`. | [x] Commit del 10-dic-2026; mergeada a `main` y revisada el 11-dic-2026. Revisión APROBADO. Ver «Revisión formal». |
 | V02 | Inicio «Estado de fuentes» claro para el dueño | V01, INGESTA I03b, MOVIMIENTOS M06 y spec v0.2 aprobada | En `/` se ve el resumen de datos cargados (cortes 02/12 y 03/12, hojas vigentes 10, último cierre y movimientos), la tabla de las 10 fuentes con su estado legible y enlaces, y los bloques de Libro, Productividad y Movimientos; sin indicadores ni totales. | [x] Implementada y verificada el 17-dic-2026; revisada formalmente el 17-dic-2026 (APROBADO) y mergeada en `main` (`e28612c`). Ver evidencia y revisión. |
-| V03 | Priorizar Local y Recepción diarios en el inicio | v0.3 aprobada; TABLERO v0.5 en `main` | `/` muestra fecha y estado reales de Local y Recepción, el último corte completo de Recepción con seis cifras, Local sin hora inventada y botón diario de cinco crudos solo a staff; fuentes v0.2 siguen accesibles. | [ ] Habilitada por aprobación expresa del 28-dic-2026; implementación pendiente. |
+| V03 | Priorizar Local y Recepción diarios en el inicio | v0.3 aprobada; TABLERO v0.5 en `main` | `/` muestra fecha y estado reales de Local y Recepción, el último corte completo de Recepción con seis cifras, Local sin hora inventada y botón diario de cinco crudos solo a staff; fuentes v0.2 siguen accesibles. | [x] Implementada y verificada localmente el 28-dic-2026. Pendiente de revisión. |
 | V04 | Añadir HUB diario al inicio | V03 revisada/mergeada; TABLERO T14 revisada/mergeada; v0.3 y v0.6 aprobadas | Staff ve HUB con fecha, líneas y diferencia diaria negativa permitida; sin fuente/anterior muestra estados, botón a carga HUB; lectores sin ampliación de acceso. | [ ] Bloqueada hasta V03 y T14 revisadas/mergeadas; specs aprobadas. |
 
 ## Tareas cerradas
@@ -299,9 +299,10 @@ sigue en `6ac27a5`, al que apuntan `main`, `origin/main` y `task/panel-V01`.
 
 ### V03 — Priorizar Local y Recepción diarios
 
-- [ ] **Habilitada:** `spec.md` v0.3 aprobada expresamente por Daniel
-  el 28-dic-2026. Implementar sola en
-  `task/panel-V03` desde `main` limpio.
+- [x] **Implementada localmente el 28-dic-2026**, pendiente de revisión.
+  Daniel aprobó expresamente `spec.md` v0.3 el 28-dic-2026.
+  Rama `task/panel-V03` creada desde `main` en `13adb07` tras comprobar
+  `git branch --show-current` y `git status --porcelain` vacío.
 - **Fuente:** `spec.md` §2.1, R13–R16, C10–C11 y §7.9;
   TABLERO v0.5 R01, R05, R09, R13 y §6.1–§6.2;
   `specs/pendientes_operacion.md` §2 y §4.
@@ -342,6 +343,174 @@ sigue en `6ac27a5`, al que apuntan `main`, `origin/main` y `task/panel-V01`.
   lector, sin sesión y sin permiso, conteos completos/incompletos,
   consulta sin cargas, enlaces conservados, suite y checks; informar
   qué no demuestra la base temporal. No cargar XLSX en piloto.
+
+#### Evidencia de V03 — 28-dic-2026
+
+- `.venv/bin/python src/manage.py test honda_operacion.test_panel -v 2`
+  pasó **16/16** en SQLite en memoria. Se comprobó HTTP 200 para
+  personal y lector, 403 sin permiso y 302 sin sesión. Solo el personal
+  activo vio HUB sin cifras y «Actualizar Recepción». Se conservaron los
+  enlaces de consulta y carga autorizados y las diez fuentes de V02.
+- Con los crudos del 21 y 22, el cierre diario del 22 mostró picking
+  950 y packing 770 sin hora. Recepción conservó plan 12882, avanzado
+  8075, pendiente 4807, creación 489, reposición 529 y pendiente de
+  reposición 602 al añadir un parcial de prueba del 23. Se verificaron el
+  aviso sin cifras parciales, los vacíos y los fallos aislados. En otro
+  caso Local eligió 10:30 del 21 con sus metas, proyecciones y reales
+  frente al diario del 22 y descartó un conjunto sin intento. Una Base
+  adjunta a una hora no abrió un diario de Recepción.
+- El cliente de Django capturó solo `SELECT` en GET de `/` y de
+  `/tablero/cargar/?modo=recepcion` y en los POST rechazados al omitir
+  cada crudo, omitir fecha o enviar hora. Los cinco crudos sin Base
+  fueron aceptados. La ruta habitual siguió admitiendo entregas parciales
+  y Base aparte. La búsqueda diaria comparte `leer_corte_diario` con
+  `obtener_corte` para evitar abrir una transacción SQLite `IMMEDIATE`
+  en el inicio. TABLERO conserva sus cálculos y su envoltura atómica.
+- `.venv/bin/python src/manage.py test honda_operacion` pasó **186/186**
+  en base temporal, incluida la comprobación de migraciones pendientes
+  de generar. `.venv/bin/python src/manage.py check` y
+  `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`
+  terminaron sin incidencias. `git diff --check` pasó.
+- `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`
+  leyó 392, 1866 y 1773 filas, respectivamente.
+- `PYTHONPATH=src DJANGO_SETTINGS_MODULE=honda_operacion.settings .venv/bin/python -B -`
+  con `Connection.backup()` desde `mode=ro&immutable=1` a `:memory:`
+  y sesión de prueba solo en la copia. El operador obtuvo HTTP 200 en
+  `/` con 30 consultas `SELECT`, las ocho cifras del 22, Base pendiente,
+  cierre sin hora y enlace de actualización. `shasum -a 256 productividad_piloto.sqlite3`
+  antes y después dio `89f0ce37ad59d60d4b5a05da7aeb7ade14e5757ab22233c1d55cf657bc95ed01`.
+- **Límites.** Se verificaron respuestas HTTP y HTML con el cliente de
+  Django. Quedan sin comprobar la apariencia y el foco en navegador,
+  el ingreso real y una serie horaria operativa. No se escribió en el
+  piloto ni se implementaron T14 o V04.
+
+#### Corrección de la revisión de V03 — R14
+
+La revisión de `3fe06a2` detectó que Local diario heredaba la fecha
+máxima de importación de Recepción. Ahora usa el último evento del centro
+3001 que referencia la versión activa de su reporte. Si falta ese evento,
+muestra «Fecha de importación sin confirmar».
+
+La prueba HTTP registra una importación posterior de RESUMEN EXPORTACION
+del mismo corte. Recepción pasa al 24/12 y Local conserva el 22/12.
+También comprueba el texto visible cuando falta el historial del 3001.
+`.venv/bin/python src/manage.py test honda_operacion.test_panel` pasó
+17/17 y `.venv/bin/python src/manage.py test honda_operacion` pasó 187/187.
+Se repitieron ambos `check`, el control de MOVIMIENTOS (392, 1866 y
+1773 filas) y `git diff --check`, todos conformes. El GET sobre la copia
+en memoria del piloto devolvió HTTP 200 con 33 SELECT y las ocho cifras
+del 22. Se mantienen los límites de verificación indicados arriba.
+La corrección queda pendiente de revisión independiente.
+
+#### Segunda corrección de la revisión de V03
+
+La revisión de `ea5691b` detectó dos bloqueos. Local diario dependía del
+resumen final de Recepción y un fallo de su fecha de importación ocultaba
+ambas tarjetas. Ahora cada área consulta el último diario completo y
+obtiene su propia fecha de importación. La plantilla muestra el plan
+calculado igual a cero y reserva «sin plan» para un valor ausente.
+
+Se añadieron dos regresiones HTTP con cortes completos en base temporal.
+Una provoca un fallo exclusivo de la importación de Recepción y comprueba
+que Local conserva su fecha, su importación, el 950/770 y el estado diario.
+La otra usa un crudo de exportación con plan cero y comprueba el cálculo
+de TABLERO y el cero publicado en el HTML.
+
+- `.venv/bin/python src/manage.py test honda_operacion.test_panel`
+  pasó 19/19.
+- `.venv/bin/python src/manage.py test honda_operacion` pasó 189/189
+  en base temporal.
+- `.venv/bin/python src/manage.py check` y
+  `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`
+  terminaron sin incidencias.
+- `.venv/bin/python src/manage.py makemigrations --check --dry-run`
+  informó que no hay cambios.
+- `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`
+  leyó 392, 1866 y 1773 filas.
+- `PYTHONPATH=src DJANGO_SETTINGS_MODULE=honda_operacion.settings .venv/bin/python -B -`
+  verificó una copia en memoria del piloto desde conexión de solo lectura.
+  GET respondió HTTP 200 con 46 SELECT y las ocho cifras del 22.
+  Se reprodujo el fallo de importación de Recepción y Local conservó
+  950/770 como cierre diario.
+- `git diff --check` pasó. La huella del piloto sigue en
+  `89f0ce37ad59d60d4b5a05da7aeb7ade14e5757ab22233c1d55cf657bc95ed01`.
+
+Se mantienen los límites de comprobación visual, ingreso real y serie
+horaria operativa. La corrección espera revisión independiente.
+
+#### Tercera corrección de la revisión de V03 — aislamiento del cálculo
+
+La revisión de `0f5c5e4` detectó que Local diario seguía llamando al cálculo
+completo de TABLERO, incluidas las cifras de Recepción. Se añadió
+`tablero.resultado_local_diario`, que verifica la existencia de los cinco
+crudos aceptados y aplica `reparto_local` al reporte 3001 vigente y su Base.
+La selección del diario de Local consulta ese resultado por fecha de cierre.
+Así, un error en el conteo de Exportación o en el detalle de Packing deja
+visible el cierre válido de Local.
+
+La regresión HTTP con los crudos 21/22 provoca un ValueError en `conteo`
+y otro en `packing_vigente`. En ambos casos Recepción muestra el aviso
+y Local conserva el corte 22, 950/770, su importación y «sin carga horaria».
+GET sigue ejecutando solo SELECT.
+
+- `.venv/bin/python src/manage.py test honda_operacion.test_panel`
+  pasó 20/20.
+- `.venv/bin/python src/manage.py test honda_operacion` pasó 190/190
+  en base temporal.
+- `.venv/bin/python src/manage.py check` y
+  `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`
+  pasaron sin incidencias.
+- `.venv/bin/python src/manage.py makemigrations --check --dry-run`
+  terminó sin cambios.
+- `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`
+  leyó 392, 1866 y 1773 filas.
+- `PYTHONPATH=src DJANGO_SETTINGS_MODULE=honda_operacion.settings .venv/bin/python -B -`
+  verificó una copia en memoria del piloto creada desde conexión de solo
+  lectura. El GET normal respondió HTTP 200 con 39 SELECT y las ocho
+  cifras esperadas. Al provocar ValueError en el conteo de Exportación,
+  respondió HTTP 200 con 35 SELECT, aviso de Recepción y el cierre diario
+  de Local del 22 con 950/770.
+- `git diff --check` pasó. La huella del piloto permaneció en
+  `89f0ce37ad59d60d4b5a05da7aeb7ade14e5757ab22233c1d55cf657bc95ed01`.
+
+Se mantienen los límites de comprobación visual, ingreso real y serie
+horaria operativa. La corrección espera revisión independiente.
+
+#### Cuarta corrección de la revisión de V03 — versión e importación de Local
+
+La revisión de `8d76835` detectó una segunda selección del 3001 activo
+después de calcular los reales. Una corrección confirmada entre esas
+lecturas podía mezclar las cifras anteriores con la importación nueva.
+`resultado_local_diario` obtiene ahora el historial usando el identificador
+del reporte que produjo sus reales y entrega esa importación en el mismo
+resultado. El panel consume ese resultado.
+
+La regresión HTTP intercala una corrección después de calcular el 950 y
+antes de consultar su historial. El GET conserva 950 con la importación
+del 24/12 y el siguiente muestra 951 con la del 28/12.
+
+- `.venv/bin/python src/manage.py test honda_operacion.test_panel`
+  pasó 21/21.
+- `.venv/bin/python src/manage.py test honda_operacion` pasó 191/191
+  en base temporal.
+- `.venv/bin/python src/manage.py check` y
+  `.venv/bin/python src/manage.py check --settings=honda_operacion.settings_ensayo`
+  terminaron sin incidencias.
+- `.venv/bin/python src/manage.py makemigrations --check --dry-run`
+  terminó sin cambios.
+- `PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX`
+  leyó 392, 1866 y 1773 filas.
+- `PYTHONPATH=src DJANGO_SETTINGS_MODULE=honda_operacion.settings .venv/bin/python -B -`
+  reprodujo el intercalado sobre una copia SQLite temporal del piloto
+  creada desde conexión de solo lectura. Una segunda conexión confirmó la
+  corrección del reporte y su evento entre el cálculo y la consulta del
+  historial. El GET intercalado conservó 950 y 24/12 y el siguiente
+  mostró 951 y 28/12. El GET normal respondió HTTP 200 con 37 SELECT.
+- `git diff --check` pasó. La huella del piloto permaneció en
+  `89f0ce37ad59d60d4b5a05da7aeb7ade14e5757ab22233c1d55cf657bc95ed01`.
+
+Se mantienen los límites de comprobación visual, ingreso real y serie
+horaria operativa. La corrección espera revisión independiente.
 
 ### V04 — Incorporar HUB diario al inicio
 

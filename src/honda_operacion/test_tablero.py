@@ -54,6 +54,20 @@ def archivo_editado(ruta, cambios):
     return SimpleUploadedFile(ruta.name, salida.getvalue())
 
 
+def datos_diarios(dia, *, omitir=(), corte=None):
+    rutas = archivos_control(DATA, dia)
+    if dia == 21:
+        rutas.update({
+            "3001": DATA / "3001-4.xlsx", "3005": DATA / "3005-4.XLSX",
+            PACKING: DATA / "PACKING NUEVO4.XLSX", PENDIENTES: DATA / "PENDIENTES4.XLSX",
+            EXPORTACION: DATA / "RESUMEN EXPORTACION4.XLSX",
+        })
+    return {"diario": "1", "corte": (corte or date(2026, 12, dia)).isoformat(), **{
+        campo: SimpleUploadedFile(rutas[tipo].name, rutas[tipo].read_bytes())
+        for campo, tipo in CAMPOS.items() if tipo not in omitir
+    }}
+
+
 class TableroTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -65,21 +79,8 @@ class TableroTests(TestCase):
         self.url = reverse("cargar_tablero")
         self.client.force_login(self.staff)
 
-    def datos(self, dia, *, omitir=(), corte=None):
-        rutas = archivos_control(DATA, dia)
-        if dia == 21:
-            rutas.update({
-                "3001": DATA / "3001-4.xlsx", "3005": DATA / "3005-4.XLSX",
-                PACKING: DATA / "PACKING NUEVO4.XLSX", PENDIENTES: DATA / "PENDIENTES4.XLSX",
-                EXPORTACION: DATA / "RESUMEN EXPORTACION4.XLSX",
-            })
-        return {"diario": "1", "corte": (corte or date(2026, 12, dia)).isoformat(), **{
-            campo: SimpleUploadedFile(rutas[tipo].name, rutas[tipo].read_bytes())
-            for campo, tipo in CAMPOS.items() if tipo not in omitir
-        }}
-
     def cargar(self, dia, *, omitir=(), corte=None, cambios=None):
-        datos = self.datos(dia, omitir=omitir, corte=corte)
+        datos = datos_diarios(dia, omitir=omitir, corte=corte)
         datos.update(cambios or {})
         respuesta = self.client.post(self.url, datos, follow=True)
         self.assertEqual(respuesta.redirect_chain, [(self.url, 302)], respuesta.content.decode())
@@ -253,13 +254,13 @@ class TableroTests(TestCase):
         rutas = archivos_control(DATA, 3)
         for cambios, espera in (({"G1": "No es el encabezado"}, "Sheet1!G1"), ({"G2": "error"}, "Sheet1!G2")):
             with self.subTest(cambios=cambios):
-                respuesta = self.client.post(self.url, {**self.datos(3), "pendientes": archivo_editado(rutas[PENDIENTES], cambios)})
+                respuesta = self.client.post(self.url, {**datos_diarios(3), "pendientes": archivo_editado(rutas[PENDIENTES], cambios)})
                 self.assertContains(respuesta, "No se guardó la carga")
                 self.assertContains(respuesta, rutas[PENDIENTES].name)
                 self.assertContains(respuesta, espera)
                 self.assertFalse(ArchivoTablero.objects.exists())
                 self.assertFalse(CierreProductividad.objects.exists())
-        respuesta = self.client.post(self.url, {**self.datos(3), "packing": SimpleUploadedFile("ilegible.xlsx", b"no XLSX")})
+        respuesta = self.client.post(self.url, {**datos_diarios(3), "packing": SimpleUploadedFile("ilegible.xlsx", b"no XLSX")})
         self.assertContains(respuesta, "ilegible.xlsx")
         self.assertFalse(CargaTablero.objects.exists())
 
@@ -268,10 +269,10 @@ class TableroTests(TestCase):
         self.assertRedirects(self.client.get(self.url), reverse("ingresar") + "?next=" + self.url)
         self.client.force_login(self.lector)
         self.assertEqual(self.client.get(self.url).status_code, 403)
-        self.assertEqual(self.client.post(self.url, self.datos(3)).status_code, 403)
+        self.assertEqual(self.client.post(self.url, datos_diarios(3)).status_code, 403)
         cliente = Client(enforce_csrf_checks=True)
         cliente.force_login(self.staff)
-        self.assertEqual(cliente.post(self.url, self.datos(3)).status_code, 403)
+        self.assertEqual(cliente.post(self.url, datos_diarios(3)).status_code, 403)
         self.assertFalse(ArchivoTablero.objects.exists())
         self.client.force_login(self.staff)
         self.assertContains(self.client.get(self.url), 'type="file"', count=6)
@@ -349,7 +350,7 @@ class TableroTests(TestCase):
     def test_base_del_mismo_libro_no_se_reutiliza_en_otro_corte(self):
         self.cargar(21, omitir=CRUDOS)
         anterior = self.estado_crudos()
-        datos = self.datos(22)
+        datos = datos_diarios(22)
         datos["base"] = SimpleUploadedFile("copia.xlsx", archivos_control(DATA, 21)[BASE].read_bytes())
         respuesta = self.client.post(self.url, datos)
         self.assertContains(respuesta, "Base ya registrada para otro corte")

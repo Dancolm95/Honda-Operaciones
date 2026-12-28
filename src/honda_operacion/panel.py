@@ -10,8 +10,14 @@ from .acceso import (
     PERMISO_ARCHIVAR, PERMISO_VER_INGESTA, PERMISO_VER_MOVIMIENTOS, PERMISO_VER_TABLERO,
     permisos_productividad,
 )
+from .metas_local import INDICADORES, parametros_del_dia
 from .models import (
-    ArchivoMovimientos, CargaOrigen, CierreProductividad, EstadoHoja, HojaVigente, ReporteProductividad,
+    ArchivoMovimientos, CargaOrigen, CargaTablero, CierreProductividad, EstadoHoja,
+    HojaVigente, ReporteProductividad,
+)
+from .tablero import (
+    BASE, EXPORTACION, conjuntos_vigentes, leer_corte_diario, resultado_local,
+    resultado_local_diario, ultimo_corte,
 )
 
 
@@ -52,10 +58,72 @@ def resumen_movimientos():
     return ArchivoMovimientos.objects.aggregate(archivos=Count("pk"), importado=Max("registrado_en"))
 
 
-def consultar_resumen(consulta):
+def ultima_importacion_diaria(corte):
+    sap = CierreProductividad.objects.filter(fecha_operativa=corte).aggregate(
+        inicial=Max("importado_en"), ultima=Max("cargas__registrada_en"),
+    )
+    crudos = (CargaTablero.objects.filter(corte=corte).exclude(archivo__tipo=BASE)
+              .aggregate(ultima=Max("registrada_en")))
+    return max(fecha for fecha in (*sap.values(), crudos["ultima"]) if fecha is not None)
+
+
+def ultimo_diario_completo():
+    # Sin RESUMEN EXPORTACION un día nunca puede estar completo, incluso si hay cierre SAP.
+    fechas = (CargaTablero.objects.filter(archivo__tipo=EXPORTACION)
+              .order_by("-corte").values_list("corte", flat=True).distinct())
+    for corte in fechas:
+        resultado = leer_corte_diario(corte)
+        if resultado["estado"] == "carga completa":
+            return {"corte": corte, "resultado": resultado}
+    return {"corte": None}
+
+
+def resumen_diario():
+    diario = ultimo_diario_completo()
+    reciente = ultimo_corte()
+    corte = diario["corte"]
+    return {
+        **diario,
+        "importacion": ultima_importacion_diaria(corte) if corte else None,
+        "incompleto": reciente if reciente and (corte is None or reciente > corte) else None,
+    }
+
+
+def resumen_local():
+    conjunto = conjuntos_vigentes().order_by("-corte", "-hora").first()
+    if conjunto is None:
+        fechas = (CierreProductividad.objects.order_by("-fecha_operativa")
+                  .values_list("fecha_operativa", flat=True).distinct())
+        diario = {"corte": None}
+        for corte in fechas:
+            resultado = resultado_local_diario(corte)
+            if resultado["estado"] == "carga completa":
+                diario = {"corte": corte, "resultado": resultado}
+                break
+        if diario["corte"] is None:
+            return diario
+        return {
+            "corte": diario["corte"], "resultado": diario["resultado"],
+            "importacion": diario["resultado"]["importacion"],
+        }
+    resultado = resultado_local(conjunto)
+    metas, proyecciones = parametros_del_dia(conjunto.corte)
+    return {
+        "corte": conjunto.corte, "hora": conjunto.hora,
+        "importacion": conjunto.intentos.aggregate(ultima=Max("registrada_en"))["ultima"],
+        "resultado": resultado,
+        "indicadores": [
+            {"nombre": clave.capitalize(), "real": resultado[clave],
+             "meta": metas[clave]["valor"], "proyeccion": proyecciones[conjunto.hora][clave]["valor"]}
+            for clave in INDICADORES
+        ],
+    }
+
+
+def consultar_resumen(consulta, *args):
     try:
-        return consulta()
-    except DatabaseError:
+        return consulta(*args)
+    except (DatabaseError, CierreProductividad.MultipleObjectsReturned, ValueError, OSError):
         logger.exception("No se pudo consultar %s para el inicio", consulta.__name__)
         return None
 
@@ -92,6 +160,9 @@ def contexto_panel(usuario):
         "puede_ver_movimientos": puede_ver_movimientos, "puede_ver_tablero": puede_ver_tablero,
         "puede_cargar_tablero": puede_cargar_tablero, "tiene_acceso": tiene_acceso,
     }
+    if puede_ver_tablero:
+        contexto["recepcion"] = consultar_resumen(resumen_diario)
+        contexto["local"] = consultar_resumen(resumen_local)
     if permisos:
         contexto["productividad"] = consultar_resumen(resumen_productividad)
     if puede_ver_ingesta:

@@ -1,14 +1,85 @@
 {% extends "base.html" %}
-{% block titulo %}Estado de fuentes · Honda Operación{% endblock %}
+{% block titulo %}{% if puede_ver_tablero %}Resumen por área{% else %}Estado de fuentes{% endif %} · Honda Operación{% endblock %}
 {% block clase_contenido %}contenido-estado-fuentes{% if tiene_acceso %} contenido-panel{% endif %}{% endblock %}
 {% block contenido %}
 
     {% if tiene_acceso %}
-      <h1>Estado de fuentes</h1>
+      <h1>{% if puede_ver_tablero %}Resumen por área{% else %}Estado de fuentes{% endif %}</h1>
       <div class="identidad">
         <span class="avatar" aria-hidden="true">{{ usuario|slice:':2'|upper }}</span>
         <strong>{{ usuario }}</strong>{% if permisos %}<span class="etiqueta rol">Administrador</span>{% endif %}
       </div>
+
+      {% if puede_ver_tablero %}
+        <section class="areas-panel" aria-label="Últimos cortes por área">
+          <article class="bloque-panel">
+            <h2>Local</h2>
+            {% if local is None %}
+              <p class="aviso">No se pudo consultar Local.</p>
+            {% elif local.corte %}
+              <p>Corte <strong>{{ local.corte|date:"d/m/Y" }}</strong></p>
+              {% if local.hora %}
+                <p class="etiqueta activa">Extracción {{ local.hora }}</p>
+                {% for indicador in local.indicadores %}
+                  <h3>{{ indicador.nombre }}</h3>
+                  <dl>
+                    <dt>Real observado</dt><dd>{{ indicador.real }}</dd>
+                    <dt>Meta diaria</dt><dd>{{ indicador.meta|default_if_none:"sin meta" }}</dd>
+                    <dt>Proyección</dt><dd>{{ indicador.proyeccion|default_if_none:"sin proyección" }}</dd>
+                  </dl>
+                {% endfor %}
+              {% else %}
+                <p class="etiqueta categoria">Cierre diario · sin carga horaria</p>
+                <dl>
+                  <dt>Picking real diario</dt><dd>{{ local.resultado.picking }}</dd>
+                  <dt>Packing real diario</dt><dd>{{ local.resultado.packing }}</dd>
+                </dl>
+              {% endif %}
+              {% if local.resultado.base_pendiente %}<p>Base pendiente</p>{% endif %}
+              <p><small>{% if local.importacion %}Última importación {{ local.importacion|date:"d/m/Y" }}{% else %}Fecha de importación sin confirmar{% endif %}</small></p>
+            {% else %}
+              <p>Sin carga horaria ni cierre diario completo.</p>
+            {% endif %}
+          </article>
+          <article class="bloque-panel">
+            <h2>Recepción</h2>
+            {% if recepcion is None %}
+              <p class="aviso">No se pudo consultar Recepción.</p>
+            {% else %}
+              {% if recepcion.corte %}
+                <p>Corte <strong>{{ recepcion.corte|date:"d/m/Y" }}</strong></p>
+                <p class="etiqueta activa">Corte diario completo</p>
+                {% with cifras=recepcion.resultado %}
+                  <dl>
+                    <dt>Plan del mes</dt><dd>{{ cifras.plan_mes|default_if_none:"sin plan" }}</dd>
+                    <dt>Avanzado</dt><dd>{{ cifras.avanzado }}</dd>
+                    <dt>Pendiente</dt><dd>{{ cifras.pendiente }}</dd>
+                    <dt>Creación</dt><dd>{{ cifras.creacion|default_if_none:"sin corte anterior" }}</dd>
+                    <dt>Reposición</dt><dd>{{ cifras.reposicion }}</dd>
+                    <dt>Pendiente de reposición</dt><dd>{{ cifras.pendiente_reposicion }}</dd>
+                  </dl>
+                  {% if cifras.base_pendiente %}<p>Base pendiente</p>{% endif %}
+                {% endwith %}
+                <p><small>Última importación {{ recepcion.importacion|date:"d/m/Y" }}</small></p>
+              {% else %}
+                <p>Sin corte diario completo.</p>
+              {% endif %}
+              {% if recepcion.incompleto %}
+                <p class="aviso">El corte del {{ recepcion.incompleto|date:"d/m/Y" }} tiene una carga incompleta.</p>
+              {% endif %}
+            {% endif %}
+            {% if puede_cargar_tablero %}
+              <a class="accion" href="{% url 'cargar_tablero' %}?modo=recepcion">Actualizar Recepción</a>
+            {% endif %}
+          </article>
+          {% if puede_cargar_tablero %}
+            <article class="bloque-panel">
+              <h2>HUB</h2>
+              <p>Sin datos disponibles.</p>
+            </article>
+          {% endif %}
+        </section>
+      {% endif %}
 
       {% if puede_ver_ingesta or permisos or puede_ver_movimientos %}
         <section aria-labelledby="resumen-titulo">

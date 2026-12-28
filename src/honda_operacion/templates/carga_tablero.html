@@ -1,8 +1,14 @@
 {% extends "base.html" %}
-{% block titulo %}Cargar crudos del tablero{% endblock %}
+{% block titulo %}{% if form.recepcion_completa %}Actualizar Recepción{% else %}Cargar crudos del tablero{% endif %}{% endblock %}
 {% block clase_contenido %}contenido-carga{% endblock %}
 {% block contenido %}
-  <h1>Cargar crudos del tablero</h1>
+  {% if form.recepcion_completa %}
+    <h1>Actualizar Recepción</h1>
+    <p>Selecciona la fecha del corte diario sin hora y adjunta los cinco crudos XLSX del mismo día.
+      La Base es opcional.</p>
+  {% else %}
+    <h1>Cargar crudos del tablero</h1>
+  {% endif %}
   {% if recibo %}
     <section class="resultado" aria-label="Resultado de la carga">
       <h2>{{ recibo.corte }}{% if recibo.hora %} · {{ recibo.hora }}{% endif %} · {{ recibo.estado }}</h2>
@@ -25,17 +31,23 @@
       {% endif %}
     </section>
   {% endif %}
-  <p>Para Local, selecciona la fecha y la hora de extracción y adjunta los cinco XLSX juntos.
-    Para corregir una hora, vuelve a adjuntar los cinco archivos.</p>
+  {% if not form.recepcion_completa %}
+    <p>Para Local, selecciona la fecha y la hora de extracción y adjunta los cinco XLSX juntos.
+      Para corregir una hora, vuelve a adjuntar los cinco archivos.</p>
+  {% endif %}
   {% if form.errors %}
     <div class="aviso" role="alert"><strong>No se guardó la carga.</strong>{{ form.non_field_errors }}</div>
   {% endif %}
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {{ form.as_p }}
-    <button type="submit">Guardar hora de Local</button>
-    <p>Para el corte diario de Recepción o para cargar solo la Base del día, deja la hora en blanco.
-      Puedes completar los archivos del corte diario después.</p>
-    <button type="submit" name="diario" value="1">Guardar corte diario sin hora</button>
+    {% if form.recepcion_completa %}
+      <button type="submit">Guardar corte diario completo</button>
+    {% else %}
+      <button type="submit">Guardar hora de Local</button>
+      <p>Para el corte diario de Recepción o para cargar solo la Base del día, deja la hora en blanco.
+        Puedes completar los archivos del corte diario después.</p>
+      <button type="submit" name="diario" value="1">Guardar corte diario sin hora</button>
+    {% endif %}
   </form>
 {% endblock %}

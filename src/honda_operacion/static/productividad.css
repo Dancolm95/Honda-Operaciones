@@ -270,6 +270,34 @@ body:has(.contenido-estado-fuentes) {
   gap: 16px;
 }
 
+.areas-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.areas-panel dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  margin: 12px 0;
+  color: var(--text-muted);
+}
+
+.areas-panel dd {
+  margin: 0;
+  text-align: right;
+  color: var(--brand-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.areas-panel .accion {
+  width: 100%;
+  margin-top: 8px;
+}
+
 .bloque-panel {
   padding: 20px;
   border: 1px solid var(--brand-border);

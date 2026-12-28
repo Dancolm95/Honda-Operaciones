@@ -46,9 +46,20 @@ class FormularioTablero(forms.Form):
     exportacion = libro_opcional(EXPORTACION)
     base = libro_opcional("Base del Seguimiento del día del corte (opcional)")
 
+    def __init__(self, *args, recepcion_completa=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.recepcion_completa = recepcion_completa
+        if recepcion_completa:
+            del self.fields["hora"]
+            for campo in CAMPOS_CRUDOS:
+                self.fields[campo].required = True
+
     def clean(self):
         datos = super().clean()
-        if self.data.get("diario") == "1":
+        if self.recepcion_completa:
+            if self.data.get("hora"):
+                raise forms.ValidationError("La actualización diaria de Recepción no admite hora.")
+        elif self.data.get("diario") == "1":
             if datos.get("hora"):
                 self.add_error("hora", "Para el corte diario deja la hora sin seleccionar.")
         elif "hora" in datos and not datos["hora"]:
@@ -67,7 +78,7 @@ class FormularioTablero(forms.Form):
                 for bloque in adjunto.chunks():
                     destino.write(bloque)
             rutas[tipo] = ruta
-        return guardar_corte(self.cleaned_data["corte"], rutas, usuario, hora=self.cleaned_data["hora"] or None)
+        return guardar_corte(self.cleaned_data["corte"], rutas, usuario, hora=self.cleaned_data.get("hora") or None)
 
 
 def registrar_archivo(corte, tipo, ruta, sha, filas, usuario):
@@ -180,8 +191,9 @@ def cargar_tablero(request):
     if not request.user.is_active or not request.user.is_staff:
         raise PermissionDenied
     recibo = None
+    recepcion_completa = request.GET.get("modo") == "recepcion"
     if request.method == "POST":
-        form = FormularioTablero(request.POST, request.FILES)
+        form = FormularioTablero(request.POST, request.FILES, recepcion_completa=recepcion_completa)
         if form.is_valid():
             with TemporaryDirectory() as tmp:
                 try:
@@ -190,14 +202,14 @@ def cargar_tablero(request):
                     form.add_error(None, str(error).replace(tmp + "/", ""))
                 else:
                     request.session["carga_tablero"] = form.cleaned_data["corte"].isoformat()
-                    if form.cleaned_data["hora"]:
+                    if form.cleaned_data.get("hora"):
                         request.session["hora_tablero"] = [form.cleaned_data["hora"], intento.repetida]
                     else:
                         request.session.pop("hora_tablero", None)
                     return redirect("cargar_tablero")
     else:
-        form = FormularioTablero()
-        corte = request.session.pop("carga_tablero", None)
+        form = FormularioTablero(recepcion_completa=recepcion_completa)
+        corte = None if recepcion_completa else request.session.pop("carga_tablero", None)
         if corte:
             horario = request.session.pop("hora_tablero", None)
             if horario:

@@ -254,8 +254,36 @@ def base_vigente(corte):
     return archivo_vigente(corte, BASE)
 
 
+def resultado_local_diario(corte):
+    try:
+        cierre = CierreProductividad.objects.only("pk").get(fecha_operativa=corte)
+    except CierreProductividad.DoesNotExist:
+        return {"estado": "carga incompleta"}
+    centros = set(cierre.reportes.filter(activo=True).values_list("centro", flat=True))
+    tipos = set(CargaTablero.objects.filter(corte=corte).values_list("archivo__tipo", flat=True))
+    if any(tipo not in centros | tipos for tipo in CRUDOS):
+        return {"estado": "carga incompleta"}
+    # Los cinco crudos habilitan el cierre. Solo 3001 y Base aportan a los reales de Local.
+    reporte = cierre.reportes.get(centro="3001", activo=True)
+    base = base_vigente(corte)
+    filas = [fila for fila in reporte.filas if fila["categoria"] == "MP"]
+    reales = reparto_local(filas, base.filas if base else None)
+    historial = cierre.cargas.order_by("-registrada_en").values_list("registrada_en", "reportes")
+    importacion = next((fecha for fecha, eventos in historial
+                        if eventos.get("3001", {}).get("version") == reporte.pk), None)
+    return {
+        "estado": "carga completa", "base_pendiente": base is None,
+        "importacion": importacion, **reales,
+    }
+
+
 @transaction.atomic
 def obtener_corte(corte):
+    return leer_corte_diario(corte)
+
+
+def leer_corte_diario(corte):
+    """Permite al inicio consultar el mismo corte sin abrir una transacción IMMEDIATE."""
     crudos = {}
     try:
         cierre = CierreProductividad.objects.get(fecha_operativa=corte)
@@ -305,10 +333,10 @@ def resultado_horario(corte, hora):
     conjunto = conjuntos_vigentes().filter(corte=corte, hora=hora).select_related("reporte_3001").first()
     if conjunto is None:
         return None
-    return _resultado_local(conjunto)
+    return resultado_local(conjunto)
 
 
-def _resultado_local(conjunto):
+def resultado_local(conjunto):
     base = base_vigente(conjunto.corte)
     return {
         "estado": "carga completa", "faltantes": [], "base_pendiente": base is None,
@@ -331,7 +359,7 @@ def contexto_ultimo_corte(*, local=False):
         ultimo = conjuntos_vigentes().select_related("reporte_3001").order_by("-corte", "-hora").first()
         if ultimo and (corte is None or ultimo.corte >= corte):
             return {"corte": ultimo.corte, "hora": ultimo.hora,
-                    "periodo": ultimo.corte.strftime("%Y-%m"), "resultado": _resultado_local(ultimo)}
+                    "periodo": ultimo.corte.strftime("%Y-%m"), "resultado": resultado_local(ultimo)}
     if corte is None:
         return {"resultado": {"estado": "sin corte cargado"}}
     contexto = {"corte": corte, "resultado": obtener_corte(corte)}
