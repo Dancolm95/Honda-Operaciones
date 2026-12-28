@@ -8,13 +8,21 @@ comprobado.
 
 ## Estado actual
 
+- **PANEL V03 cerrada por aceptación expresa de Daniel el 28-dic-2026.**
+  Implementación final `6d0c3c2` integrada en `main` y `origin/main`.
+  Evidencia final de 191 pruebas, ambos checks, migraciones y MOVIMIENTOS
+  conformes. Se verificó la corrección intercalada desde otra conexión en
+  copia temporal del piloto. El acta final independiente queda pendiente
+  de incorporar. El cierre y los límites de verificación están en
+  [PANEL V03](specs/panel/tasks.md#cierre-formal-de-v03--28-dic-2026).
+
 - **PANEL v0.3 y TABLERO v0.6 aprobadas expresamente por Daniel el
   28-dic-2026.** Alcance mínimo: Local y Recepción primero en el inicio;
   actualización completa de Recepción con cinco crudos; HUB con líneas
   y diferencia contra el día calendario anterior confirmado, incluidos
   negativos, visible inicialmente solo a personal autorizado. V03
-  y T14 están habilitadas **por separado** para implementación en
-  ramas de tarea; V04 espera V03 y T14 revisadas y mergeadas.
+  está cerrada e integrada en `main`; T14 está habilitada para
+  implementación en su rama de tarea. V04 conserva sus dependencias.
   La aprobación de las specs no autoriza cargas ni migraciones en el
   piloto original. El diseño detallado con Alberto y la ampliación de
   acceso HUB a lectores quedan para después.
@@ -283,14 +291,12 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 
 ## Próximo paso
 
-**Implementar primero PANEL V03 en Codex, una sola tarea, desde `main`
-limpio en `task/panel-V03`.** Revisar pruebas y evidencia con OpenCode,
-obtener confirmación de Daniel para merge lineal, y luego implementar
-TABLERO T14 en su propia rama/sesión. Ambas están habilitadas, pero
-V04 espera que V03 y T14 estén revisadas y mergeadas. No hacer push ni
-escribir en el piloto por la aprobación documental. Los detalles de
-identidad visual y el eventual acceso lector de HUB se contrastarán
-con Alberto.
+**TABLERO T14 es la siguiente tarea habilitada**, en su propia sesión
+y rama desde `main` limpio. V03 está cerrada por instrucción de Daniel
+e integrada en `main`. Incorporar el acta final independiente de V03
+cuando se comunique. V04 conserva las dependencias de revisión y merge
+registradas en PANEL y espera T14. Los detalles de identidad visual y
+el eventual acceso lector de HUB se contrastarán con Alberto.
 
 **Pendientes de Operación:** T13 está revisada `APROBADO`; continuar con
 los puntos 2–7 de [pendientes_operacion.md](specs/pendientes_operacion.md).
@@ -304,8 +310,8 @@ sin inferir un veredicto de la aprobación comunicada.
 **Para generar las próximas tareas**, consultar los
 [siete pendientes priorizados del piloto y del inicio](specs/pendientes_operacion.md)
 del 24-dic-2026. El primero (migraciones `0013` y `0014`) quedó cerrado
-como T13; el siguiente es el inicio por áreas. El registro reúne las
-observaciones y preguntas abiertas para OpenCode. No modifica las
+como T13. V03 cubre Local y Recepción en el inicio; HUB espera T14 y V04.
+El registro reúne las observaciones y preguntas abiertas para OpenCode. No modifica las
 especificaciones aprobadas ni autoriza nuevas escrituras en el piloto.
 
 En paralelo, T07 sigue abierta para activación segura de lectores,

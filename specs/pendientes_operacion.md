@@ -55,8 +55,10 @@ metas ni conjuntos horarios reales en esa tarea.
 [TABLERO v0.6](tablero/spec.md) están **aprobadas expresamente**, con
 [V03–V04](panel/tasks.md#inicio-por-áreas-v03--tareas-aprobadas)
 y [T14](tablero/tasks.md#incremento-hub-diario-v06--tarea-aprobada).
-V03 y T14 pueden implementarse por separado; V04 espera a ambas
-revisadas y mergeadas. Daniel pidió
+V03 está integrada en `main` en `6d0c3c2` y cerrada por aceptación
+expresa de Daniel el 28-dic-2026. Su acta final independiente queda
+pendiente de incorporar. T14 sigue habilitada y V04 conserva sus
+dependencias de revisión y merge. Daniel pidió
 primero las tres áreas, Recepción diaria con los cinco crudos y HUB
 diario desde su propio XLSX; admitió diferencias negativas. El
 `HUB-21.XLSX` corregido suma 8368 y el del 22, 8366; ello permite

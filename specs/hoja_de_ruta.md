@@ -169,3 +169,10 @@ es [V03](panel/tasks.md#v03--priorizar-local-y-recepción-diarios),
 V03 y T14 son independientes, V04 espera ambas revisadas y mergeadas.
 Cada tarea exige rama limpia, pruebas y revisión; la aprobación
 documental no autoriza cargar ni migrar el piloto.
+
+V03 quedó integrada en `main` en `6d0c3c2` y Daniel solicitó su cierre
+formal el 28-dic-2026. La evidencia final registra 191 pruebas conformes,
+checks y controles, con límites de validación visual y de uso real
+documentados. El acta final independiente queda pendiente de incorporar.
+T14 sigue habilitada y V04 conserva sus dependencias.
+[Cierre de V03](panel/tasks.md#cierre-formal-de-v03--28-dic-2026).

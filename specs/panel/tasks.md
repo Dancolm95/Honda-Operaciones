@@ -5,7 +5,8 @@ enfoque técnico está en
 [`spec.md#7-enfoque-técnico`](spec.md#7-enfoque-técnico). La versión 0.1 fue
 aprobada el 10-dic-2026.
 La v0.3 de inicio por áreas fue **aprobada explícitamente por Daniel el
-28-dic-2026**. V03 está implementada localmente y pendiente de revisión.
+28-dic-2026**. V03 está cerrada por aceptación expresa de Daniel e
+integrada en `main` en `6d0c3c2`.
 V04 conserva las dependencias de V03 y TABLERO T14.
 **Estado:** V01 implementada en `6ac27a5` (10-dic), mergeada a `main` el
 11-dic-2026 y revisada ese mismo día. El piloto tiene `0008` aplicada el
@@ -27,7 +28,7 @@ en vivo en el laptop de Daniel; no requiere exportar una maqueta.
 | --- | --- | --- | --- | --- |
 | V01 | Inicio con tarjetas de todos los módulos | I03b, M06 | Tras el ingreso se ven las tarjetas de Productividad, Libro, Movimientos, Pendientes, Packing, Exportación y Áreas; con estado real, enlaces y `por_confirmar`. | [x] Commit del 10-dic-2026; mergeada a `main` y revisada el 11-dic-2026. Revisión APROBADO. Ver «Revisión formal». |
 | V02 | Inicio «Estado de fuentes» claro para el dueño | V01, INGESTA I03b, MOVIMIENTOS M06 y spec v0.2 aprobada | En `/` se ve el resumen de datos cargados (cortes 02/12 y 03/12, hojas vigentes 10, último cierre y movimientos), la tabla de las 10 fuentes con su estado legible y enlaces, y los bloques de Libro, Productividad y Movimientos; sin indicadores ni totales. | [x] Implementada y verificada el 17-dic-2026; revisada formalmente el 17-dic-2026 (APROBADO) y mergeada en `main` (`e28612c`). Ver evidencia y revisión. |
-| V03 | Priorizar Local y Recepción diarios en el inicio | v0.3 aprobada; TABLERO v0.5 en `main` | `/` muestra fecha y estado reales de Local y Recepción, el último corte completo de Recepción con seis cifras, Local sin hora inventada y botón diario de cinco crudos solo a staff; fuentes v0.2 siguen accesibles. | [x] Implementada y verificada localmente el 28-dic-2026. Pendiente de revisión. |
+| V03 | Priorizar Local y Recepción diarios en el inicio | v0.3 aprobada; TABLERO v0.5 en `main` | `/` muestra fecha y estado reales de Local y Recepción, el último corte completo de Recepción con seis cifras, Local sin hora inventada y botón diario de cinco crudos solo a staff; fuentes v0.2 siguen accesibles. | [x] Cerrada por aceptación expresa de Daniel el 28-dic-2026 e integrada en `main` en `6d0c3c2`. Ver cierre formal de V03. |
 | V04 | Añadir HUB diario al inicio | V03 revisada/mergeada; TABLERO T14 revisada/mergeada; v0.3 y v0.6 aprobadas | Staff ve HUB con fecha, líneas y diferencia diaria negativa permitida; sin fuente/anterior muestra estados, botón a carga HUB; lectores sin ampliación de acceso. | [ ] Bloqueada hasta V03 y T14 revisadas/mergeadas; specs aprobadas. |
 
 ## Tareas cerradas
@@ -299,7 +300,8 @@ sigue en `6ac27a5`, al que apuntan `main`, `origin/main` y `task/panel-V01`.
 
 ### V03 — Priorizar Local y Recepción diarios
 
-- [x] **Implementada localmente el 28-dic-2026**, pendiente de revisión.
+- [x] **Cerrada por aceptación expresa de Daniel el 28-dic-2026**,
+  integrada en `main` en `6d0c3c2`.
   Daniel aprobó expresamente `spec.md` v0.3 el 28-dic-2026.
   Rama `task/panel-V03` creada desde `main` en `13adb07` tras comprobar
   `git branch --show-current` y `git status --porcelain` vacío.
@@ -511,6 +513,31 @@ del 24/12 y el siguiente muestra 951 con la del 28/12.
 
 Se mantienen los límites de comprobación visual, ingreso real y serie
 horaria operativa. La corrección espera revisión independiente.
+
+#### Cierre formal de V03 — 28-dic-2026
+
+Daniel solicitó expresamente el cierre formal de V03. Se registra su
+aceptación de la implementación final `6d0c3c28def134f08bea737bbf8e19771ed0da09`.
+Al iniciar el cierre, `main` y `origin/main` apuntaban a ese commit
+y `git status --porcelain` estaba vacío.
+
+La evidencia final registra 21 pruebas del panel y 191 de la suite,
+ambos `check`, comprobación de migraciones y control de MOVIMIENTOS
+conformes. Las regresiones cubren fechas independientes, cortes completos
+e incompletos, plan cero, permisos, cargas rechazadas sin escritura,
+aislamiento de errores y correspondencia entre cifras y versión ante una
+corrección intercalada. Las pruebas sobre copias conservaron la huella
+del piloto indicada arriba.
+
+Las revisiones comunicadas identificaron bloqueos de trazabilidad,
+estados y aislamiento, corregidos en la implementación final. El acta final de revisión
+independiente queda pendiente de incorporar. La base del cierre es la
+aceptación expresa de Daniel y la evidencia técnica registrada.
+
+Quedan pendientes la apariencia y el foco en navegador, el ingreso real
+y una serie horaria operativa. V04 conserva sus dependencias documentadas.
+Este cierre actualiza el estado y la continuidad del trabajo.
+`git diff --check` pasó para los cuatro documentos modificados.
 
 ### V04 — Incorporar HUB diario al inicio
 
