@@ -241,13 +241,34 @@ def calcular(crudos, base=None, exportacion_anterior=None):
     return resultado
 
 
-def archivo_vigente(corte, tipo):
+def carga_vigente(corte, tipo):
     # Una repetición de una versión histórica no reemplaza la versión vigente.
     carga = (CargaTablero.objects.filter(corte=corte, archivo__tipo=tipo)
              .values("archivo_id").annotate(primera=Min("pk")).order_by("-primera").first())
     if carga is None:
         return None
-    return CargaTablero.objects.select_related("archivo").get(pk=carga["primera"]).archivo
+    return CargaTablero.objects.select_related("archivo").get(pk=carga["primera"])
+
+
+def archivo_vigente(corte, tipo):
+    carga = carga_vigente(corte, tipo)
+    return None if carga is None else carga.archivo
+
+
+def pendientes_packing_diario(corte):
+    if corte is None:
+        return None
+    carga = carga_vigente(corte, PACKING)
+    if carga is None:
+        return None
+    detalle = packing_vigente(carga.archivo.filas)
+    return {
+        "total": sum(fila["LINEASPENDIENTES"] for fila in detalle),
+        "filas": len(detalle),
+        "archivo": carga.archivo.nombre,
+        "registrada_en": carga.registrada_en,
+        "detalle": detalle,
+    }
 
 
 def base_vigente(corte):
@@ -384,6 +405,7 @@ def evolucion_local(reales, proyecciones, metas):
 def contexto_local():
     contexto = contexto_ultimo_corte(local=True)
     resultado = contexto["resultado"]
+    contexto["pendientes_packing"] = pendientes_packing_diario(contexto.get("corte"))
     if resultado["estado"] == "carga completa":
         periodo = contexto["periodo"]
         parametro = ParametroLocal.objects.filter(periodo=periodo).first()

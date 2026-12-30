@@ -67,7 +67,7 @@ HTTP reales ni una serie histórica horaria. T07 permanece abierta.
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [x] Implementada el 24-dic-2026 (`a76ae73`), aprobada y mergeada en `main` según confirmación de Daniel. Sin acta de revisión independiente documentada. |
 | T13 | Preparar y aplicar `0013` y `0014` al piloto original | T10–T11 revisadas, código en `main`; T13 y escritura de ambas migraciones aprobadas el 24-dic-2026 | Estado y plan verificados; respaldo recuperable y ensayo conforme en copia; migraciones previstas aplicadas y datos previos preservados en el original, con comprobaciones posteriores. | [x] Ejecutada en el original el 24-dic-2026 (`029e24e`); revisión independiente `APROBADO` para migración y conservación de datos. Sin prueba de ingreso real ni serie horaria. |
 | T14 | Archivar y resumir HUB diario | Aprobación explícita de v0.6, incluidas R16–R18 y el alcance mínimo D08 | Se archivan XLSX y versiones por fecha con intentos; HUB 21 da 8368, HUB 22 da 8366 y −2 con ambos días; sin anterior se indica faltante, sin alterar Local/Recepción ni lectores. | [ ] Habilitada por aprobación expresa del 28-dic-2026; sin autorización de escritura en el piloto. |
-| T15 | Consultar líneas pendientes de packing por corte en Local | v0.7 y recorte aprobado; `PACKING NUEVO` y cálculo existente | Cumple C14 con tres XLSX de control, procedencia y estados sin cambiar ingesta ni métricas vigentes. | [ ] Alcance aprobado para Antigravity el 29-dic-2026; pendiente de implementación y revisión. |
+| T15 | Consultar líneas pendientes de packing por corte en Local | v0.7 y recorte aprobado; `PACKING NUEVO` y cálculo existente | Cumple C14 con tres XLSX de control, procedencia y estados sin cambiar ingesta ni métricas vigentes. | [x] Implementada el 29-dic-2026 en `task/tablero-T15`; pendiente de revisión independiente. |
 
 ## Detalle de tareas
 
@@ -1962,9 +1962,8 @@ cargas, borrados o cuentas.
 
 ### T15 — Consultar líneas pendientes de packing por corte en Local
 
-- **Estado:** recorte aprobado explícitamente por Daniel el 29-dic-2026.
-  Antigravity implementa solo T15 en `task/tablero-T15`, desde `main`
-  limpio con la documentación integrada. OpenCode revisa el resultado.
+- [x] **Implementada el 29-dic-2026 en `task/tablero-T15`.** Pendiente de
+  revisión por OpenCode.
 - **Fuente:** `spec.md` §7.6 (recorte T15) y C14. Reutilizar `leer_crudo()`
   para los controles XLSX y `packing_vigente()` para el cálculo; consultar
   `ArchivoTablero` y `CargaTablero` sin alterar la política de `archivo_vigente()`.
@@ -1991,7 +1990,44 @@ cargas, borrados o cuentas.
 - **Fuera de alcance:** DAX o paridad con el PBIX, `PT/NG/OK`, fecha de entrega,
   ECharts, series horarias o históricas, HUB, cambios de ingesta, migraciones y
   cualquier acceso o escritura en el piloto original.
-- **Evidencia:** pruebas de los tres controles, vigencia, procedencia, estados
-  y permisos; suite Django y checks local/de ensayo en entorno aislado, más
-  comandos y resultados en la entrega. En Windows usar Ubuntu/WSL para Django
-  por `fcntl`; usar únicamente una SQLite temporal para pruebas. No hacer push.
+- **Evidencia (29-dic-2026):**
+  - En `src/honda_operacion/tablero.py` se extrajo `carga_vigente(corte, tipo)`
+    con la misma política existente de `archivo_vigente(corte, tipo)` (`Min("pk")`
+    por `archivo_id`, ordenado por `-primera`). `archivo_vigente()` delega en
+    `carga_vigente()` sin cambiar su contrato ni comportamiento. Se agregó
+    `pendientes_packing_diario(corte)` reutilizando `packing_vigente()` y
+    devolviendo `total`, `filas`, `archivo`, `registrada_en` (de la carga que
+    introdujo la versión vigente en ese corte) y `detalle` por transporte.
+  - `contexto_local()` expone `pendientes_packing` sin mezclar días, versiones
+    ni conjuntos horarios (`ConjuntoHorario` / `CrudoHorario`) y sin cambiar
+    la ingesta, las migraciones ni las métricas de Local o Recepción.
+  - En `src/honda_operacion/templates/local.html` y `static/local.css` se
+    añadió la tarjeta «Líneas pendientes de packing» y la tabla de solo lectura
+    por transporte con archivo, hoja y fila de origen, y fecha/hora de carga de
+    la versión vigente (no de un reenvío ni de extracción). Sin archivo diario
+    vigente se muestra «Sin datos»; con cálculo cero en archivo válido se
+    muestra `0`.
+  - Se actualizaron tres aserciones previas de T12 en
+    `src/honda_operacion/test_tablero.py` que prohibían `"PACKING NUEVO"` y
+    `"PANA AUTOS SURQUILLO"` en `/local/`, manteniendo las de `"OT (Transporte)"`
+    y `"Transportista"`. Se agregó `PendientesPackingT15Tests` (4 pruebas).
+  - Verificación en Ubuntu/WSL con SQLite temporal en memoria y Django 5.2.20
+    instalado fuera del repositorio (`/tmp/honda-t15-py`), con
+    `DJANGO_SECRET_KEY=clave-prueba-t15`:
+    - `python3 -B src/manage.py test honda_operacion.test_tablero.PendientesPackingT15Tests -v 2`
+      — 4/4 OK (2.126s). Controles reales en `data/`: `PACKING NUEVO-2.XLSX`
+      57 filas y 544 líneas; `PACKING NUEVO-3.XLSX` 47 filas y 867 líneas;
+      `PACKING NUEVO-22.XLSX` 45 filas y 579 líneas. Total de la tarjeta y
+      `<tfoot>` coinciden con el detalle; origen (`archivo`, `hoja`, `fila`) y
+      hora de carga presentes; nueva versión actualiza la vista; reenvíos de
+      versión vigente o histórica no cambian total ni hora; `Sin datos` frente
+      a `0`; consulta sin escrituras; permisos y resultados de Local y
+      Recepción conservados.
+    - `python3 -B src/manage.py test honda_operacion` — 195/195 OK (128.410s).
+    - `python3 -B src/manage.py check` — sin incidencias (0 silenced).
+    - `python3 -B src/manage.py check --settings=honda_operacion.settings_ensayo`
+      — sin incidencias (0 silenced).
+  - **No verificado / límites:** no se abrió, migró ni modificó la base piloto
+    real; no se verificó paridad DAX/PBIX, `PT/NG/OK`, ECharts, históricos ni
+    HUB (fuera del recorte T15). No existía `.venv/` en WSL, por lo que se usó
+    Django 5.2.20 en `/tmp/honda-t15-py`. Pendiente de revisión por OpenCode.

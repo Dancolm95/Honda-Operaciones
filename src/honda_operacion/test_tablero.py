@@ -1,6 +1,6 @@
 """Controles del tablero sobre XLSX reales y persistencia SQLite de pruebas."""
 
-from datetime import date
+from datetime import date, datetime, timezone as dt_timezone
 from decimal import Decimal
 from hashlib import sha256
 from io import BytesIO, StringIO
@@ -16,6 +16,7 @@ from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from .acceso import OPERADOR, ROL
 from .carga_tablero import CAMPOS
@@ -28,7 +29,8 @@ from .models import (
 from .productividad import leer_hoja
 from .tablero import (
     BASE, CAMPOS_CRUDOS, CRUDOS, ENCABEZADOS, EXPORTACION, PACKING, PENDIENTES,
-    archivo_vigente, contexto_recepcion, filas_horarias, obtener_corte, reales_por_hora, resultado_horario,
+    archivo_vigente, contexto_recepcion, filas_horarias, obtener_corte, packing_vigente,
+    reales_por_hora, resultado_horario,
 )
 from .test_ingesta import editar_hojas, poner_celda
 
@@ -379,7 +381,7 @@ class TableroTests(TestCase):
             resultado = respuesta.context["resultado"]
             self.assertContains(respuesta, "Picking por colaborador")
             self.assertContains(respuesta, "Packing por colaborador")
-            self.assertNotContains(respuesta, "PACKING NUEVO")
+            self.assertContains(respuesta, "Líneas pendientes de packing")
             for actividad, inicio, fin, total in (("picking", 18, 28, picking), ("packing", 49, 69, packing)):
                 with self.subTest(corte=corte, actividad=actividad):
                     tabla = {libro[i]["E"].strip(): int(libro[i]["F"]) for i in range(inicio, fin)
@@ -661,8 +663,11 @@ class TableroTests(TestCase):
         self.assertContains(respuesta, '<tr><th scope="row" class="texto">SONCCO RODRIGUEZ ROSA ISABEL</th><td>135</td></tr>', html=True)
         self.assertContains(respuesta, '<tr><th scope="row" class="texto">NEGRETTE ACOSTA ANTONY DEIVI</th><td>242</td></tr>', html=True)
         self.assertNotContains(respuesta, '<th scope="row" class="texto">Sin asignar</th>', html=True)
-        for texto in ("PACKING NUEVO", "OT (Transporte)", "Transportista", "391036", "PANA AUTOS SURQUILLO"):
+        for texto in ("OT (Transporte)", "Transportista"):
             self.assertNotContains(respuesta, texto)
+        self.assertContains(respuesta, "Líneas pendientes de packing")
+        self.assertContains(respuesta, "PACKING NUEVO-3.XLSX")
+        self.assertContains(respuesta, "PANA AUTOS SURQUILLO")
         self.assertEqual(len(archivo_vigente(DIA03, PACKING).filas), 47)
         self.assertEqual(self.estado_crudos(), crudos)
 
@@ -1176,8 +1181,10 @@ class ConjuntosHorariosTests(TestCase):
                     self.assertContains(respuesta, f'<strong class="total">{total}</strong>', html=True)
                     self.assertContains(respuesta, f'<tr><th scope="row" class="texto">Sin asignar</th>'
                                         f'<td>{total}</td></tr>', html=True)
-                for texto in ("sin hora confirmada", "PACKING NUEVO", "<form", "/admin/", self.url):
+                for texto in ("sin hora confirmada", "<form", "/admin/", self.url):
                     self.assertNotContains(respuesta, texto)
+                self.assertContains(respuesta, "Líneas pendientes de packing")
+                self.assertContains(respuesta, "Sin datos")
                 self.assertEqual(self.client.post(url, {"picking_1030": 1}).status_code, 405)
         self.assertRedirects(self.client.post(alta, {"picking_1030": 1}), reverse("admin:login") + "?next=" + alta)
         self.assertEqual(self.client.post(self.url, self.datos("09:00")).status_code, 403)
@@ -1546,3 +1553,195 @@ class MigracionTableroTests(TransactionTestCase):
             self.assertEqual(list(grupo.permissions.values_list("codename", flat=True)), ["ver_movimientos"])
         finally:
             MigrationExecutor(connection).migrate(actual)
+
+
+class PendientesPackingT15Tests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.staff = get_user_model().objects.create_user("staff-t15", is_staff=True)
+        cls.lector = get_user_model().objects.create_user("lector-t15")
+        cls.lector.user_permissions.add(Permission.objects.get(codename="ver_tablero"))
+
+    def setUp(self):
+        self.url_local = reverse("local")
+        self.url_carga = reverse("cargar_tablero")
+        self.client.force_login(self.staff)
+
+    def cargar(self, dia, *, omitir=(), corte=None, cambios=None):
+        datos = datos_diarios(dia, omitir=omitir, corte=corte)
+        datos.update(cambios or {})
+        respuesta = self.client.post(self.url_carga, datos, follow=True)
+        self.assertEqual(respuesta.redirect_chain, [(self.url_carga, 302)], respuesta.content.decode())
+        return respuesta
+
+    def snapshot_db(self):
+        return {
+            "archivos": list(ArchivoTablero.objects.order_by("pk").values()),
+            "cargas": list(CargaTablero.objects.order_by("pk").values()),
+            "cierres": list(CierreProductividad.objects.order_by("pk").values()),
+            "reportes": list(ReporteProductividad.objects.order_by("pk").values()),
+            "cargas_prod": list(CargaProductividad.objects.order_by("pk").values()),
+            "conjuntos": list(ConjuntoHorario.objects.order_by("pk").values()),
+            "intentos": list(IntentoHorario.objects.order_by("pk").values()),
+        }
+
+    def test_controles_reales_y_conciliacion_con_detalle(self):
+        for dia, nombre, filas_esperadas, total_esperado in (
+            (2, "PACKING NUEVO-2.XLSX", 57, 544),
+            (3, "PACKING NUEVO-3.XLSX", 47, 867),
+            (22, "PACKING NUEVO-22.XLSX", 45, 579),
+        ):
+            with self.subTest(dia=dia):
+                self.cargar(dia)
+                corte = date(2026, 12, dia)
+                carga = CargaTablero.objects.filter(corte=corte, archivo__tipo=PACKING).order_by("pk").first()
+                hora_lima = timezone.localtime(carga.registrada_en).strftime("%d/%m/%Y %H:%M:%S")
+                antes = self.snapshot_db()
+                respuesta = self.client.get(self.url_local)
+                self.assertEqual(self.snapshot_db(), antes)
+                self.assertEqual(respuesta.status_code, 200)
+                pendientes = respuesta.context["pendientes_packing"]
+                self.assertIsNotNone(pendientes)
+                self.assertEqual(pendientes["archivo"], nombre)
+                self.assertEqual(pendientes["filas"], filas_esperadas)
+                self.assertEqual(pendientes["total"], total_esperado)
+                self.assertEqual(len(pendientes["detalle"]), filas_esperadas)
+                self.assertEqual(sum(f["LINEASPENDIENTES"] for f in pendientes["detalle"]), total_esperado)
+                self.assertEqual(pendientes["registrada_en"], carga.registrada_en)
+                self.assertContains(respuesta, "Líneas pendientes de packing")
+                self.assertContains(
+                    respuesta,
+                    f'<strong class="total" data-pendientes-packing-total>{total_esperado}</strong>',
+                    html=True,
+                )
+                self.assertContains(
+                    respuesta,
+                    f'<th scope="row" colspan="4" class="texto">Total</th>'
+                    f'<td>{total_esperado}</td>'
+                    f'<td colspan="4" class="texto">{filas_esperadas} filas</td>',
+                    html=True,
+                )
+                self.assertContains(respuesta, nombre)
+                self.assertContains(respuesta, hora_lima)
+                self.assertContains(respuesta, "no a un reenvío ni a la extracción")
+                primera = pendientes["detalle"][0]
+                self.assertEqual(primera["hoja"], "Sheet1")
+                self.assertContains(respuesta, f'<td class="texto">{primera["archivo"]}</td>', html=True)
+                self.assertContains(respuesta, f'<td class="texto">{primera["hoja"]}</td>', html=True)
+                self.assertContains(respuesta, f"<td>{primera['fila']}</td>", html=True)
+                self.assertNotContains(respuesta, "<form")
+
+    def test_nueva_version_actualiza_y_reenvios_no_cambian_total_ni_hora(self):
+        self.cargar(3)
+        t1 = datetime(2026, 12, 3, 14, 0, 0, tzinfo=dt_timezone.utc)
+        carga_v1 = CargaTablero.objects.filter(corte=DIA03, archivo__tipo=PACKING).order_by("pk").first()
+        CargaTablero.objects.filter(pk=carga_v1.pk).update(registrada_en=t1)
+        hora_v1 = timezone.localtime(t1).strftime("%d/%m/%Y %H:%M:%S")
+
+        respuesta = self.client.get(self.url_local)
+        self.assertEqual(respuesta.context["pendientes_packing"]["total"], 867)
+        self.assertContains(respuesta, hora_v1)
+
+        # Reenviar la versión vigente no cambia el total ni la hora publicada.
+        self.cargar(3)
+        reenvio_v1 = CargaTablero.objects.filter(corte=DIA03, archivo__tipo=PACKING).order_by("-pk").first()
+        t_reenvio_1 = datetime(2026, 12, 3, 15, 0, 0, tzinfo=dt_timezone.utc)
+        CargaTablero.objects.filter(pk=reenvio_v1.pk).update(registrada_en=t_reenvio_1)
+        respuesta = self.client.get(self.url_local)
+        self.assertEqual(respuesta.context["pendientes_packing"]["total"], 867)
+        self.assertEqual(respuesta.context["pendientes_packing"]["registrada_en"], t1)
+        self.assertContains(respuesta, hora_v1)
+        self.assertNotContains(respuesta, timezone.localtime(t_reenvio_1).strftime("%d/%m/%Y %H:%M:%S"))
+
+        # Una nueva versión vigente actualiza total, origen y hora de carga.
+        rutas = archivos_control(DATA, 3)
+        v2 = archivo_editado(rutas[PACKING], {"I2": "0", "K2": "10"})
+        self.cargar(3, cambios={"packing": v2})
+        carga_v2 = CargaTablero.objects.filter(corte=DIA03, archivo__tipo=PACKING).order_by("-pk").first()
+        t2 = datetime(2026, 12, 3, 16, 30, 0, tzinfo=dt_timezone.utc)
+        CargaTablero.objects.filter(pk=carga_v2.pk).update(registrada_en=t2)
+        hora_v2 = timezone.localtime(t2).strftime("%d/%m/%Y %H:%M:%S")
+        esperado_v2 = sum(
+            fila["LINEASPENDIENTES"] for fila in packing_vigente(archivo_vigente(DIA03, PACKING).filas)
+        )
+        respuesta_v2 = self.client.get(self.url_local)
+        self.assertEqual(respuesta_v2.context["pendientes_packing"]["total"], esperado_v2)
+        self.assertNotEqual(esperado_v2, 867)
+        self.assertEqual(respuesta_v2.context["pendientes_packing"]["registrada_en"], t2)
+        self.assertContains(respuesta_v2, hora_v2)
+        self.assertNotContains(respuesta_v2, hora_v1)
+
+        # Reenviar la versión histórica (v1) no reactiva v1 ni cambia la hora publicada.
+        self.cargar(3)
+        reenvio_hist = CargaTablero.objects.filter(corte=DIA03, archivo__tipo=PACKING).order_by("-pk").first()
+        t_reenvio_2 = datetime(2026, 12, 3, 17, 45, 0, tzinfo=dt_timezone.utc)
+        CargaTablero.objects.filter(pk=reenvio_hist.pk).update(registrada_en=t_reenvio_2)
+        respuesta_final = self.client.get(self.url_local)
+        self.assertEqual(respuesta_final.context["pendientes_packing"]["total"], esperado_v2)
+        self.assertEqual(respuesta_final.context["pendientes_packing"]["registrada_en"], t2)
+        self.assertContains(respuesta_final, hora_v2)
+        self.assertNotContains(respuesta_final, hora_v1)
+        self.assertNotContains(respuesta_final, timezone.localtime(t_reenvio_2).strftime("%d/%m/%Y %H:%M:%S"))
+
+    def test_sin_datos_vs_cero_calculado_y_sin_mezcla_de_dias(self):
+        # Sin corte cargado -> Sin datos.
+        respuesta = self.client.get(self.url_local)
+        self.assertIsNone(respuesta.context["pendientes_packing"])
+        self.assertContains(
+            respuesta,
+            '<strong class="total" data-pendientes-packing-total>Sin datos</strong>',
+            html=True,
+        )
+
+        # Corte 02 con PACKING NUEVO, seguido de corte 03 incompleto sin PACKING NUEVO -> Sin datos (no usa día 02).
+        self.cargar(2)
+        self.cargar(3, omitir=(PACKING,))
+        respuesta = self.client.get(self.url_local)
+        self.assertEqual(respuesta.context["corte"], DIA03)
+        self.assertIsNone(respuesta.context["pendientes_packing"])
+        self.assertContains(
+            respuesta,
+            '<strong class="total" data-pendientes-packing-total>Sin datos</strong>',
+            html=True,
+        )
+
+        # Archivo válido con todas las filas filtradas (total 0) -> muestra 0, no Sin datos.
+        rutas = archivos_control(DATA, 3)
+        cero_xlsx = archivo_editado(rutas[PACKING], {f"C{i}": "" for i in range(2, 49)})
+        self.cargar(3, cambios={"packing": cero_xlsx})
+        respuesta = self.client.get(self.url_local)
+        self.assertEqual(respuesta.context["pendientes_packing"]["total"], 0)
+        self.assertEqual(respuesta.context["pendientes_packing"]["filas"], 0)
+        self.assertContains(
+            respuesta,
+            '<strong class="total" data-pendientes-packing-total>0</strong>',
+            html=True,
+        )
+        self.assertNotContains(respuesta, "Sin datos")
+
+    def test_permisos_y_recepcion_conservados(self):
+        self.cargar(2)
+        self.cargar(3)
+        self.client.force_login(self.lector)
+        respuesta_local = self.client.get(self.url_local)
+        self.assertEqual(respuesta_local.status_code, 200)
+        self.assertEqual(respuesta_local.context["resultado"]["picking"], 429)
+        self.assertEqual(respuesta_local.context["resultado"]["packing"], 570)
+        self.assertEqual(respuesta_local.context["pendientes_packing"]["total"], 867)
+        self.assertEqual(self.client.post(self.url_local).status_code, 405)
+
+        respuesta_recepcion = self.client.get(reverse("recepcion"))
+        self.assertEqual(respuesta_recepcion.status_code, 200)
+        rec = respuesta_recepcion.context["resultado"]
+        self.assertEqual(rec["plan_mes"], 11531)
+        self.assertEqual(rec["avanzado"], 2464)
+        self.assertEqual(rec["pendiente"], 9067)
+        self.assertEqual(rec["creacion"], 383)
+        self.assertEqual(rec["reposicion"], 627)
+        self.assertEqual(rec["pendiente_reposicion"], 402)
+
+        sin_permiso = get_user_model().objects.create_user("sin-permiso-t15")
+        self.client.force_login(sin_permiso)
+        self.assertEqual(self.client.get(self.url_local).status_code, 403)
+        self.client.logout()
+        self.assertRedirects(self.client.get(self.url_local), f"/ingresar/?next={self.url_local}")

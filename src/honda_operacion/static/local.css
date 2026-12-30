@@ -114,6 +114,23 @@ body {
   margin-top: 20px;
 }
 
+.local .pendientes-packing {
+  margin-top: 20px;
+}
+
+.local .pendientes-packing .origen-archivo {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.local .packing-detalle td {
+  white-space: nowrap;
+}
+
+.local .packing-detalle .texto {
+  white-space: normal;
+}
+
 @media (max-width: 60rem) {
   .shell {
     width: calc(100% - 24px);

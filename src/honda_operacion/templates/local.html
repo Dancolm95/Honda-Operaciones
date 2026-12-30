@@ -113,4 +113,85 @@
       </dl>
     </details>
   {% endif %}
+
+  <section class="pendientes-packing" aria-labelledby="titulo-pendientes-packing">
+    <article>
+      <h2 id="titulo-pendientes-packing">Líneas pendientes de packing</h2>
+      {% if pendientes_packing %}
+        <dl>
+          <div>
+            <dt>Total (líneas pendientes)</dt>
+            <dd><strong class="total" data-pendientes-packing-total>{{ pendientes_packing.total }}</strong></dd>
+          </div>
+          <div>
+            <dt>Filas retenidas</dt>
+            <dd>{{ pendientes_packing.filas }}</dd>
+          </div>
+          <div>
+            <dt>Archivo diario vigente</dt>
+            <dd class="origen-archivo">{{ pendientes_packing.archivo }}</dd>
+          </div>
+          <div>
+            <dt>Carga de la versión vigente</dt>
+            <dd>{{ pendientes_packing.registrada_en|date:"d/m/Y H:i:s" }}</dd>
+          </div>
+        </dl>
+        <p>Suma de <code>PACKING NUEVO</code> diario vigente del corte{% if corte %} {{ corte|date:"d/m/Y" }}{% endif %}. La fecha y hora corresponden a la carga que introdujo esta versión, no a un reenvío ni a la extracción.</p>
+      {% else %}
+        <dl>
+          <div>
+            <dt>Total (líneas pendientes)</dt>
+            <dd><strong class="total" data-pendientes-packing-total>Sin datos</strong></dd>
+          </div>
+        </dl>
+        <p>Sin archivo <code>PACKING NUEVO</code> diario vigente para este corte.</p>
+      {% endif %}
+    </article>
+
+    {% if pendientes_packing %}
+      {% if pendientes_packing.detalle %}
+        <div class="tabla" role="region" aria-labelledby="titulo-pendientes-packing" tabindex="0">
+          <table class="packing-detalle" aria-labelledby="titulo-pendientes-packing">
+            <thead>
+              <tr>
+                <th scope="col" class="texto">Transporte</th>
+                <th scope="col" class="texto">Destino</th>
+                <th scope="col">Total repuestos</th>
+                <th scope="col">% Avance</th>
+                <th scope="col">Líneas pendientes</th>
+                <th scope="col" class="texto">Estado embalaje</th>
+                <th scope="col" class="texto">Archivo</th>
+                <th scope="col" class="texto">Hoja</th>
+                <th scope="col">Fila</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for fila in pendientes_packing.detalle %}
+                <tr>
+                  <th scope="row" class="texto">{{ fila.celdas.A }}</th>
+                  <td class="texto">{{ fila.celdas.D }}</td>
+                  <td>{{ fila.celdas.K }}</td>
+                  <td>{{ fila.celdas.I }}</td>
+                  <td class="real">{{ fila.LINEASPENDIENTES }}</td>
+                  <td class="texto">{{ fila.celdas.H }}</td>
+                  <td class="texto">{{ fila.archivo }}</td>
+                  <td class="texto">{{ fila.hoja }}</td>
+                  <td>{{ fila.fila }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row" colspan="4" class="texto">Total</th>
+                <td>{{ pendientes_packing.total }}</td>
+                <td colspan="4" class="texto">{{ pendientes_packing.filas }} filas</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      {% else %}
+        <p>El archivo diario vigente no retuvo filas de transporte; total calculado: 0.</p>
+      {% endif %}
+    {% endif %}
+  </section>
 {% endblock %}
