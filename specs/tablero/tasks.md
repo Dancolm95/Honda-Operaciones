@@ -67,6 +67,7 @@ HTTP reales ni una serie histórica horaria. T07 permanece abierta.
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [x] Implementada el 24-dic-2026 (`a76ae73`), aprobada y mergeada en `main` según confirmación de Daniel. Sin acta de revisión independiente documentada. |
 | T13 | Preparar y aplicar `0013` y `0014` al piloto original | T10–T11 revisadas, código en `main`; T13 y escritura de ambas migraciones aprobadas el 24-dic-2026 | Estado y plan verificados; respaldo recuperable y ensayo conforme en copia; migraciones previstas aplicadas y datos previos preservados en el original, con comprobaciones posteriores. | [x] Ejecutada en el original el 24-dic-2026 (`029e24e`); revisión independiente `APROBADO` para migración y conservación de datos. Sin prueba de ingreso real ni serie horaria. |
 | T14 | Archivar y resumir HUB diario | Aprobación explícita de v0.6, incluidas R16–R18 y el alcance mínimo D08 | Se archivan XLSX y versiones por fecha con intentos; HUB 21 da 8368, HUB 22 da 8366 y −2 con ambos días; sin anterior se indica faltante, sin alterar Local/Recepción ni lectores. | [ ] Habilitada por aprobación expresa del 28-dic-2026; sin autorización de escritura en el piloto. |
+| T15 | Consultar líneas pendientes de packing por corte en Local | v0.7 y recorte aprobado; `PACKING NUEVO` y cálculo existente | Cumple C14 con tres XLSX de control, procedencia y estados sin cambiar ingesta ni métricas vigentes. | [ ] Alcance aprobado para Antigravity el 29-dic-2026; pendiente de implementación y revisión. |
 
 ## Detalle de tareas
 
@@ -1956,3 +1957,41 @@ cargas, borrados o cuentas.
   capturas de estados sin anterior/negativo y permisos, comandos,
   pruebas y huella del piloto antes/después si se consulta en
   solo lectura. No atribuir cifras horarias del Excel a este flujo.
+
+## Reorientación operativa v0.7
+
+### T15 — Consultar líneas pendientes de packing por corte en Local
+
+- **Estado:** recorte aprobado explícitamente por Daniel el 29-dic-2026.
+  Antigravity implementa solo T15 en `task/tablero-T15`, desde `main`
+  limpio con la documentación integrada. OpenCode revisa el resultado.
+- **Fuente:** `spec.md` §7.6 (recorte T15) y C14. Reutilizar `leer_crudo()`
+  para los controles XLSX y `packing_vigente()` para el cálculo; consultar
+  `ArchivoTablero` y `CargaTablero` sin alterar la política de `archivo_vigente()`.
+  Comparar con `despacho_3001.py::limpiar_transformar_datos` para filtros y
+  truncamiento por fila; la evidencia es de la transformación reutilizada,
+  no de ejecutar el job legado ni de validar contra el PBIX.
+- **Alcance:** en `/local/`, conservar las métricas actuales y añadir una
+  tarjeta «Líneas pendientes de packing» y tabla de solo lectura por transporte
+  para el corte consultado. Mostrar el archivo, la hoja y la fila de origen
+  en el detalle y la fecha y hora de la carga que introdujo la versión diaria
+  vigente en ese corte. No tomar la hora de un reenvío ni inferir extracción.
+  Si falta el diario del corte, no usar otro día ni un conjunto horario.
+- **Depende de:** spec y recorte aprobados (cumplidos), código existente en
+  `main` y los tres XLSX disponibles en `data/`. No depende de T14, V04 ni de
+  cerrar D09–D10. El paso Git previo es dejar los documentos aprobados en
+  `main` limpio; no trasladar archivos SAP o bases a Git.
+- **Hecho cuando:** `PACKING NUEVO-2.XLSX` da 57 filas y 544 líneas;
+  `PACKING NUEVO-3.XLSX`, 47 y 867; `PACKING NUEVO-22.XLSX`, 45 y 579.
+  El total de la tarjeta coincide con el detalle. Una nueva versión válida del
+  mismo corte se refleja aplicando la vigencia existente; repetir el archivo
+  vigente o uno histórico no altera la cifra ni la hora publicada. Sin archivo
+  para el corte se ve «Sin datos»; con un cero calculado, `0`. Verificar que la
+  consulta no escribe y conserva los permisos y resultados de Local/Recepción.
+- **Fuera de alcance:** DAX o paridad con el PBIX, `PT/NG/OK`, fecha de entrega,
+  ECharts, series horarias o históricas, HUB, cambios de ingesta, migraciones y
+  cualquier acceso o escritura en el piloto original.
+- **Evidencia:** pruebas de los tres controles, vigencia, procedencia, estados
+  y permisos; suite Django y checks local/de ensayo en entorno aislado, más
+  comandos y resultados en la entrega. En Windows usar Ubuntu/WSL para Django
+  por `fcntl`; usar únicamente una SQLite temporal para pruebas. No hacer push.

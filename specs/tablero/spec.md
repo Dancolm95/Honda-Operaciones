@@ -1,8 +1,11 @@
-# Especificación — TABLERO (MVP, Local y HUB diario)
+# Especificación — TABLERO (dashboard operativo)
 
 **ID:** TABLERO
-**Versión:** 0.6 (HUB diario)
-**Estado:** **aprobada explícitamente por Daniel el 28-dic-2026** para
+**Versión:** 0.7 (reorientación operativa)
+**Estado:** **aprobada explícitamente por Daniel el 29-dic-2026**, incluido el
+recorte de la primera entrega a pendientes de packing por corte (T15).
+D09–D10 siguen abiertas para la paridad y la evolución intradía.
+**Aprobación anterior:** v0.6 **aprobada explícitamente por Daniel el 28-dic-2026** para
 HUB limitado a líneas y diferencia respecto del día calendario anterior,
 visible inicialmente solo para personal autorizado. La v0.5 de Local fue
 **aprobada explícitamente por Daniel el
@@ -12,7 +15,7 @@ proyecciones manuales con excepciones e historial. La aprobación de la
 v0.5 no autoriza escrituras en el piloto ni sustituye las dependencias,
 la implementación individual o la revisión de cada tarea T08–T12.
 T01–T07 corresponden al MVP v0.4 y conservan su evidencia histórica.
-**Aprobación anterior:** v0.4 aprobada explícitamente por Daniel el 21-dic-2026; formaliza
+**Aprobaciones previas:** v0.4 aprobada explícitamente por Daniel el 21-dic-2026; formaliza
 la clasificación MP de TABLERO en R11. La v0.3 fue aprobada explícitamente por
 Daniel el 21-dic-2026 con tablero simplificado confirmado y verificación de
 información durante el avance
@@ -20,9 +23,9 @@ de las tareas. La v0.2 había sido aprobada el 21-dic-2026 (recorte MVP: dos
 tableros, cinco crudos, parámetros mensuales y fórmulas fijas). La v0.3
 incorpora la instrucción textual de Daniel del 21-dic-2026 sobre presentación
 de números.
-**Última actualización:** 2026-12-28
+**Última actualización:** 2026-12-29
 
-> **Nota de alcance.** El MVP prioriza el resultado visible. No es un catálogo
+> **Nota de alcance hasta v0.6.** El MVP prioriza el resultado visible. No es un catálogo
 > de KPI ni un motor de indicadores: son dos pantallas con fórmulas fijas sobre
 > los crudos de SAP. El histórico horario operativo de Local se plantea
 > como un incremento acotado, no como motor genérico de KPI. El incremento
@@ -35,7 +38,14 @@ de números.
 
 ## 1. Objetivo
 
-Cargar los crudos y consultar `Local` y `Recepción` con reglas contrastables
+**v0.7:** reemplazar por etapas el reporte Power BI con indicadores
+web propios, sin integrarlo en la aplicación. Priorizar las preguntas del
+turno: qué queda pendiente y qué está fuera de fecha en Despacho Local y HUB,
+y cuánto queda pendiente del día en Recepción (reunión del 28-dic-2026,
+transcripción, líneas 515–555). Mantener la ingesta y las consultas existentes
+como soporte del dashboard.
+
+**Hasta v0.6:** cargar los crudos y consultar `Local` y `Recepción` con reglas contrastables
 contra el libro `Seguimiento`, sin mantener fórmulas en Excel. En v0.5
 Alberto elige fecha y hora al cargar un conjunto, define la meta diaria
 y las proyecciones horarias para el mes y registra excepciones cuando cambie
@@ -425,6 +435,71 @@ alcance completo de esta sección el 28-dic-2026. `HUB-21` y
 de DT ni de las columnas de avance. No copiar arquitectura ni
 credenciales del ETL.
 
+### 7.6 Reorientación operativa y gráficos (v0.7)
+
+**Alcance operativo de Despacho Local.** Tarjetas de pendientes y fuera de fecha,
+filtros acordados con Operaciones y tabla de detalle que permita explicar los
+totales. Añadir un gráfico de evolución intradía si existen cortes comparables.
+Mostrar la unidad de cada indicador, el corte consultado y la fecha y hora de
+la última carga válida que lo alimenta. Distinguir la hora de extracción de
+la de carga; si la extracción se desconoce, no inferirla.
+
+**Presentación: Apache ECharts.** Servir una versión fija desde los estáticos
+de Django, sin CDN, Power BI embebido, frontend separado ni API nueva para este
+incremento. Django selecciona las versiones vigentes, aplica los filtros y
+calcula los indicadores; ECharts solo representa la serie resultante. Un punto
+sin carga queda como hueco; un cero observado se muestra como cero. El zoom
+es visual y no cambia el total del período filtrado. Mantener la tabla HTML
+como respaldo del gráfico.
+
+**Fuentes y paridad.** Contrastar `PENDIENTES LOCAL` y el visual de fuera de
+fecha usado durante el turno, sobre uno o dos cortes con el mismo XLSX, filtros
+y resultado del PBIX. No inferir la unidad por el título: un visual Local
+rotulado «Líneas Pendientes» cuenta transportes. Comparar, sobre estos mismos
+casos, `despacho_3001.py::limpiar_transformar_datos` y
+`lt3001.py::calcular_fecha_entrega` del [ETL anterior](../../docs/fase_1/proyecto_anterior/Proyecto_ETL_fuente/src/etl/),
+sin adoptar automáticamente `FLGP`, calendarios ni truncamientos.
+Documentar las diferencias y obtener su validación antes de implementar.
+
+**Vigencia e históricos.** Reutilizar el versionado existente cuando cubra el
+ámbito de la fuente confirmada. Para datos acumulativos, mostrar la versión
+válida del corte sin sumar fotos del mismo día; no reemplazar el dato publicado
+ante repetición, rechazo o llegada tardía de un corte anterior. ECharts también
+servirá las series mensuales y anuales, en incrementos posteriores y solo con la
+regla de agregación de cada indicador validada contra el PBIX. No sumar saldos
+pendientes ni fotos intradía como si fueran producción.
+
+**Límites y orden.** Conservar picking y packing de Local y la vista de Recepción
+sin cambiar sus fórmulas. Extender a HUB y Recepción tras confirmar sus propios
+indicadores. T14 conserva su alcance aprobado en v0.6, pero no es dependencia de
+este incremento: su total diario y su variación no miden pendientes ni vencidos.
+Ranking, acumulados gerenciales, seguridad, reclamos y la regla contractual de
+capacidad (1700 y 95 %) quedan fuera del primer incremento. La implementación
+se entregará a Antigravity, una tarea a la vez. No se autorizan escrituras en el piloto.
+
+#### Primera entrega acotada: pendientes de packing (T15)
+
+Daniel aprobó adelantar una consulta de solo lectura de **Líneas pendientes
+de packing** sin esperar la confirmación de D09–D10. Para la primera entrega
+se consulta solo el `PACKING NUEVO` diario vigente del corte consultado, según
+la selección existente de `archivo_vigente()`; no se mezclan cortes, versiones,
+conjuntos horarios ni `3001`. La tarjeta muestra la suma de `LINEASPENDIENTES`
+y la tabla muestra el detalle por transporte (una fila por registro retenido,
+con referencia al archivo, hoja y fila de origen). La fecha operativa proviene
+del corte y la hora de carga de `CargaTablero.registrada_en` del evento que
+introdujo la versión vigente en ese corte, no de un reenvío ni de la extracción.
+Si no hay archivo diario vigente para el corte, mostrar «Sin datos»; un cero
+calculado con un archivo válido se muestra como cero.
+
+Reutilizar `packing_vigente()` de `tablero.py`, que aplica los filtros de
+registros y el truncamiento por fila del ETL anterior
+`despacho_3001.py::limpiar_transformar_datos` para las entradas de control.
+No adoptar el cálculo de fecha de entrega, `FLGP` ni el mecanismo de recarga
+del ETL. Esta suma no equivale a las tarjetas `PT` o `NG` del PBIX: queda
+fuera de T15 publicar fuera de fecha, afirmar paridad, incorporar ECharts o
+modificar la ingesta, los permisos o las fórmulas vigentes. C11–C13 describen
+el alcance más amplio; T15 se acepta exclusivamente con C14.
+
 ## 8. Criterios de aceptación
 
 Los C01–C04 documentan la **aceptación histórica del MVP v0.4** y
@@ -444,6 +519,10 @@ packing 581 que v0.4 aceptó para el 02-12.
 | C08 (v0.5) | Alberto selecciona fecha y una de las diez horas de R13 y sube **los cinco crudos**, incluido `PACKING NUEVO`, para completar cada conjunto. Sin cualquiera de ellos no se publica real horario. Las versiones se conservan por hora, las repeticiones no duplican y el real proviene únicamente del conjunto completo y activo. No se extrapolan horas faltantes ni se atribuye hora a cierres heredados. Local presenta las horas y las dos tablas sin detalle extenso; Recepción y permisos anteriores siguen operando. | R01, R04, R06, R09, R13, R15 | T11, T12 |
 | C09 (v0.6) | Con fecha elegida y `HUB-21.XLSX`, el total diario es 8368; con `HUB-22.XLSX`, 8366 y «corte hoy» −2 si el 21 es la versión previa confirmada. Sin el archivo del día anterior, el total actual permanece visible y la diferencia indica «sin corte anterior». La repetición no cambia resultados y la corrección conserva versiones e intentos. | R16–R18 | T14 |
 | C10 (v0.6) | El XLSX original y los DT de diez dígitos se conservan; la comparación numérica con `ZLP_75` de seis dígitos se documenta solo como control, no modifica códigos. Solo personal autorizado carga HUB; no se alteran Recepción, Local, permisos lectores ni datos previos. Sin crudo no hay total ni cifras horarias ficticias. | R06–R08, R16–R18 | T14 |
+| C11 (v0.7) | Con los mismos cortes y filtros aprobados del PBIX, los valores de pendientes y fuera de fecha coinciden con los controles; las tarjetas y el detalle indican su unidad y permiten rastrear el resultado al origen. | §7.6 | Por definir |
+| C12 (v0.7) | ECharts se carga desde los estáticos locales. Para los mismos filtros, gráfico y tabla muestran los mismos datos; se distingue cero de ausencia de carga, sin unir huecos, y el zoom no cambia los KPI. Sin cortes comparables no se inventa una serie. | §7.6 | Por definir |
+| C13 (v0.7) | La vista identifica el corte y la fecha y hora de la última carga válida que alimenta el indicador. Para una fuente acumulativa confirmada, `350 → 800 → 1250` publica `1250`; una repetición, rechazo o llegada tardía no altera el valor vigente. Las vistas y permisos existentes siguen funcionando. | §7.6 | Por definir |
+| C14 (v0.7) | Para `PACKING NUEVO-2`, `-3` y `-22`, la tarjeta y el detalle concilian respectivamente en 544, 867 y 579 líneas pendientes (57, 47 y 45 filas). Solo se consulta la versión diaria vigente del corte, con origen y hora de carga verificables; una repetición no cambia cifras ni esa hora. Se distingue cero de «Sin datos» y se conservan permisos, picking/packing actuales y Recepción. | §7.6, recorte T15 | T15 |
 
 ## 9. Dudas y decisiones
 
@@ -457,6 +536,8 @@ packing 581 que v0.4 aceptó para el 02-12.
 | D06 (v0.6) | ¿Quién puede consultar el nuevo resumen HUB: solo Alberto o también Ricardo y Anderson? | D02 autorizó a los lectores solo Local y Recepción; no ampliar permisos por inferencia. | **Resuelta para v0.6 el 28-dic-2026:** solo personal autorizado (`is_staff`); ampliación a lectores pendiente de otra decisión. |
 | D07 (v0.6) | ¿«Día anterior» es el calendario inmediatamente anterior, el último día operativo o el último corte disponible? | El 21 y 22 son días consecutivos; no prueban fines de semana ni ausencia de cortes. | **Resuelta para v0.6 el 28-dic-2026:** únicamente fecha calendario anterior confirmada; ampliar la ventana requiere otra decisión. |
 | D08 (v0.6) | ¿Las líneas E y su diferencia son el primer resumen HUB suficiente hasta la reunión con Alberto? | R16–R18 no publican pendientes, packing completado ni proyecciones del libro. | **Resuelta por aprobación explícita de Daniel el 28-dic-2026:** sí, ese es el alcance mínimo de T14. |
+| D09 (v0.7) | ¿Qué visual exacto, unidad, filtros, fecha de referencia y regla de vencimiento representan cada indicador operativo de Local? | Define qué se cuenta, cómo se clasifica y qué se acepta contra el PBIX. | **Abierta:** identificar uno o dos cortes de control y conciliar los XLSX correspondientes antes de entregar la tarea. |
+| D10 (v0.7) | ¿Qué ventana y momento de extracción cubre cada fuente? ¿Hay cortes intradía comparables de Local? | Determina si se reutiliza el versionado existente y si puede publicarse una evolución operativa. | **Abierta:** validar con muestras y parámetros de extracción; la falta de serie no obliga a posponer una vista de corte validada. |
 
 Los estados de D03–D05 reflejan el momento de aprobación de v0.5;
 T10 y T11 se implementaron después. D06–D08 corresponden solo al
@@ -480,3 +561,6 @@ incremento aprobado v0.6.
 | 2026-12-23 | 0.5 | Daniel aprueba explícitamente el borrador de Local y recuerda que Codex implementa una tarea por sesión. T08 queda como siguiente tarea; la aprobación documental no habilita escrituras en el piloto. | Daniel / OpenCode |
 | 2026-12-24 | 0.6 (borrador) | Propone primer resumen HUB diario: carga propia del XLSX con fecha explícita, líneas actuales y diferencia contra el día anterior confirmado, incluidos negativos. Compara `HUB-21/22` con `ZLP_75` y el ETL anterior; pendientes, porcentajes y acceso lector no se presumen. Sin aprobación ni autorización para escribir en el piloto. | Daniel / OpenCode |
 | 2026-12-28 | 0.6 (aprobada) | Daniel aprueba expresamente el resumen mínimo de HUB: líneas y diferencia negativa permitida respecto del día calendario anterior confirmado; solo personal autorizado inicialmente. T14 puede implementarse en rama propia. Sin autorización para cargar archivos ni aplicar migraciones al piloto. | Daniel |
+| 2026-12-29 | 0.7 (borrador) | Reorienta TABLERO al reemplazo por etapas de Power BI. Prioriza pendientes y fuera de fecha de Despacho Local e incorpora Apache ECharts por decisión de Daniel. Conserva el alcance previo mientras se revisa el borrador. | Daniel / OpenCode |
+| 2026-12-29 | 0.7 (aprobada) | Daniel aprueba explícitamente la reorientación y el enfoque de visualización. D09–D10 siguen abiertas; la primera tarea de Antigravity requiere los controles de Local correspondientes. | Daniel / OpenCode |
+| 2026-12-29 | 0.7 (recorte aprobado) | Daniel aprueba adelantar la consulta de líneas pendientes de packing por corte con la lógica existente. T15 no implementa vencimiento, gráfico intradía ni paridad con el PBIX. | Daniel / OpenCode |
