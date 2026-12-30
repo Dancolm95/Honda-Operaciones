@@ -1,12 +1,21 @@
 # Memoria de continuidad
 
-**Última actualización:** 2026-12-28
+**Última actualización:** 2026-12-29
 
 Bitácora para retomar el trabajo. No sustituye `AGENTS.md`, las specs ni las
 tareas. Se actualiza solo después de un avance verificado o de un bloqueo
 comprobado.
 
 ## Estado actual
+
+- **TABLERO v0.7 aprobada y T15 cerrada el 29-dic-2026.** El objetivo es
+  reemplazar Power BI por etapas, con Apache ECharts para la visualización.
+  T15, implementada por Antigravity e integrada en `main` local (`ffc93dd`),
+  añade a `/local/` las líneas pendientes de packing del corte diario y su
+  detalle trazable. La revisión independiente dio `APROBADO`: 4/4 pruebas
+  específicas, 195/195 de la suite, ambos checks y controles de MOVIMIENTOS
+  conformes. Sin despliegue ni acceso al piloto. Ver el
+  [cierre formal](specs/tablero/tasks.md#cierre-formal-de-t15-29-dic-2026).
 
 - **PANEL V03 cerrada por aceptación expresa de Daniel el 28-dic-2026.**
   Implementación final `6d0c3c2` integrada en `main` y `origin/main`.
@@ -291,12 +300,13 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 
 ## Próximo paso
 
-**TABLERO T14 es la siguiente tarea habilitada**, en su propia sesión
-y rama desde `main` limpio. V03 está cerrada por instrucción de Daniel
-e integrada en `main`. Incorporar el acta final independiente de V03
-cuando se comunique. V04 conserva las dependencias de revisión y merge
-registradas en PANEL y espera T14. Los detalles de identidad visual y
-el eventual acceso lector de HUB se contrastarán con Alberto.
+**TABLERO v0.7: preparar el indicador de fuera de fecha de Despacho Local.**
+Cerrar D09 con Operaciones mediante un control PBIX/SAP: visual y unidad,
+filtros, fecha y calendario de referencia, y tratamiento de cerrados tarde.
+D10 sigue abierta para la evolución intradía; requiere cortes comparables
+antes de incorporar ese gráfico con ECharts. T14 conserva su autorización
+pero no está en el camino crítico de Local. V04 sigue esperando T14 y el
+acta final independiente de V03 aún queda por incorporar.
 
 **Pendientes de Operación:** T13 está revisada `APROBADO`; continuar con
 los puntos 2–7 de [pendientes_operacion.md](specs/pendientes_operacion.md).
@@ -337,8 +347,9 @@ D-A sigue pendiente para el avance por hora y P16/P17.
   equivalencia de categorías del ETL anterior con `ZLP70`.
 - **Productividad, otros cortes:** faltan vigencia de `Base`, otras exclusiones
   de Kits y un total de control aprobado.
-- **Specs inexistentes:** PENDIENTES/despacho (N+1), PACKING, EXPORTACIÓN,
-  ÁREAS y dashboard. No se implementan sin spec y decisión.
+- **TABLERO v0.7 (D09–D10):** continúa pendiente el contrato de fuera de fecha
+  de Local y la evidencia de cortes intradía comparables. T15 no depende de
+  esas decisiones pendientes ni acredita paridad con Power BI.
 
 ## Reglas de actualización
 

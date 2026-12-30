@@ -67,7 +67,7 @@ HTTP reales ni una serie histórica horaria. T07 permanece abierta.
 | T12 | Vista compacta y evolución horaria de Local | T08–T11 | Pantalla distingue meta, proyección y real para cada hora cargada, presenta ambas tablas por colaborador y omite el detalle extenso de transporte; permisos existentes y Recepción sin regresión. | [x] Implementada el 24-dic-2026 (`a76ae73`), aprobada y mergeada en `main` según confirmación de Daniel. Sin acta de revisión independiente documentada. |
 | T13 | Preparar y aplicar `0013` y `0014` al piloto original | T10–T11 revisadas, código en `main`; T13 y escritura de ambas migraciones aprobadas el 24-dic-2026 | Estado y plan verificados; respaldo recuperable y ensayo conforme en copia; migraciones previstas aplicadas y datos previos preservados en el original, con comprobaciones posteriores. | [x] Ejecutada en el original el 24-dic-2026 (`029e24e`); revisión independiente `APROBADO` para migración y conservación de datos. Sin prueba de ingreso real ni serie horaria. |
 | T14 | Archivar y resumir HUB diario | Aprobación explícita de v0.6, incluidas R16–R18 y el alcance mínimo D08 | Se archivan XLSX y versiones por fecha con intentos; HUB 21 da 8368, HUB 22 da 8366 y −2 con ambos días; sin anterior se indica faltante, sin alterar Local/Recepción ni lectores. | [ ] Habilitada por aprobación expresa del 28-dic-2026; sin autorización de escritura en el piloto. |
-| T15 | Consultar líneas pendientes de packing por corte en Local | v0.7 y recorte aprobado; `PACKING NUEVO` y cálculo existente | Cumple C14 con tres XLSX de control, procedencia y estados sin cambiar ingesta ni métricas vigentes. | [x] Implementada el 29-dic-2026 en `task/tablero-T15`; pendiente de revisión independiente. |
+| T15 | Consultar líneas pendientes de packing por corte en Local | v0.7 y recorte aprobado; `PACKING NUEVO` y cálculo existente | Cumple C14 con tres XLSX de control, procedencia y estados sin cambiar ingesta ni métricas vigentes. | [x] Cerrada el 29-dic-2026 con revisión `APROBADO`; integrada en `main` local (`ffc93dd`). |
 
 ## Detalle de tareas
 
@@ -1962,8 +1962,8 @@ cargas, borrados o cuentas.
 
 ### T15 — Consultar líneas pendientes de packing por corte en Local
 
-- [x] **Implementada el 29-dic-2026 en `task/tablero-T15`.** Pendiente de
-  revisión por OpenCode.
+- [x] **Cerrada el 29-dic-2026.** Implementada por Antigravity, revisada
+  `APROBADO` por OpenCode e integrada en `main` local (`ffc93dd`).
 - **Fuente:** `spec.md` §7.6 (recorte T15) y C14. Reutilizar `leer_crudo()`
   para los controles XLSX y `packing_vigente()` para el cálculo; consultar
   `ArchivoTablero` y `CargaTablero` sin alterar la política de `archivo_vigente()`.
@@ -2030,4 +2030,27 @@ cargas, borrados o cuentas.
   - **No verificado / límites:** no se abrió, migró ni modificó la base piloto
     real; no se verificó paridad DAX/PBIX, `PT/NG/OK`, ECharts, históricos ni
     HUB (fuera del recorte T15). No existía `.venv/` en WSL, por lo que se usó
-    Django 5.2.20 en `/tmp/honda-t15-py`. Pendiente de revisión por OpenCode.
+    Django 5.2.20 en `/tmp/honda-t15-py`.
+
+#### Cierre formal de T15 (29-dic-2026)
+
+**Veredicto independiente: `APROBADO`.** OpenCode revisó `ffc93dd`
+contra `4db48d4` y verificó el «Hecho cuando» y C14. Los controles con
+`PACKING NUEVO-2.XLSX`, `PACKING NUEVO-3.XLSX` y `PACKING NUEVO-22.XLSX`
+dieron 57/544, 47/867 y 45/579 (filas/líneas pendientes). Se comprobó que
+tarjeta y detalle coinciden, que la consulta identifica el origen y la hora
+de carga de la versión diaria vigente, y que una corrección válida cambia
+la vista sin que un reenvío cambie el total ni la hora. Se verificaron la
+distinción de cero y «Sin datos», la ausencia de escrituras en los datos
+operativos y la conservación de los permisos y resultados existentes.
+
+En Ubuntu/WSL con SQLite temporal se reejecutaron la clase
+`honda_operacion.test_tablero.PendientesPackingT15Tests` (4/4) y la suite
+`honda_operacion` (195/195). Pasaron `manage.py check` local y de ensayo,
+los tres controles de MOVIMIENTOS (392, 1866 y 1773 filas) y
+`git diff --check main...HEAD` en la rama revisada. Para el cierre se
+confirmó que `main` local contiene `ffc93dd`.
+
+El cierre no acredita despliegue, uso real ni paridad con Power BI. No se
+abrió ni modificó el piloto. Fuera de fecha (D09) y la evolución intradía
+con cortes comparables (D10) siguen pendientes; ECharts no formó parte de T15.

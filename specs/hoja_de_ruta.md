@@ -176,3 +176,20 @@ checks y controles, con límites de validación visual y de uso real
 documentados. El acta final independiente queda pendiente de incorporar.
 T14 sigue habilitada y V04 conserva sus dependencias.
 [Cierre de V03](panel/tasks.md#cierre-formal-de-v03--28-dic-2026).
+
+## Martes 29 de diciembre · reorientación y cierre de T15
+
+Daniel aprobó [TABLERO v0.7](tablero/spec.md): reemplazar por etapas Power BI
+y usar Apache ECharts para la visualización. La prioridad operativa es
+pendientes y fuera de fecha de Despacho Local y HUB, y pendientes del día
+en Recepción. T14 conserva su alcance aprobado, pero no condiciona Local.
+
+La primera entrega acotada, [T15](tablero/tasks.md#cierre-formal-de-t15-29-dic-2026),
+quedó integrada en `main` local (`ffc93dd`) y cerrada con revisión
+`APROBADO`. Consulta líneas pendientes de packing del corte diario; no
+incluye vencimiento, gráficos ni paridad con Power BI. La revisión pasó
+en SQLite temporal sin acceder al piloto.
+
+El siguiente paso es validar el indicador de fuera de fecha de Local
+con Operaciones y un control PBIX/SAP (D09). El gráfico intradía queda
+condicionado a verificar cortes comparables (D10).
