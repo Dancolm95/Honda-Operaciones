@@ -68,7 +68,7 @@ HTTP reales ni una serie histórica horaria. T07 permanece abierta.
 | T13 | Preparar y aplicar `0013` y `0014` al piloto original | T10–T11 revisadas, código en `main`; T13 y escritura de ambas migraciones aprobadas el 24-dic-2026 | Estado y plan verificados; respaldo recuperable y ensayo conforme en copia; migraciones previstas aplicadas y datos previos preservados en el original, con comprobaciones posteriores. | [x] Ejecutada en el original el 24-dic-2026 (`029e24e`); revisión independiente `APROBADO` para migración y conservación de datos. Sin prueba de ingreso real ni serie horaria. |
 | T14 | Archivar y resumir HUB diario | Aprobación explícita de v0.6, incluidas R16–R18 y el alcance mínimo D08 | Se archivan XLSX y versiones por fecha con intentos; HUB 21 da 8368, HUB 22 da 8366 y −2 con ambos días; sin anterior se indica faltante, sin alterar Local/Recepción ni lectores. | [ ] Habilitada por aprobación expresa del 28-dic-2026; sin autorización de escritura en el piloto. |
 | T15 | Consultar líneas pendientes de packing por corte en Local | v0.7 y recorte aprobado; `PACKING NUEVO` y cálculo existente | Cumple C14 con tres XLSX de control, procedencia y estados sin cambiar ingesta ni métricas vigentes. | [x] Cerrada el 29-dic-2026 con revisión `APROBADO`; integrada en `main` local (`ffc93dd`). |
-| T16 | Visualizar acumulados y variación de picking y packing por corte | v0.8 aprobada; T11, T12 y T15 integradas; documentación en `main` limpio | Cumple C15 con la serie de cortes fijos y controles aislados. | [ ] Aprobada el 29-dic-2026; pendiente de entregar a Antigravity tras integrar la documentación. |
+| T16 | Visualizar acumulados y variación de picking y packing por corte | v0.8 aprobada; T11, T12 y T15 integradas; documentación en `main` limpio | Cumple C15 con la serie de cortes fijos y controles aislados. | [x] Implementada por Codex el 30-dic-2026 (`5383f01`); revisada `APROBADO` por OpenCode e integrada en `main`. D10 operativa pendiente. |
 
 ## Detalle de tareas
 
@@ -2060,13 +2060,14 @@ con cortes comparables (D10) siguen pendientes; ECharts no formó parte de T15.
 
 ### T16 — Visualizar acumulados y variación de picking y packing
 
-- **Estado:** implementada y verificada por Codex el 30-dic-2026 en
-  `task/tablero-T16`, pendiente de revisión independiente de OpenCode.
-  Incidencia Git resuelta con autorización de Daniel (detalle abajo). Aprobación explícita de
-  Daniel del 29-dic-2026; documentación integrada en `main` (`22e7a08`) y
-  `git status --porcelain` vacío antes de crear la rama desde ese `main`.
-  Verificación técnica de T16 completada en aislamiento, incluido navegador;
-  validación operativa D10 pendiente.
+- **Estado:** cerrada el 30-dic-2026 tras revisión independiente `APROBADO`
+  de OpenCode e integración en `main` (`5383f01`, fast-forward desde
+  `22e7a08`). Implementada por Codex el 30-dic-2026 en `task/tablero-T16`.
+  Incidencia Git resuelta con autorización de Daniel (detalle abajo).
+  Aprobación explícita de Daniel del 29-dic-2026; documentación integrada en
+  `main` (`22e7a08`) y `git status --porcelain` vacío antes de crear la rama
+  desde ese `main`. Verificación técnica de T16 completada en aislamiento,
+  incluido navegador; validación operativa D10 pendiente.
 - **Fuente:** `spec.md` §7.7 y C15. Reutilizar `reales_por_hora()`
   y la selección existente de conjuntos vigentes. El legado
   `produccion.py::limpiar_transformar_datos` no distingue cortes intradía.
@@ -2209,3 +2210,38 @@ con cortes comparables (D10) siguen pendientes; ECharts no formó parte de T15.
   Se comprobó la conservación de los cambios de T16 y se restauró la rama
   autorizada. No hubo cambios de código después de la verificación técnica;
   D10 conserva su estado pendiente.
+
+#### Cierre formal de T16 (30-dic-2026)
+
+**Veredicto independiente: `APROBADO`.** OpenCode revisó la rama
+`task/tablero-T16` (`5383f01`) contra `main` (`22e7a08`) y su «Hecho cuando»
+frente a `spec.md` §7.7 y C15. Se revisó el diff completo de once archivos sin
+modificarlo. Daniel confirmó el merge el 30-dic-2026; `main` y `origin/main`
+quedaron en `5383f01` mediante fast-forward. Esta alineación documental no
+modifica código, spec ni piloto.
+
+La revisión comprobó que `evolucion_local()` calcula la variación firmada y la
+hora de referencia contra el último corte observado del mismo día, que un
+hueco no cambia la referencia y que el primer corte y las horas sin carga no
+tienen variación. El gráfico toma los mismos reales de la tabla, conserva
+`null` para distinguir la falta de carga de un cero observado, usa
+`connectNulls: false` y un `dataZoom` que no filtra ni altera KPI. ECharts
+6.0.0 se sirve desde los estáticos locales con su versión fija, licencia y
+SHA-256 coincidente, sin CDN ni API nueva. Se conservan metas, proyecciones,
+los cinco adjuntos por corte, los diez horarios de R13, la tarjeta y detalle
+de T15, los permisos y los resultados de Local y Recepción. Las pruebas
+cubren reenvíos sin duplicación, correcciones con recálculo de las diferencias
+afectadas, cambio de día y cierre diario sin hora; no hay migraciones nuevas.
+
+Se reejecutaron la clase `AcumuladosT16Tests` (7/7), la suite completa
+`honda_operacion` (202/202), ambos `check`, `makemigrations --check --dry-run`,
+los tres controles de MOVIMIENTOS (392, 1866 y 1773 filas), `node --check` del
+script del gráfico y `git diff --check`: todos conformes. La prueba en
+navegador con estáticos locales, huecos y zoom consta documentada en la
+evidencia de implementación; no se reprodujo en la revisión independiente.
+
+El cierre no acredita despliegue, uso real ni paridad con Power BI. No se
+abrió ni modificó el piloto. **D10 sigue pendiente** por falta de dos cortes
+SAP reales comparables del mismo día con sus horas de extracción; el
+comportamiento técnico está verificado con datos sintéticos. D09 permanece
+pendiente y fuera del alcance de T16.

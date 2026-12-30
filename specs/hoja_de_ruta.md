@@ -193,3 +193,16 @@ en SQLite temporal sin acceder al piloto.
 El siguiente paso es validar el indicador de fuera de fecha de Local
 con Operaciones y un control PBIX/SAP (D09). El gráfico intradía queda
 condicionado a verificar cortes comparables (D10).
+
+## Miércoles 30 de diciembre · cierre de T16
+
+[T16](tablero/tasks.md#cierre-formal-de-t16-30-dic-2026) quedó integrada en
+`main` y `origin/main` (`5383f01`) y cerrada con revisión independiente
+`APROBADO` de OpenCode. Añade a `/local/` los reales acumulados de picking y
+packing por corte con ECharts 6.0.0 servido localmente y las variaciones
+firmadas con hora de referencia, conservando metas, proyecciones, adjuntos,
+R13, T15 y permisos. La revisión reejecutó 7/7 pruebas específicas y 202/202
+de la suite, ambos `check`, controles de MOVIMIENTOS y `node --check`; la
+prueba en navegador consta documentada. D10 sigue pendiente por falta de dos
+cortes SAP reales comparables del mismo día; no se declara paridad con Power
+BI ni se accedió al piloto.

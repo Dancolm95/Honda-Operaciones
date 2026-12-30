@@ -1,12 +1,24 @@
 # Memoria de continuidad
 
-**Última actualización:** 2026-12-29
+**Última actualización:** 2026-12-30
 
 Bitácora para retomar el trabajo. No sustituye `AGENTS.md`, las specs ni las
 tareas. Se actualiza solo después de un avance verificado o de un bloqueo
 comprobado.
 
 ## Estado actual
+
+- **TABLERO v0.8 aprobada y T16 cerrada el 30-dic-2026.** T16, implementada
+  por Codex e integrada en `main` y `origin/main` (`5383f01`), añade a
+  `/local/` los reales acumulados de picking y packing por corte con ECharts
+  6.0.0 local y las variaciones firmadas con hora de referencia, conservando
+  metas, proyecciones, adjuntos, R13, T15 y permisos. La revisión independiente
+  de OpenCode dio `APROBADO`: 7/7 pruebas específicas, 202/202 de la suite,
+  ambos `check`, `makemigrations --check --dry-run`, controles de MOVIMIENTOS
+  y `node --check` conformes; la prueba en navegador consta documentada. Sin
+  despliegue ni acceso al piloto. **D10 sigue pendiente** por falta de dos
+  cortes SAP reales comparables del mismo día; no se declara paridad con Power
+  BI. Ver el [cierre formal](specs/tablero/tasks.md#cierre-formal-de-t16-30-dic-2026).
 
 - **TABLERO v0.7 aprobada y T15 cerrada el 29-dic-2026.** El objetivo es
   reemplazar Power BI por etapas, con Apache ECharts para la visualización.
