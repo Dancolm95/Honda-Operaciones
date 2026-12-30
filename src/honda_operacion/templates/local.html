@@ -45,20 +45,26 @@
 
     <h2 id="evolucion">Evolución horaria</h2>
     <p>Líneas MP del reporte SAP 3001 por hora de extracción. Los cortes no se suman.</p>
+    <div id="acumulados-local" role="img" aria-label="Picking y packing reales acumulados por corte. Valores disponibles en la tabla horaria." aria-describedby="nota-acumulados"></div>
+    <p id="nota-acumulados">Acumulados por corte: los huecos indican horas sin carga. El zoom solo cambia la vista del gráfico. La variación compara con el corte válido anterior del mismo día; puede ser negativa.</p>
+    {{ grafico_acumulados|json_script:"datos-acumulados-local" }}
+    <script src="{% static 'vendor/echarts-6.0.0/echarts.min.js' %}" defer></script>
+    <script src="{% static 'local-acumulados.js' %}" defer></script>
     <div class="tabla" role="region" aria-labelledby="evolucion" tabindex="0">
       <table class="horas" aria-labelledby="evolucion">
         <colgroup span="1"></colgroup>
-        {% for indicador in indicadores %}<colgroup span="3"></colgroup>{% endfor %}
+        {% for indicador in indicadores %}<colgroup span="4"></colgroup>{% endfor %}
         <thead>
           <tr>
             <th scope="col" rowspan="2">Hora</th>
             {% for indicador in indicadores %}
-              <th scope="colgroup" colspan="3">{{ indicador.nombre }}</th>
+              <th scope="colgroup" colspan="4">{{ indicador.nombre }}</th>
             {% endfor %}
           </tr>
           <tr>
             {% for indicador in indicadores %}
               <th scope="col">Real observado</th>
+              <th scope="col">Variación entre cortes</th>
               <th scope="col">Proyección manual</th>
               <th scope="col">Meta diaria</th>
             {% endfor %}
@@ -70,6 +76,7 @@
               <th scope="row">{{ extraccion }}</th>
               {% for dato in valores %}
                 {% if dato.real is None %}<td>sin carga</td>{% else %}<td class="real">{{ dato.real }}</td>{% endif %}
+                <td>{% if dato.variacion is None %}—{% else %}{% if dato.variacion >= 0 %}+{% endif %}{{ dato.variacion }} desde las {{ dato.referencia }}{% endif %}</td>
                 <td>{{ dato.proyeccion.valor|default_if_none:"sin proyección" }}{% if dato.proyeccion.origen %} ({{ dato.proyeccion.origen }}){% endif %}</td>
                 <td>{{ dato.meta|default_if_none:"sin meta" }}</td>
               {% endfor %}

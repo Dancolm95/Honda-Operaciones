@@ -426,8 +426,8 @@ class TableroTests(TestCase):
                 self.assertContains(respuesta, '<td>sin carga</td>', count=20, html=True)
                 self.assertContains(respuesta, f"""
                     <tr><th scope="row">20:00</th>
-                      <td>sin carga</td><td>sin proyección</td><td>{meta}</td>
-                      <td>sin carga</td><td>sin proyección</td><td>{meta}</td>
+                      <td>sin carga</td><td>—</td><td>sin proyección</td><td>{meta}</td>
+                      <td>sin carga</td><td>—</td><td>sin proyección</td><td>{meta}</td>
                     </tr>
                 """, html=True)
         self.assertFalse(ConjuntoHorario.objects.exists())
@@ -1158,23 +1158,23 @@ class ConjuntosHorariosTests(TestCase):
                 self.assertTemplateUsed(respuesta, "local.html")
                 self.assertContains(respuesta, "Última extracción 10:30")
                 self.assertContains(respuesta, "Base pendiente")
-                self.assertContains(respuesta, "sin carga", count=16)
+                self.assertContains(respuesta, '<td>sin carga</td>', count=16, html=True)
                 self.assertContains(respuesta, """
                     <tr><th scope="row">08:00</th>
-                      <td class="real">14</td><td>13 (mensual)</td><td>100</td>
-                      <td class="real">7</td><td>6 (mensual)</td><td>sin meta</td>
+                      <td class="real">14</td><td>—</td><td>13 (mensual)</td><td>100</td>
+                      <td class="real">7</td><td>—</td><td>6 (mensual)</td><td>sin meta</td>
                     </tr>
                 """, html=True)
                 self.assertContains(respuesta, """
                     <tr><th scope="row">09:00</th>
-                      <td>sin carga</td><td>23 (mensual)</td><td>100</td>
-                      <td>sin carga</td><td>sin proyección</td><td>sin meta</td>
+                      <td>sin carga</td><td>—</td><td>23 (mensual)</td><td>100</td>
+                      <td>sin carga</td><td>—</td><td>sin proyección</td><td>sin meta</td>
                     </tr>
                 """, html=True)
                 self.assertContains(respuesta, """
                     <tr class="elegida"><th scope="row">10:30</th>
-                      <td class="real">37</td><td>38 (excepción)</td><td>100</td>
-                      <td class="real">25</td><td>28 (mensual)</td><td>sin meta</td>
+                      <td class="real">37</td><td>+23 desde las 08:00</td><td>38 (excepción)</td><td>100</td>
+                      <td class="real">25</td><td>+18 desde las 08:00</td><td>28 (mensual)</td><td>sin meta</td>
                     </tr>
                 """, html=True)
                 for total in (37, 25):
@@ -1198,11 +1198,11 @@ class ConjuntosHorariosTests(TestCase):
         respuesta = self.client.get(reverse("local"))
         self.assertContains(respuesta, """
             <tr class="elegida"><th scope="row">08:00</th>
-              <td class="real">0</td><td>0 (mensual)</td><td>sin meta</td>
-              <td class="real">0</td><td>sin proyección</td><td>sin meta</td>
+              <td class="real">0</td><td>—</td><td>0 (mensual)</td><td>sin meta</td>
+              <td class="real">0</td><td>—</td><td>sin proyección</td><td>sin meta</td>
             </tr>
         """, html=True)
-        self.assertContains(respuesta, "sin carga", count=18)
+        self.assertContains(respuesta, '<td>sin carga</td>', count=18, html=True)
         self.assertContains(respuesta, '<strong class="total">0</strong>', count=2, html=True)
 
     def test_falta_cualquiera_incluso_al_corregir_no_publica_parciales(self):

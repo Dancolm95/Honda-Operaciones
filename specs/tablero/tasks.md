@@ -2060,9 +2060,13 @@ con cortes comparables (D10) siguen pendientes; ECharts no formó parte de T15.
 
 ### T16 — Visualizar acumulados y variación de picking y packing
 
-- **Estado:** aprobada explícitamente por Daniel el 29-dic-2026. Una vez que
-  la documentación esté integrada en `main` limpio, Antigravity implementará
-  solo T16 en `task/tablero-T16`; OpenCode revisará la entrega.
+- **Estado:** implementada y verificada por Codex el 30-dic-2026 en
+  `task/tablero-T16`, pendiente de revisión independiente de OpenCode.
+  Incidencia Git resuelta con autorización de Daniel (detalle abajo). Aprobación explícita de
+  Daniel del 29-dic-2026; documentación integrada en `main` (`22e7a08`) y
+  `git status --porcelain` vacío antes de crear la rama desde ese `main`.
+  Verificación técnica de T16 completada en aislamiento, incluido navegador;
+  validación operativa D10 pendiente.
 - **Fuente:** `spec.md` §7.7 y C15. Reutilizar `reales_por_hora()`
   y la selección existente de conjuntos vigentes. El legado
   `produccion.py::limpiar_transformar_datos` no distingue cortes intradía.
@@ -2084,3 +2088,124 @@ con cortes comparables (D10) siguen pendientes; ECharts no formó parte de T15.
   pendiente la validación operativa D10; no declarar paridad con Power BI.
 - **Fuera de alcance:** fuera de fecha, series de pendientes, HUB, históricos,
   cambios de horarios, ingesta o permisos, migraciones y acceso al piloto.
+
+#### Evidencia de implementación de T16 — 30-dic-2026
+
+- `evolucion_local()` calcula la diferencia firmada y la hora de referencia
+  respecto del último observado del mismo día; un hueco no cambia la referencia.
+  `contexto_local()` reutiliza `reales_por_hora()` sin cambiar la selección de
+  conjuntos vigentes ni las fórmulas MP de `3001`. El JSON del gráfico se obtiene
+  de los mismos reales de la tabla: no suma fotografías, no introduce cierres
+  diarios como puntos y conserva los diez horarios. Se mantienen metas,
+  proyecciones, cinco adjuntos, tablas por colaborador y tarjeta/detalle de T15.
+- `local.html`, `local.css` y `local-acumulados.js` añaden el gráfico y las dos
+  columnas de variación, sin mover ni eliminar las secciones existentes.
+  ECharts solo representa los datos de Django; `null` conserva el hueco,
+  `connectNulls: false` impide unirlo y `dataZoom` solo modifica el gráfico.
+  Primer observado y horas sin carga muestran `—`; diferencias positivas y
+  cero llevan `+`, negativas conservan su signo, siempre con referencia real.
+- **ECharts 6.0.0**: distribución fija, sin modificar, obtenida de
+  [npm](https://registry.npmjs.org/echarts/-/echarts-6.0.0.tgz), correspondiente
+  al [release oficial](https://github.com/apache/echarts/releases/tag/6.0.0).
+  Incluidos en `static/vendor/echarts-6.0.0/`: `echarts.min.js`, `LICENSE`
+  (Apache 2.0), `NOTICE` y `licenses/LICENSE-d3` referida por la licencia.
+  SHA-256 del JS:
+  `baa8dfe7e1d9336b98e8986ba7e20ea15e7cdbea1ef42a59d59478632fa45a1d`;
+  del paquete descargado:
+  `5776a250a33c375f794d796f661d7b88ca36ec5fb16dbff374dd25bf5a64b26b`.
+  `require(...).version` comprobó `6.0.0`. Ambos scripts del gráfico son
+  `/static/` locales; no hay CDN ni API nueva.
+- **Antecedente:** se inspeccionó
+  `docs/fase_1/proyecto_anterior/Proyecto_ETL_fuente/src/etl/jobs/produccion.py`,
+  `limpiar_transformar_datos` (16–61). Su clave fecha/SAP/centro no contiene
+  hora y no ofrece variación intradía. La comparación aprobada en §7.7 usa
+  el real de cada corte contra la tabla existente; los controles siguientes
+  verifican las diferencias sintéticas. No se ejecutó el job ni se importaron
+  conexiones o credenciales del legado. Las diferencias ya aprobadas en
+  §7.3/R11/R12 se conservan; no se modificó la spec.
+- **Pruebas automáticas:** siete casos en
+  `test_tablero_acumulados.AcumuladosT16Tests`, usando los XLSX deterministas
+  de `xlsx_horario()` y el flujo de aceptación existente en base de pruebas:
+  - C15: picking `120` a las 09:00, hueco a las 10:30 y `180` a las 11:30
+    da `+60 desde las 09:00`; packing `80 → 110` da `+30`. Primer corte y
+    huecos sin variación. A las 12:30 `150/100` muestra `−30/−10` desde
+    las 11:30; repetir esos valores a las 13:30 muestra `+0`.
+  - `0/0` observado a las 08:00 se serializa como cero, frente a `null` a
+    las 09:00 sin carga. La comparación siguiente reconoce ese cero.
+  - Corrección de 11:30 de `180/110` a `110/70`, entre `120/80` (09:00)
+    y `200/120` (12:30): diferencias `−10/−10` y `+90/+50`.
+    Corregir después 09:00 a `130/90` cambia la diferencia de 11:30 a
+    `−20/−20`; la de 12:30 permanece `+90/+50`. Reenvíos de versión vigente
+    e histórica conservan el gráfico: tres puntos vigentes, cinco versiones
+    y siete intentos, sin reactivar la histórica.
+  - Falta de adjunto y conjunto sin intento aceptado no generan punto ni
+    referencia. Cambio de día reinicia la comparación. Cierre diario sin
+    hora conserva KPI `429/570` y T15 `867`, con diez huecos por serie.
+  - JSON y tabla concilian en ambos indicadores; consultas sin SQL de
+    escritura. Staff y lector conservan acceso, anónimo redirige al login,
+    usuario sin permiso recibe `403`, lector no carga y POST a Local da
+    `405`. Recepción conserva exactamente su contexto anterior al añadir
+    conjuntos horarios; la suite mantiene los controles reales previos.
+  - Se adaptaron las expectativas HTML existentes de la tabla a las columnas
+    nuevas. Los conteos de faltantes se limitan a las celdas para no contar la
+    nota del gráfico. Las primeras ejecuciones detectaron esas expectativas
+    antiguas; tras ajustarlas pasó la suite completa.
+- **Navegador:** comprobado con el navegador integrado de Codex en
+  `http://127.0.0.1:8016/local/`, login como lector exclusivamente sintético.
+  Servidor Django con SQLite nueva `/private/tmp/honda-T16/navegador.sqlite3`,
+  cookies propias y cinco XLSX sintéticos por conjunto; sin datos del piloto.
+  A las 08:00 `0/0`, 09:00 `120/80`, 10:30 sin carga, 11:30 `180/110`,
+  12:30 `150/100`. La tabla y JSON del DOM coincidieron; captura visual y
+  paths SVG confirmaron dos tramos separados por el hueco para cada serie,
+  con el cero dibujado en el eje. Se observaron `+60/+30 desde las 09:00`
+  y `−30/−10 desde las 11:30`. La leyenda quedó sobre el gráfico, separada
+  del zoom. Las peticiones locales de ECharts y del script propio dieron
+  HTTP `200`; consola sin errores ni advertencias.
+  Tras arrastrar el deslizador, cambió el intervalo visible y la comparación
+  automática del texto del DOM dio `kpiSinCambios: true` y
+  `tablaSinCambios: true`: reales `150/100`, metas `200/200` y avances
+  `75,00 % / 50,00 %` intactos. Se conservaron las proyecciones y T15
+  (tarjeta y detalle sintéticos de 45 líneas). Servidor de prueba detenido
+  al finalizar; no se dejó un servicio sobre el piloto.
+- **Comandos y resultados** (macOS, `.venv`, Python 3.14 y Django 5.2.20):
+  se usó `/private/tmp/honda-T16/aislado.py`, que establece una clave de
+  prueba, carga los settings solicitados y sustituye `settings.DATABASES`
+  por SQLite en `/private/tmp/honda-T16/` antes de ejecutar
+  `src/manage.py` con `runpy.run_path`. Ningún comando apunta al piloto;
+  las pruebas crean y destruyen `file:memorydb_default?mode=memory&cache=shared`.
+
+  ```bash
+  PYTHONPATH=src .venv/bin/python -B /private/tmp/honda-T16/aislado.py test honda_operacion.test_tablero_acumulados.AcumuladosT16Tests -v 2
+  # 7/7 OK (0.508 s)
+  PYTHONPATH=src .venv/bin/python -B /private/tmp/honda-T16/aislado.py test honda_operacion
+  # 202/202 OK (61.900 s), incluidos permisos y regresiones de Local/Recepción
+  PYTHONPATH=src .venv/bin/python -B /private/tmp/honda-T16/aislado.py check
+  PYTHONPATH=src .venv/bin/python -B /private/tmp/honda-T16/aislado.py check --settings=honda_operacion.settings_ensayo
+  # Ambos sin incidencias (0 silenced)
+  PYTHONPATH=src .venv/bin/python -B -m honda_operacion.movimientos data/MOVIMIENTOS.XLSX data/MOVIMIENTOS-2.XLSX data/MOVIMIENTOS-3.XLSX
+  # 392 / 1866 / 1773 filas; solo lectura
+  node --check src/honda_operacion/static/local-acumulados.js
+  git diff --check
+  # Ambos código 0
+  ```
+
+- **Límites:** D10 queda explícitamente **pendiente**: no hay dos envíos SAP
+  confirmados y comparables del mismo día con sus horas de extracción.
+  El navegador y los casos sintéticos acreditan el comportamiento técnico,
+  no la comparabilidad operativa ni paridad con Power BI. No se abrió,
+  migró ni escribió el piloto original. Solo se aplicaron las migraciones
+  existentes a SQLite efímera para preparar las pruebas; no se crearon ni
+  modificaron migraciones. `spec.md`, `memory.md` y las otras tareas quedan
+  sin cambios; entrega pendiente de revisión independiente, sin push ni merge.
+- **Incidencia Git resuelta:** la sesión creó `task/tablero-T16` desde
+  `main` limpio a las 10:39:20 (Lima). Antes del commit se detectó que HEAD
+  estaba de nuevo en `main`; el reflog registra a las 10:40:33
+  `checkout: moving from task/tablero-T16 to main`, operación no emitida por
+  esta sesión. Ambas referencias seguían en `22e7a08`. Se conservaron los
+  cambios de T16 sin staging ni commit y se detuvo la entrega por
+  la instrucción del usuario «No hagas ... cambios de rama adicionales».
+  Daniel autorizó explícitamente volver a `task/tablero-T16` y completar el
+  commit local con rutas explícitas, sin push ni merge y con D10 pendiente.
+  Se comprobó la conservación de los cambios de T16 y se restauró la rama
+  autorizada. No hubo cambios de código después de la verificación técnica;
+  D10 conserva su estado pendiente.

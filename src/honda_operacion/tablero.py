@@ -391,13 +391,19 @@ def contexto_ultimo_corte(*, local=False):
 
 def evolucion_local(reales, proyecciones, metas):
     filas = []
+    anterior = referencia = None
     for hora, observado in reales.items():
         valores = [{
             "real": observado[clave] if observado is not None else None,
+            "variacion": observado[clave] - anterior[clave]
+            if observado is not None and anterior is not None else None,
+            "referencia": referencia if observado is not None and anterior is not None else None,
             "proyeccion": proyecciones[hora][clave],
             "meta": metas[clave]["valor"],
         } for clave in INDICADORES]
         filas.append((hora, valores))
+        if observado is not None:
+            anterior, referencia = observado, hora
     return filas
 
 
@@ -412,6 +418,13 @@ def contexto_local():
         metas, proyecciones = parametros_del_dia(contexto["corte"])
         contexto["reales_por_hora"] = reales_por_hora(contexto["corte"])
         contexto["evolucion"] = evolucion_local(contexto["reales_por_hora"], proyecciones, metas)
+        contexto["grafico_acumulados"] = {
+            "horas": list(contexto["reales_por_hora"]),
+            "series": [{
+                "name": clave.capitalize(),
+                "data": [valores[indice]["real"] for _, valores in contexto["evolucion"]],
+            } for indice, clave in enumerate(INDICADORES)],
+        }
         indicadores = []
         for clave in INDICADORES:
             real = resultado[clave]
