@@ -1,8 +1,11 @@
 # Especificación — TABLERO (dashboard operativo)
 
 **ID:** TABLERO
-**Versión:** 0.7 (reorientación operativa)
-**Estado:** **aprobada explícitamente por Daniel el 29-dic-2026**, incluido el
+**Versión:** 0.8 (avance de Local por corte)
+**Estado:** **aprobada explícitamente por Daniel el 29-dic-2026** para T16.
+Se conservan las aprobaciones y el estado de las tareas anteriores. La
+validación operativa con cortes SAP reales (D10) sigue pendiente.
+**Aprobación anterior:** v0.7 **aprobada explícitamente por Daniel el 29-dic-2026**, incluido el
 recorte de la primera entrega a pendientes de packing por corte (T15).
 D09–D10 siguen abiertas para la paridad y la evolución intradía.
 **Aprobación anterior:** v0.6 **aprobada explícitamente por Daniel el 28-dic-2026** para
@@ -500,6 +503,39 @@ fuera de T15 publicar fuera de fecha, afirmar paridad, incorporar ECharts o
 modificar la ingesta, los permisos o las fórmulas vigentes. C11–C13 describen
 el alcance más amplio; T15 se acepta exclusivamente con C14.
 
+### 7.7 Avance de picking y packing por corte (v0.8)
+
+**Alcance.** Añadir a `/local/` un gráfico ECharts del picking y packing
+reales acumulados según cada corte SAP del día consultado. Mantener la tabla
+actual de reales, metas y proyecciones, y añadir a cada actividad la variación
+firmada respecto de la carga válida anterior del mismo día, indicando la hora
+de referencia. Se mantienen los cinco Excel por corte y los diez horarios
+fijos de R13. Las horas identifican cortes, no intervalos uniformes de 60 minutos.
+
+**Enfoque técnico.** Django reutiliza `reales_por_hora()` y la selección de
+conjuntos vigentes del día; no cambia la clasificación MP ni las fórmulas
+de picking y packing de `3001`. Calcula la variación como el valor actual menos
+el anterior observado. El primer corte válido y las horas sin carga no tienen
+variación; si falta una hora intermedia, la siguiente comparación indica la hora
+real de referencia y no atribuye toda la diferencia a una sola hora. Un valor
+negativo es una variación observada, no una causa ni una medida de retrabajo.
+No sumar los acumulados ni usar un cierre diario sin hora como punto horario.
+
+ECharts presenta los mismos datos que la tabla. Servir una versión fija con
+su licencia desde los estáticos de Django, sin CDN ni API nueva. Diferenciar
+`0` de una hora sin carga y dejar huecos sin unir; el zoom no modifica los
+indicadores. Un reenvío no duplica puntos. Una corrección utiliza la nueva
+versión vigente y recalcula las diferencias afectadas.
+
+**Límite de la validación.** El legado `produccion.py::limpiar_transformar_datos`
+usa una clave por fecha, usuario y centro, sin hora; no es una fuente de
+variaciones intradía. Comparar los acumulados de un mismo corte con la tabla
+existente y probar diferencias con casos sintéticos. La comprobación con dos
+envíos SAP comparables del mismo día, sus horas de extracción y los `3001`
+correspondientes sigue pendiente (D10). Las pruebas sintéticas acreditan el
+comportamiento técnico, no la comparabilidad de las extracciones reales ni
+paridad con el PBIX. Fuera de fecha se pospone (D09); T15 queda intacta.
+
 ## 8. Criterios de aceptación
 
 Los C01–C04 documentan la **aceptación histórica del MVP v0.4** y
@@ -523,6 +559,7 @@ packing 581 que v0.4 aceptó para el 02-12.
 | C12 (v0.7) | ECharts se carga desde los estáticos locales. Para los mismos filtros, gráfico y tabla muestran los mismos datos; se distingue cero de ausencia de carga, sin unir huecos, y el zoom no cambia los KPI. Sin cortes comparables no se inventa una serie. | §7.6 | Por definir |
 | C13 (v0.7) | La vista identifica el corte y la fecha y hora de la última carga válida que alimenta el indicador. Para una fuente acumulativa confirmada, `350 → 800 → 1250` publica `1250`; una repetición, rechazo o llegada tardía no altera el valor vigente. Las vistas y permisos existentes siguen funcionando. | §7.6 | Por definir |
 | C14 (v0.7) | Para `PACKING NUEVO-2`, `-3` y `-22`, la tarjeta y el detalle concilian respectivamente en 544, 867 y 579 líneas pendientes (57, 47 y 45 filas). Solo se consulta la versión diaria vigente del corte, con origen y hora de carga verificables; una repetición no cambia cifras ni esa hora. Se distingue cero de «Sin datos» y se conservan permisos, picking/packing actuales y Recepción. | §7.6, recorte T15 | T15 |
+| C15 (v0.8) | ECharts local y la tabla coinciden en los acumulados vigentes de picking y packing. El gráfico distingue cero de una hora sin carga y el zoom no cambia los KPI. En un caso sintético, 120 a las 09:00, sin carga a las 10:30 y 180 a las 11:30 muestran un hueco y «+60 desde las 09:00». El primer punto no tiene variación; una disminución se muestra con signo negativo. Reenvíos, correcciones, cambio de día y cierres sin hora respetan §7.7. | §7.7 | T16 |
 
 ## 9. Dudas y decisiones
 
@@ -536,8 +573,8 @@ packing 581 que v0.4 aceptó para el 02-12.
 | D06 (v0.6) | ¿Quién puede consultar el nuevo resumen HUB: solo Alberto o también Ricardo y Anderson? | D02 autorizó a los lectores solo Local y Recepción; no ampliar permisos por inferencia. | **Resuelta para v0.6 el 28-dic-2026:** solo personal autorizado (`is_staff`); ampliación a lectores pendiente de otra decisión. |
 | D07 (v0.6) | ¿«Día anterior» es el calendario inmediatamente anterior, el último día operativo o el último corte disponible? | El 21 y 22 son días consecutivos; no prueban fines de semana ni ausencia de cortes. | **Resuelta para v0.6 el 28-dic-2026:** únicamente fecha calendario anterior confirmada; ampliar la ventana requiere otra decisión. |
 | D08 (v0.6) | ¿Las líneas E y su diferencia son el primer resumen HUB suficiente hasta la reunión con Alberto? | R16–R18 no publican pendientes, packing completado ni proyecciones del libro. | **Resuelta por aprobación explícita de Daniel el 28-dic-2026:** sí, ese es el alcance mínimo de T14. |
-| D09 (v0.7) | ¿Qué visual exacto, unidad, filtros, fecha de referencia y regla de vencimiento representan cada indicador operativo de Local? | Define qué se cuenta, cómo se clasifica y qué se acepta contra el PBIX. | **Abierta:** identificar uno o dos cortes de control y conciliar los XLSX correspondientes antes de entregar la tarea. |
-| D10 (v0.7) | ¿Qué ventana y momento de extracción cubre cada fuente? ¿Hay cortes intradía comparables de Local? | Determina si se reutiliza el versionado existente y si puede publicarse una evolución operativa. | **Abierta:** validar con muestras y parámetros de extracción; la falta de serie no obliga a posponer una vista de corte validada. |
+| D09 (v0.7) | ¿Qué visual exacto, unidad, filtros, fecha de referencia y regla de vencimiento representan cada indicador operativo de Local? | Define qué se cuenta, cómo se clasifica y qué se acepta contra el PBIX. | **Abierta y pospuesta:** no bloquea el avance de picking y packing de T16. |
+| D10 (v0.7) | ¿Qué ventana y momento de extracción cubre cada fuente? ¿Hay cortes intradía comparables de Local? | Condiciona la validación operativa del gráfico, no la prueba técnica en aislamiento propuesta para T16. | **Parcialmente aclarada:** Daniel confirmó los cinco Excel por envío y mantener las diez horas fijas. Faltan dos cortes SAP comparables del mismo día para verificar ventana, hora y acumulados. |
 
 Los estados de D03–D05 reflejan el momento de aprobación de v0.5;
 T10 y T11 se implementaron después. D06–D08 corresponden solo al
@@ -564,3 +601,5 @@ incremento aprobado v0.6.
 | 2026-12-29 | 0.7 (borrador) | Reorienta TABLERO al reemplazo por etapas de Power BI. Prioriza pendientes y fuera de fecha de Despacho Local e incorpora Apache ECharts por decisión de Daniel. Conserva el alcance previo mientras se revisa el borrador. | Daniel / OpenCode |
 | 2026-12-29 | 0.7 (aprobada) | Daniel aprueba explícitamente la reorientación y el enfoque de visualización. D09–D10 siguen abiertas; la primera tarea de Antigravity requiere los controles de Local correspondientes. | Daniel / OpenCode |
 | 2026-12-29 | 0.7 (recorte aprobado) | Daniel aprueba adelantar la consulta de líneas pendientes de packing por corte con la lógica existente. T15 no implementa vencimiento, gráfico intradía ni paridad con el PBIX. | Daniel / OpenCode |
+| 2026-12-29 | 0.8 (borrador) | Propone ECharts para picking y packing acumulados y variación entre cortes; mantiene cinco Excel, horas fijas y la ingesta vigente. Fuera de fecha queda para después. T16 no está habilitada hasta la aprobación. | Daniel / OpenCode |
+| 2026-12-29 | 0.8 (aprobada) | Daniel aprueba explícitamente el alcance de T16 y C15. Antigravity implementará tras integrar los documentos en `main` limpio. D10 sigue pendiente para la validación operativa. | Daniel / OpenCode |

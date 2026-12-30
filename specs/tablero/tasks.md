@@ -68,6 +68,7 @@ HTTP reales ni una serie histórica horaria. T07 permanece abierta.
 | T13 | Preparar y aplicar `0013` y `0014` al piloto original | T10–T11 revisadas, código en `main`; T13 y escritura de ambas migraciones aprobadas el 24-dic-2026 | Estado y plan verificados; respaldo recuperable y ensayo conforme en copia; migraciones previstas aplicadas y datos previos preservados en el original, con comprobaciones posteriores. | [x] Ejecutada en el original el 24-dic-2026 (`029e24e`); revisión independiente `APROBADO` para migración y conservación de datos. Sin prueba de ingreso real ni serie horaria. |
 | T14 | Archivar y resumir HUB diario | Aprobación explícita de v0.6, incluidas R16–R18 y el alcance mínimo D08 | Se archivan XLSX y versiones por fecha con intentos; HUB 21 da 8368, HUB 22 da 8366 y −2 con ambos días; sin anterior se indica faltante, sin alterar Local/Recepción ni lectores. | [ ] Habilitada por aprobación expresa del 28-dic-2026; sin autorización de escritura en el piloto. |
 | T15 | Consultar líneas pendientes de packing por corte en Local | v0.7 y recorte aprobado; `PACKING NUEVO` y cálculo existente | Cumple C14 con tres XLSX de control, procedencia y estados sin cambiar ingesta ni métricas vigentes. | [x] Cerrada el 29-dic-2026 con revisión `APROBADO`; integrada en `main` local (`ffc93dd`). |
+| T16 | Visualizar acumulados y variación de picking y packing por corte | v0.8 aprobada; T11, T12 y T15 integradas; documentación en `main` limpio | Cumple C15 con la serie de cortes fijos y controles aislados. | [ ] Aprobada el 29-dic-2026; pendiente de entregar a Antigravity tras integrar la documentación. |
 
 ## Detalle de tareas
 
@@ -2054,3 +2055,32 @@ confirmó que `main` local contiene `ffc93dd`.
 El cierre no acredita despliegue, uso real ni paridad con Power BI. No se
 abrió ni modificó el piloto. Fuera de fecha (D09) y la evolución intradía
 con cortes comparables (D10) siguen pendientes; ECharts no formó parte de T15.
+
+## Avance de Local por corte v0.8
+
+### T16 — Visualizar acumulados y variación de picking y packing
+
+- **Estado:** aprobada explícitamente por Daniel el 29-dic-2026. Una vez que
+  la documentación esté integrada en `main` limpio, Antigravity implementará
+  solo T16 en `task/tablero-T16`; OpenCode revisará la entrega.
+- **Fuente:** `spec.md` §7.7 y C15. Reutilizar `reales_por_hora()`
+  y la selección existente de conjuntos vigentes. El legado
+  `produccion.py::limpiar_transformar_datos` no distingue cortes intradía.
+- **Alcance:** añadir en `/local/` dos series de acumulados en ECharts (picking
+  y packing), y en la tabla existente las variaciones firmadas con hora de
+  referencia. Conservar metas, proyecciones, los cinco adjuntos por corte,
+  los diez horarios de R13 y la tarjeta de T15. Django calcula las diferencias;
+  ECharts se sirve localmente con versión fija y licencia y solo visualiza.
+- **Hecho cuando:** los dos acumulados coinciden con la tabla; se distinguen
+  cero y falta de carga y no se unen huecos; el zoom no cambia los KPI.
+  Probar primer corte sin variación, comparaciones con y sin hueco, diferencias
+  positivas y negativas, corrección del corte anterior y siguiente diferencia
+  afectada, reenvío sin duplicación, cambio de día y cierre diario sin hora.
+  Verificar en navegador con los estáticos locales y conservar permisos y
+  resultados previos de Local y Recepción.
+- **Evidencia:** registrar versión de ECharts, controles sintéticos, resultado
+  de la prueba en navegador, suite Django y checks local y de ensayo en entorno
+  aislado. Si no hay dos cortes SAP reales comparables, dejar explícitamente
+  pendiente la validación operativa D10; no declarar paridad con Power BI.
+- **Fuera de alcance:** fuera de fecha, series de pendientes, HUB, históricos,
+  cambios de horarios, ingesta o permisos, migraciones y acceso al piloto.
