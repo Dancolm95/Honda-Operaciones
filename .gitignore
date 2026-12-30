@@ -9,6 +9,9 @@ __pycache__/
 # binarias quedan fuera de Git.
 docs/*
 !docs/fase_1/
+!docs/adr/
+docs/adr/*
+!docs/adr/*.md
 docs/fase_1/*
 !docs/fase_1/*.md
 !docs/fase_1/proyecto_anterior/
