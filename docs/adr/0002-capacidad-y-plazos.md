@@ -1,6 +1,6 @@
 # ADR 0002 — Capacidad operativa y cumplimiento de plazos
 
-**Estado:** Propuesta. **Fecha:** 2026-12-30.
+**Estado:** Propuesta. **Fecha:** 2026-12-30. **Actualización:** 2026-12-31.
 La aprobación de esta actualización documental no acepta fórmulas ni umbrales
 para implementación y mantiene abiertas las dudas de este ADR.
 
@@ -18,13 +18,22 @@ Local por componentes `2W`, `4W` y `OLVA`. Su §7.6 deja capacidad contractual
 1700 y 95 % fuera del primer incremento. Las cifras de la reunión no sustituyen
 estas metas ni resuelven D09 sobre fuera de fecha.
 
-## Actualizaciones propuestas
+## Plazos aclarados por Alberto
+
+| Circuito | Aclaración operativa para la propuesta | Trazabilidad |
+| --- | --- | --- |
+| Local | N+1. El corte es diario a las 17:00 y el trabajo debe terminar **antes de las 17:00 del día siguiente**. | Fuente: Alberto, [A31], registro 2026-12-31, línea 3. |
+| HUB | El corte se hace antes del mediodía. Alberto indica un plazo de cuatro a cinco días. | Fuente: Alberto, [A31], registro 2026-12-31, línea 4. |
+| Recepción | Evaluar el plazo según las fechas del plan vigente de cada contrato. Cada corrección recibida debe actualizar el plan de referencia, incluidos cambios de fechas y nuevos pedidos o clientes. Esta aclaración reemplaza en la propuesta el plazo genérico de 2–3 días del diagnóstico anterior. | Fuente: Alberto, [A31], registro 2026-12-31, líneas 2 y 5–7. Contraste con diagnóstico anterior §1. |
+
+[A31] remite a los extractos numerados del ADR 0001. La fecha corresponde al registro en el proyecto.
+
+## Capacidades propuestas pendientes de validación
 
 | Ámbito | Cambio reportado y límite | Trazabilidad |
 | --- | --- | --- |
 | Capacidad Local | La explicación pasa de 1200 a 1700 líneas por aumento de personal. Es una actualización del valor usado en el ejemplo/visual comentado; el ETL ya contiene 1700. Falta fecha de vigencia y no se reescribe el histórico. | Fuente: reunión 2026-12-30, [T30], líneas 1721–1785; contraste técnico leído el 2026-12-30: `indicador_produccion.py`, línea 59. |
 | Capacidad Recepción | La llamada corrige 550 a 540 para creación; reposición se sitúa en 650 líneas diarias. Son capacidades reportadas pendientes de contrato de cálculo y vigencia. | Fuente: reunión 2026-12-30, [T30], líneas 683–689, 823–851 y 1843–1857. |
-| Plazo Local | Se reitera N+1, ya expresado en el diagnóstico anterior; no es un nuevo plazo confirmado con calendario. Vigencia, hora de corte, feriados y tratamiento de cierres tardíos siguen abiertos. | Fuente: reunión 2026-12-30, [T30], líneas 811–817 y 1813–1833; diagnóstico anterior §4. |
 
 ## Agregados propuestos
 
@@ -60,6 +69,9 @@ línea 59.* No hay una diferencia de implementación aprobada por este ADR.
 
 ## Contradicciones y dudas abiertas
 
+Alberto aclaró los plazos. Las capacidades y el factor de conversión siguen
+pendientes de validación. *Fuente: Alberto, [A31], registro 2026-12-31, líneas 1–7.*
+
 | Pregunta | Evidencia necesaria | Origen de la duda |
 | --- | --- | --- |
 | ¿Cómo cuentan apertura, carga del día y trabajo con carga baja, alta o exactamente 1700? | Casos de control del mismo corte SAP/PBIX, con umbral, unidad, universo y operadores aceptados. | Fuente: reunión 2026-12-30, [T30], líneas 1653–1693 y 1767–1811; ETL, línea 59. |
@@ -67,8 +79,9 @@ línea 59.* No hay una diferencia de implementación aprobada por este ADR.
 | ¿El factor es 1,2 o la razón exacta 650/540? ¿Cómo se obtiene un entero y se aplica el límite? | Fórmula y controles para carga inferior, igual y superior a capacidad. `540 × 1,2 = 648`, mientras `650/540 ≈ 1,2037`. | Fuente: reunión 2026-12-30, [T30], líneas 1863–1917. |
 | ¿Qué significa «si llegas a 150» en el ejemplo de 700 líneas de creación? | Aclaración de Operaciones; no corregir la transcripción a 650 por suposición. | Fuente: reunión 2026-12-30, [T30], líneas 1919–1927. |
 | ¿Qué mide el 95 % y el umbral es estricto o inclusivo? | Nombre del indicador, fórmula, período, exclusiones y resultado esperado. | Fuente: reunión 2026-12-30, [T30], líneas 441–449. |
-| ¿HUB tiene N+4 o N+5 y cómo se cuenta el plazo Local N+1? | Regla por circuito, vigencia, calendario, corte y casos de cierre tardío. | Fuente: reunión 2026-12-30, [T30], líneas 811–817 y 1813–1833. |
-| ¿Recepción conserva el SLA genérico de 2–3 días o se evalúa contra fechas planificadas por pedido? | Calendario aceptado y ejemplos con distinto volumen y llegadas no previstas. | Fuente: reunión 2026-12-30, [T30], líneas 779–851; contraste: diagnóstico anterior §1. |
+| ¿Qué calendario y fecha de vigencia aplican en Local y HUB? ¿A qué corte pertenece un pedido que entra justo a la hora de corte? | Ejemplos de viernes, feriado y entrada en el límite del corte. | Fuente: Alberto, [A31], registro 2026-12-31, líneas 3–4. |
+| ¿Qué determina si HUB tiene cuatro o cinco días y cuál es la hora exacta de corte y vencimiento? | Un caso de cada plazo con fecha y hora de inicio y fin. | Fuente: Alberto, [A31], registro 2026-12-31, línea 4. Reunión 2026-12-30, [T30], líneas 811–817. |
+| ¿Qué versión del plan se usa para evaluar un cierre anterior a una corrección? | Un contrato cerrado y una corrección posterior que cambie su fecha prevista. | Fuente: Alberto, [A31], registro 2026-12-31, líneas 5–7. |
 | ¿El saldo inicial del mes puede ser cero si existe arrastre? | Cierre del mes anterior y saldo de apertura confirmado. | Fuente: reunión 2026-12-30, [T30], líneas 1641–1643; contraste: ETL, líneas 55–57. |
 
 El calendario y los hitos de Recepción se vinculan con
@@ -76,6 +89,7 @@ El calendario y los hitos de Recepción se vinculan con
 por la existencia de estos documentos; las reglas futuras requieren el flujo
 de specs y aprobación de AGENTS.md.
 
+[A31]: 0001-seguimiento-recepcion.md#respuestas-de-alberto-a31
 [T30]: <../fase_1/fuentes/ExplicacionHondaOperacion-2026-12-30 13-06-00.txt>
 [anterior]: ../fase_1/fuentes/diagnostico_reunion_operaciones.docx
 [etl]: ../fase_1/proyecto_anterior/Proyecto_ETL_fuente/src/etl/jobs/indicador_produccion.py
