@@ -13,6 +13,12 @@ V04 conserva las dependencias de V03 y TABLERO T14.
 10-dic-2026 y `ver_movimientos` verificado el 11-dic-2026. La revisión formal
 consta abajo. **V02 está implementada, mergeada en `main` (`e28612c`) y
 revisada formalmente el 17-dic-2026 con veredicto `APROBADO`.**
+**Rediseño v0.4 (borrador):** propone V05–V08 para shell, navegación, inicio y
+retiro verificado según la
+[maqueta](../../docs/maqueta/Maqueta-Honda-Desempeno-General.html). Las tareas
+nuevas requieren aprobación explícita de la spec v0.4 y de D11–D15; no se
+implementan en esta etapa. Ver el [inventario](../inventario_rediseno_maqueta.md)
+y el [ADR 0003](../../docs/adr/0003-rediseno-maqueta.md).
 
 **Impacto de la v0.2 (aprobada):** cambia la organización visual de `/`
 (`acceso.html`), la consulta de `panel.py`, los estilos de `productividad.css`
@@ -22,6 +28,11 @@ el estado de las filas 1 y 6 de la matriz de alineación (libro archivado y
 fuentes por estado), sin avanzar las filas 2, 3, 4 ni 5. La demostración será
 en vivo en el laptop de Daniel; no requiere exportar una maqueta.
 
+**Impacto del rediseño v0.4 (borrador):** cambia el shell, el inicio y la
+navegación; reutiliza `panel.py`, `tablero.py` y los modelos existentes, sin
+cambiar cálculo ni datos. Las cifras mensuales de PBIX, HUB y Turno no se
+implementan mientras no existan fuente y reglas aprobadas.
+
 ## Resumen
 
 | ID | Resultado | Depende de | Hecho cuando | Estado / evidencia |
@@ -30,6 +41,10 @@ en vivo en el laptop de Daniel; no requiere exportar una maqueta.
 | V02 | Inicio «Estado de fuentes» claro para el dueño | V01, INGESTA I03b, MOVIMIENTOS M06 y spec v0.2 aprobada | En `/` se ve el resumen de datos cargados (cortes 02/12 y 03/12, hojas vigentes 10, último cierre y movimientos), la tabla de las 10 fuentes con su estado legible y enlaces, y los bloques de Libro, Productividad y Movimientos; sin indicadores ni totales. | [x] Implementada y verificada el 17-dic-2026; revisada formalmente el 17-dic-2026 (APROBADO) y mergeada en `main` (`e28612c`). Ver evidencia y revisión. |
 | V03 | Priorizar Local y Recepción diarios en el inicio | v0.3 aprobada; TABLERO v0.5 en `main` | `/` muestra fecha y estado reales de Local y Recepción, el último corte completo de Recepción con seis cifras, Local sin hora inventada y botón diario de cinco crudos solo a staff; fuentes v0.2 siguen accesibles. | [x] Cerrada por aceptación expresa de Daniel el 28-dic-2026 e integrada en `main` en `6d0c3c2`. Ver cierre formal de V03. |
 | V04 | Añadir HUB diario al inicio | V03 revisada/mergeada; TABLERO T14 revisada/mergeada; v0.3 y v0.6 aprobadas | Staff ve HUB con fecha, líneas y diferencia diaria negativa permitida; sin fuente/anterior muestra estados, botón a carga HUB; lectores sin ampliación de acceso. | [ ] Bloqueada hasta V03 y T14 revisadas/mergeadas; specs aprobadas. |
+| V05 | Shell y navegación principal según maqueta | v0.4 aprobada; D11 resuelta; V03/V04 sin regresión | Cabecera, identidad, avatar, cierre de sesión y menú por rol funcionan con sesión real; sin selector `Vista de maqueta`; rutas y permisos existentes siguen disponibles en acceso secundario. | [ ] Bloqueada por aprobación de v0.4 y D11. |
+| V06 | Inicio operativo según maqueta | V05; v0.4 aprobada; TABLERO T19 para el botón Cargar SAP | `/` muestra `Último corte operativo` con Local/Recepción reales, fechas, estados, drill y botones solo cuando existe destino/permiso; `Resumen mensual` muestra pendiente explícito sin cifras de ejemplo; fuentes siguen accesibles. | [ ] Bloqueada por V05 y aprobación de v0.4. |
+| V07 | Resumen mensual de despacho PBIX | D12 resuelta; fuente y reglas mensuales aprobadas en TABLERO | Las tres tarjetas, el selector de mes, la fuente y el detalle diario usan datos reales verificados contra el PBIX; sin estados de ejemplo ni modo demo; errores y faltantes explícitos. | [ ] Bloqueada por D12 y por la spec/fuente mensual de TABLERO. |
+| V08 | Retiro verificado de componentes visuales heredados | V05–V07 y tareas de reemplazo TABLERO T17–T23, PRODUCTIVIDAD P18–P21 revisadas; destinos de §5 del inventario verificados | Se retiran solo plantillas, estilos, JS y selectores sin uso; ninguna ruta, permiso o función conservada queda huérfana; suite, navegador y enlaces pasan. | [ ] Bloqueada hasta completar reemplazos y revisión. |
 
 ## Tareas cerradas
 
@@ -562,3 +577,110 @@ Este cierre actualiza el estado y la continuidad del trabajo.
 - **Evidencia requerida:** casos antes/después de T14 en fixture,
   enlace, accesos, vacíos, errores, suite, controles de crudos y límites
   de no haber publicado una serie horaria real.
+
+## Rediseño de la maqueta v0.4 — tareas propuestas (borrador)
+
+Estas tareas no están habilitadas. Cada una cita la sección de
+[`docs/maqueta/Maqueta-Honda-Desempeno-General.html`](../../docs/maqueta/Maqueta-Honda-Desempeno-General.html)
+que implementa y cómo se verificará, además de la prueba automática. Las cifras,
+operarios, fechas y el selector `Vista de maqueta` de la maqueta son ejemplos,
+no requisitos de datos.
+
+### V05 — Shell y navegación principal
+
+- [ ] **Bloqueada:** requiere spec v0.4 aprobada, D11 resuelta y V03/V04 sin
+  regresión. Una sola tarea en `task/panel-V05`.
+- **Fuente:** `spec.md` §2.2, R17, R19, C13; maqueta, cabecera con marca,
+  `Vista de maqueta`, avatar y menú (`Turno`, `Histórico`, `Configuración`;
+  lector solo `Histórico`).
+- **Alcance:** adaptar `mp360.html`/`base.html` y estilos al shell de la
+  maqueta; identidad real de la sesión, avatar, cierre de sesión y menú según
+  el rol que defina D11. La marca o inicio vuelve a `/`. No se copia el
+  selector `Vista de maqueta` ni se confía el rol al cliente; las escrituras
+  siguen siendo POST protegidas. Mantener accesibles las rutas existentes
+  conservadas desde «Fuentes y accesos» (D13/D15).
+- **Sección de la maqueta:** cabecera y navegación principal; menú de roles
+  `editor`/`lector` (solo como referencia de permisos).
+- **No incluye:** inicio nuevo, pantallas internas de Turno/Histórico/
+  Configuración, cambios de autenticación, permisos nuevos ni borrar vistas
+  anteriores.
+- **Hecho cuando:** con sesión real se ve la marca, identidad y cierre de
+  sesión; cada rol ve solo la navegación aprobada; no existe el selector de
+  demostración; GET no escribe; las rutas conservadas responden según permiso.
+- **Verificación:** pruebas Django de sesión, permisos, enlaces y métodos HTTP
+  (sin escrituras por GET); `test_panel` y suite completa; ambos `check`;
+  contraste en navegador con la cabecera y menú de la maqueta, declarando los
+  límites de la base temporal. D14 se aplicará al retiro posterior.
+
+### V06 — Inicio operativo según maqueta
+
+- [ ] **Bloqueada:** requiere V05, spec v0.4 aprobada; el botón `Cargar SAP`
+  usa el formulario protegido existente o T19 cuando esté revisado. Una sola
+  tarea en `task/panel-V06`.
+- **Fuente:** `spec.md` §2.2, R18–R19, C14–C15; maqueta, vista `overview`
+  (`Resumen mensual de despacho` y `Último corte operativo`) y tarjetas
+  `local`/`recepcion`; `hub` solo con los estados aprobados por R13–R16.
+- **Alcance:** reorganizar `/` con los dos bloques de la maqueta. El bloque
+  mensual muestra estado pendiente de definición (D12), sin cifras, metas ni
+  ejemplos; el bloque operativo reutiliza `panel.py`/`tablero.py` para Local y
+  Recepción reales, con fecha, estado y corte completo, sin interpolar ni
+  publicar parciales. Las tarjetas enlazan al destino existente o aprobado;
+  `Cargar SAP` enlaza al formulario protegido y `Gestionar turno` no aparece
+  hasta que exista Turno aprobado. Conservar «Fuentes y accesos» y sus enlaces.
+- **Sección de la maqueta:** `Resumen mensual de despacho`, `Último corte
+  operativo`, botones `Cargar SAP` y `Gestionar turno`, tarjetas y drill;
+  tarjeta HUB solo como estado real o pendiente.
+- **No incluye:** cálculo PBIX, modo demo, gráficos mensuales, pantalla Turno,
+  reemplazo de `/local/` o `/recepcion/`, ni datos de ejemplo.
+- **Hecho cuando:** con fixtures de cortes completos/incompletos Local y
+  Recepción, cada tarjeta muestra solo datos reales y fecha correcta; lectores
+  y editores ven las acciones aprobadas; `Resumen mensual` no publica cifras;
+  los enlaces responden y no hay escritura por GET.
+- **Verificación:** pruebas de vista y permisos en base temporal con los casos
+  completos, incompletos, vacíos y error de un área; contraste en navegador con
+  `overview` de la maqueta comprobando jerarquía, textos de estado, ausencia de
+  cifras de ejemplo y ausencia del selector de demostración; suite y checks.
+
+### V07 — Resumen mensual de despacho (PBIX)
+
+- [ ] **Bloqueada:** requiere D12 resuelta, fuente y reglas aprobadas en
+  TABLERO y T23 revisada. Una sola tarea en `task/panel-V07`.
+- **Fuente:** `spec.md` §2.2, R18, C14; maqueta, `Resumen mensual de despacho`
+  (`Local Lead`, `HUB Lead`, `Producción Local`, selector de mes y detalle
+  diario), hoy con datos de ejemplo de `REPORTE HDP_V3.pbix`.
+- **Alcance:** sustituir el estado pendiente por las tres tarjetas y el
+  selector de mes solo cuando exista fuente, fórmula, período y validación
+  aprobadas; conservar procedencia, estados sin dato y detalle diario asociado.
+- **Sección de la maqueta:** bloque `Resumen mensual de despacho` y
+  `detail-prod`/detalle diario mensual.
+- **No incluye:** importar PBIX en el cliente, usar sus números de ejemplo,
+  modo demo, ni convertir el PBIX en regla sin aprobación.
+- **Hecho cuando:** los valores coinciden con los controles aprobados de la
+  fuente real y se distingue sin dato de cero; el mes y el detalle concilian;
+  sin fuente se conserva el estado pendiente y no hay cifras ilustrativas.
+- **Verificación:** casos de control contra la fuente aprobada en base
+  temporal, pruebas de meses vacíos y errores, y contraste en navegador con las
+  tres tarjetas y el selector de la maqueta; documentar los límites de datos.
+
+### V08 — Retiro verificado de componentes visuales heredados
+
+- [ ] **Bloqueada:** requiere V05–V07 y las tareas de reemplazo TABLERO
+  T17–T23 y PRODUCTIVIDAD P18–P21 revisadas, D14 resuelta y el destino de cada
+  función de §5 del [inventario](../inventario_rediseno_maqueta.md) verificado.
+  Una sola tarea en `task/panel-V08`.
+- **Fuente:** `spec.md` R20, C15, D14; inventario §2 y §5; maqueta, shell y
+  pantallas que sustituyen las vistas anteriores.
+- **Alcance:** retirar solo plantillas, selectores, estilos y JS heredados sin
+  uso una vez que cada función tiene destino verificado: bloques viejos de
+  `acceso.html`, `local.html`, `recepcion.html`, `carga_tablero.html` y estilos
+  exclusivos. No eliminar rutas, modelos, permisos, cálculos ni pantallas
+  conservadas (técnicas, Productividad, login, admin).
+- **Sección de la maqueta:** todas las pantallas nuevas que reemplazan a las
+  heredadas; pie y diálogo solo si están implementados.
+- **Hecho cuando:** cada función de §5 tiene prueba de acceso o pantalla de
+  reemplazo; no quedan enlaces muertos ni funciones huérfanas; la suite, ambos
+  `check` y la navegación real pasan.
+- **Verificación:** búsqueda de referencias a plantillas/estilos retirados,
+  pruebas de enlaces y regresiones de permisos; recorrido en navegador de cada
+  superficie conservada; `git diff` acotado y suite completa. Sin base piloto
+  se declara la evidencia como temporal.

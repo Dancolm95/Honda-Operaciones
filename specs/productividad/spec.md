@@ -1,10 +1,19 @@
 # Especificación — PRODUCTIVIDAD
 
 **ID:** PRODUCTIVIDAD
-**Versión:** 0.4 (R09 por hoja y enlace con INGESTA; plan técnico en §7)
-**Estado:** aprobada
-**Aprobación:** v0.4 aprobada por Daniel el 10 de diciembre de 2026 para el bloque funcional visible. La v0.3 sigue como base del piloto y de la demo cancelada.
-**Última actualización:** 2026-12-10
+**Versión:** 0.5 (Operarios, Turno y desempeño según maqueta — borrador)
+**Estado:** **borrador; requiere aprobación explícita.** La v0.4 sigue siendo la
+última versión aprobada (Daniel, 10-dic-2026) para el bloque funcional visible
+y se conserva como historial. La v0.3 sigue como base del piloto y de la demo
+cancelada. La v0.5 propone únicamente alcance funcional y de presentación para
+las pantallas `Configuración → Operarios`, `Turno` e `Histórico → Desempeño por
+operario` de la
+[maqueta](../../docs/maqueta/Maqueta-Honda-Desempeno-General.html); sus datos,
+operarios, fechas y reglas de ejemplo no son reales ni aprobados. No implementa
+código ni migraciones. Ver el [inventario](../inventario_rediseno_maqueta.md) y
+el [ADR 0003](../../docs/adr/0003-rediseno-maqueta.md).
+**Aprobación:** v0.4 aprobada por Daniel el 10 de diciembre de 2026 para el bloque funcional visible.
+**Última actualización:** 2027-01-01
 
 ## 1. Objetivo
 
@@ -35,6 +44,33 @@ regla que lo sustenta.
   la vigencia de `Base` para otros períodos.
 - La aprobación de Operaciones sobre la presentación de incidencias.
 - La cuenta definitiva y el entorno de entrega, aún por confirmar.
+
+### 2.1 Alcance propuesto v0.5 (borrador)
+
+La maqueta aporta estructura e interacción, no datos ni reglas. El borrador
+propone:
+
+- **Configuración → Operarios:** vista de personal activo/inactivo según la
+  fecha consultada, códigos SAP con vigencia, ficha y métricas, con acciones
+  para registrar, añadir código, cerrar vigencia, dar de baja, reactivar y
+  editar perfil. Requiere definir identidad, fuente, vigencias y permisos
+  (D10); los nombres, códigos y fechas de la maqueta son ficticios.
+- **Turno (`Gestionar turno`):** asignación por operario y actividad en Local
+  (Picking/Packing y otras aprobadas), con valor inicial/vigente, atendidas,
+  pendientes, avance, estado y acciones; filtros, modales de asignar/ajustar/
+  justificar y bitácora del turno. No se implementa como simulación ni en
+  memoria: requiere modelos, reglas de asignación, persistencia, historial,
+  correcciones y permisos (D11).
+- **Histórico → Desempeño por operario:** filtros por mes, área y persona,
+  Top 3, KPI, ranking y detalle diario. Requiere reglas de agregación,
+  población, privacidad, períodos y presentación (D12); los rankings y cifras
+  de la maqueta no se publican.
+- **Navegación y accesos:** las pantallas anteriores se integran al shell y
+  navegación del rediseño PANEL v0.4; `/cargar/`, `/cierres/` y las consultas
+  existentes de Productividad se conservan accesibles hasta D15 de PANEL.
+- **Sin cambios en lo aprobado:** conciliación, exclusiones MP/Kits,
+  versiones, activación, permisos y reglas R01–R16 se conservan; el rediseño
+  no altera cierres ni vuelve a calcular indicadores desde plantillas/JS.
 
 ## 3. Actores y permisos
 
@@ -82,6 +118,11 @@ Detalle completo y evidencia: [`productividad_historial.md`](../archivo/producti
 | R14 | Una carga rechazada no agrega historial. Cada guardado aceptado registra fecha, archivos, ID y resultado por centro en la misma transacción. | P13.2a |
 | R15 | La fecha operativa proviene del libro de seguimiento o de una confirmación registrada, no de una fecha inferida del nombre del reporte SAP. | P08.3; diagnóstico |
 | R16 | La identidad visual de la demostración sigue FormularioMP. Es una decisión de presentación, no una regla de negocio. | P14 |
+| R17 (v0.5, borrador) | La ficha de operario, su estado activo/inactivo por fecha y sus códigos SAP con vigencia solo se publican cuando exista fuente y regla aprobadas (D10). No se infieren del ejemplo de la maqueta ni se asocian códigos por suposición; una persona con varios códigos conserva todos sus vínculos y vigencias. | Maqueta, `Configuración → Operarios`; D10; reglas de datos |
+| R18 (v0.5, borrador) | Las asignaciones de Turno y su bitácora se persisten solo con reglas aprobadas (D11): valores iniciales y vigentes, ajustes o justificaciones con autor y momento, y permiso de servidor. No se usa el estado en memoria ni el selector de demostración; una pantalla sin reglas muestra estado pendiente y no cifras de ejemplo. | Maqueta, `Turno`/`Gestionar turno`; D11 |
+| R19 (v0.5, borrador) | `Desempeño por operario` calcula y muestra únicamente indicadores con fórmula, población, período y privacidad aprobados (D12), reutilizando datos y atribución existentes; distingue sin dato de cero y no publica el ranking, Top 3 ni cifras de ejemplo. | Maqueta, `Histórico → Desempeño por operario`; D12 |
+| R20 (v0.5, borrador) | El rediseño reutiliza `productividad.py`, los modelos existentes y las pantallas de cierre/versiones sin cambiar R01–R16 ni recalcular en el navegador. Ninguna función de carga, consulta o activación se retira mientras su destino en el acceso secundario o en `Cargar SAP` no esté verificado (PANEL D15). | Inventario §3 y §5; PANEL R20 |
+| R21 (v0.5, borrador) | El acceso a las pantallas nuevas sigue la navegación y permisos que defina PANEL v0.4 (D11): cada escritura es POST con CSRF y permiso efectivo del servidor; los lectores no ven acciones de edición. `Vista de maqueta` no se traslada a producción. | Maqueta, cabecera y menú; PANEL R17/R19 |
 
 ## 6. Datos y validaciones
 
@@ -218,6 +259,43 @@ tarea indique lo contrario y lo justifique.
 | C14 | piloto local | P15.1 y `manage.py check` |
 | C15 | `guardar_cierre`, INGESTA | `test_carga`; hoja ajena no bloquea |
 
+### 7.9 Enfoque propuesto v0.5 (borrador)
+
+**Reutilización.** Las pantallas nuevas no sustituyen la conciliación ni
+duplican atribución: reutilizan `productividad.py` (lectura, conciliación,
+clasificación y resolución de personas), los modelos `CierreProductividad`,
+`ReporteProductividad` y `CargaProductividad` y las consultas existentes
+(`consulta.py`). Los códigos SAP y alias se conservan como texto y con
+procedencia; la relación con `Base` del día sigue las reglas ya aprobadas. El
+shell y la navegación vienen de PANEL v0.4.
+
+**Datos que faltan.** Operarios, turno y desempeño por operario no tienen hoy
+modelos ni reglas aprobadas en la aplicación. Antes de crear tablas o
+migraciones se requiere una spec aprobada y resolver D10–D13. No se usan como
+fuente los nombres, códigos, fechas, asignaciones o cifras de la maqueta ni el
+estado en memoria del prototipo. El rediseño puede entregar estados
+explícitos de pendiente sin simular datos.
+
+**Cálculo y servidor.** Cualquier indicador nuevo de desempeño se calcula en
+Python sobre datos aprobados, con la misma trazabilidad a archivo/hoja/fila
+cuando corresponda; las plantillas y JavaScript no recalculan ni alteran
+cierres. Cada escritura (alta, vigencia, asignación, ajuste, justificación,
+reactivación) será POST con CSRF, permiso del servidor y registro de autor y
+fecha; las correcciones conservan historial. Ninguna regla de R01–R16 cambia
+por el rediseño.
+
+**Reutilización del ETL anterior.** No se localizó una interfaz equivalente en
+`docs/fase_1/proyecto_anterior/Proyecto_ETL_fuente/`; la carga de la maestra se
+contrasta con `usuarios.py` en §7.4 y las reglas de atribución vigentes no se
+reinterpretan. La maqueta HTML es referencia visual y de interacción, no
+especificación de negocio.
+
+**Pruebas.** Base temporal y fixtures controlados; pruebas de permisos, POST,
+historial, estados sin datos y no regresión de totales 1388/1054/1324/901.
+Contraste en navegador con las secciones `Operarios`, `Turno` y `Desempeño por
+operario` de la maqueta, sin copiar sus datos de ejemplo. El piloto solo se lee
+salvo autorización expresa.
+
 ## 8. Criterios de aceptación
 
 | ID | Criterio verificable | Fuente | Tareas |
@@ -237,6 +315,11 @@ tarea indique lo contrario y lo justifique.
 | C13 | El ensayo automático reproduce 1054 → 1061 → 1054 en 3005 y conserva los otros tres totales. | P13.1 | P13 |
 | C14 | La demostración local conserva los cuatro reportes activos, los totales 1388, 1054, 1324 y 901, y el acceso con la cuenta provisional. | P15.1 | P15 |
 | C15 | Modificar una hoja ajena (`LT22` o `LRF1`) sin cambiar `Base` ni `ZLP_70` no bloquea el cierre; cambiar `Base` o `ZLP_70` exige revisión y no guarda. | P17 | P17 |
+| C16 (v0.5, borrador) | Con datos y reglas aprobadas, `Operarios` muestra altas, códigos con vigencia, cierres, bajas/reactivaciones y métricas; sin esos datos o permiso muestra estado y no nombres, códigos ni fechas ficticias. Una persona con varios códigos aparece una sola vez. | R17; D10 | P18 |
+| C17 (v0.5, borrador) | Con reglas aprobadas, el turno muestra inicial/vigente, atendidas, pendientes, avance, estado y bitácora; cada ajuste/justificación conserva autor, fecha/hora y motivo; sin reglas o datos muestra estado pendiente y no la simulación de la maqueta. | R18; D11 | P19 |
+| C18 (v0.5, borrador) | `Desempeño por operario` aplica filtros aprobados de mes/área/persona, concilia sus totales con los cierres/atribuciones existentes, muestra detalle diario real y distingue sin dato de cero; sin reglas aprobadas no publica ranking ni cifras de ejemplo. | R19; D12 | P20 |
+| C19 (v0.5, borrador) | Cargar cierre, consultar cierres y procedencia, versiones y activación siguen funcionando con los mismos totales de control 1388/1054/1324/901 y permisos; el shell nuevo no retira ni rompe esos accesos. | R20–R21; R01–R16 | P21 |
+| C20 (v0.5, borrador) | No se copian en producción el selector `Vista de maqueta`, los nombres/códigos ficticios, fechas de ejemplo, turnos simulados ni cifras de ranking de la maqueta; cada pantalla bloqueada muestra un estado explícito. | R17–R19; PANEL R17 | P18–P21 |
 
 ## 9. Dudas abiertas
 
@@ -251,6 +334,10 @@ tarea indique lo contrario y lo justifique.
 | D07 | ¿Cómo se registra una maestra revisada para un cierre existente sin perder la anterior? | Decisión funcional | P08.2b |
 | D08 | ¿Cuál es la cuenta definitiva y el entorno de entrega del 18 de diciembre? | Confirmación de Daniel | P15 |
 | D09 | ¿Qué observaciones y resultados de consulta y activación registró Alberto? | Registro del ensayo | P15.2 |
+| D10 (v0.5) | ¿Qué identifica a un operario (cuenta, documento, nombre), de dónde salen altas/bajas y códigos SAP con vigencia, cómo se conserva el histórico y qué métricas y permisos muestra `Configuración → Operarios`? | Decisión funcional y reglas de datos; no usar los nombres/códigos ficticios de la maqueta | **Bloquea P18 y cualquier modelo/migración asociada.** |
+| D11 (v0.5) | ¿Cómo se define el turno (fecha, área, actividades), quién asigna, ajusta y justifica, cómo se versionan los cambios y qué relación tiene con las metas de TABLERO y los reales SAP? | Decisión funcional y de operación; no asumir que los estados de la maqueta son reglas | **Bloquea P19.** |
+| D12 (v0.5) | ¿Qué agregación, población, período, privacidad y fórmula definen KPIs, Top 3, ranking y detalle diario de `Desempeño por operario`? | Decisión con Operaciones y contraste con datos reales; no usar cifras de ejemplo | **Bloquea P20 y, si comparte fuentes, TABLERO T23/PANEL V07.** |
+| D13 (v0.5) | ¿Qué retención, correcciones históricas y relación con `Base`/`Seguimiento` y `3001`/`3005` rigen los registros de operarios y turno, y quién puede leerlos? | Decisión funcional y de permisos; PANEL D11 | **Afecta P18–P21; no se infiere de la maqueta.** |
 
 ## 10. Historial de cambios
 
@@ -260,3 +347,4 @@ tarea indique lo contrario y lo justifique.
 | 2026-12-07 | 0.2 | Aprobación explícita para el alcance del piloto y la demo del 18 de diciembre. | Daniel |
 | 2026-12-07 | 0.3 | Fusión del plan técnico en la spec; simplificación del proceso. Sin cambio de reglas. | Daniel |
 | 2026-12-10 | 0.4 | R09 por hoja; enlace con INGESTA y procedencia de libro/hoja. Aprobada por Daniel el 10-dic-2026. | OpenCode |
+| 2027-01-01 | 0.5 (borrador) | Propone alcance de `Configuración → Operarios`, `Turno` y `Histórico → Desempeño por operario` según la maqueta, sin modelos ni datos ficticios. Añade R17–R21, C16–C20 y D10–D13; conserva v0.4 aprobada como historial. | OpenCode |

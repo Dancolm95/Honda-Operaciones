@@ -1,12 +1,32 @@
 # Memoria de continuidad
 
-**Última actualización:** 2026-12-30
+**Última actualización:** 2027-01-01
 
 Bitácora para retomar el trabajo. No sustituye `AGENTS.md`, las specs ni las
 tareas. Se actualiza solo después de un avance verificado o de un bloqueo
 comprobado.
 
 ## Estado actual
+
+- **Rediseño según maqueta preparado en borrador el 1-ene-2027, sin código ni
+  retiros.** La
+  [`Maqueta-Honda-Desempeno-General.html`](docs/maqueta/Maqueta-Honda-Desempeno-General.html)
+  quedó versionada en Git (`.gitignore` con excepción `docs/maqueta/`) como
+  referencia visual; sus datos y el selector `Vista de maqueta` no son reglas.
+  Se añadió el [inventario de rediseño](specs/inventario_rediseno_maqueta.md)
+  con clasificación conservar/mover/retirar/pendiente, lógica reutilizable y
+  destinos antes de retirar la interfaz anterior; el
+  [ADR 0003](docs/adr/0003-rediseno-maqueta.md) en estado **Propuesta**; el
+  [mapa actual y propuesto](architecture.md); y los borradores
+  [PANEL v0.4](specs/panel/spec.md), [TABLERO v0.9](specs/tablero/spec.md) y
+  [PRODUCTIVIDAD v0.5](specs/productividad/spec.md) con tareas nuevas
+  (V05–V08, T17–T23, P18–P21) **bloqueadas hasta aprobación explícita**.
+  No se editó código de aplicación, no se ejecutaron cargas ni migraciones y
+  no se hizo push. Las specs aprobadas previas conservan su historial; las
+  versiones en borrador no están aprobadas. Las cifras, operarios, fechas,
+  archivos y rankings de la maqueta son ejemplos y no se publican. HUB y el
+  resumen mensual PBIX siguen bloqueados por T14/decisiones; Operarios, Turno y
+  Desempeño por operario no tienen modelos ni reglas aprobadas.
 
 - **TABLERO v0.8 aprobada y T16 cerrada el 30-dic-2026.** T16, implementada
   por Codex e integrada en `main` y `origin/main` (`5383f01`), añade a
@@ -281,6 +301,7 @@ comprobado.
 | 2026-12-17 | Revisor (OpenCode) | Revisión formal de INGESTA I03b.1, I03b.2 e I03b.3 con veredicto `APROBADO` | `specs/ingesta/tasks.md` |
 | 2026-12-17 | Revisor (OpenCode) | Revisión formal de V02 con veredicto `APROBADO` tras corregir B1–B3; mergeada en `main` (`e28612c`) | `specs/panel/tasks.md` |
 | 2026-12-17 | Revisión de cierre | I04 `APROBADO` tras verificar `6825460` en `main` | [Acta de I04](specs/ingesta/tasks.md#revisión-de-cierre-de-i04--17-dic-2026) |
+| 2027-01-01 | Daniel | Preparar el rediseño según la maqueta sin implementar: versionar la maqueta, inventariar pantallas y lógica reutilizable, actualizar borradores de PANEL/TABLERO/PRODUCTIVIDAD con tareas pequeñas (inicio/navegación; Turno/Histórico/Configuración; retiro verificado), actualizar arquitectura/memoria/AGENTS y proponer ADR; nada se aprueba por existir el documento | [ADR 0003](docs/adr/0003-rediseno-maqueta.md); [inventario](specs/inventario_rediseno_maqueta.md); borradores de specs |
 
 No hay una decisión confirmada sobre la fuente, la frecuencia o el modo de
 captura. Las propuestas de `specs/brechas_diagnostico.md` no son aprobaciones.
@@ -311,6 +332,16 @@ I03b.2 no dependen de D-A: solo presentan el libro ya archivado.
 | ¿Qué reglas de roles, estados y equivalencia con `ZLP70` rigen para clasificar `LT22`? | M04; no bloquea M05 como control | MOVIMIENTOS D02–D05 |
 
 ## Próximo paso
+
+**Rediseño de maqueta (borradores del 1-ene-2027): esperar decisiones y
+aprobación explícita.** Revisar con Daniel las dudas D11–D15 de PANEL,
+D11–D13 de TABLERO y D10–D13 de PRODUCTIVIDAD; aprobar o corregir las specs
+v0.4/v0.9/v0.5 y el [ADR 0003](docs/adr/0003-rediseno-maqueta.md). Solo
+después se habilita la primera tarea según el orden acordado: PANEL V05 (shell
+y navegación) y V06 (inicio operativo real), luego Turno/Histórico/
+Configuración y finalmente el retiro verificado en PANEL V08. No implementar
+código, no crear modelos/migraciones de Operarios/Turno/Desempeño, no
+publicar datos de ejemplo ni tocar el piloto. HUB y PBIX siguen bloqueados.
 
 **TABLERO v0.7: preparar el indicador de fuera de fecha de Despacho Local.**
 Cerrar D09 con Operaciones mediante un control PBIX/SAP: visual y unidad,

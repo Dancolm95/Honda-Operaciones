@@ -18,6 +18,14 @@ Los IDs se conservan desde el
 evidencia detallada está en ese documento; aquí se registra el estado y el
 criterio verificable.
 
+**Rediseño v0.5 (borrador):** propone P18–P21 para `Configuración →
+Operarios`, `Turno`, `Histórico → Desempeño por operario` y los accesos de
+Productividad en el shell nuevo, según la
+[maqueta](../../docs/maqueta/Maqueta-Honda-Desempeno-General.html). Requieren
+aprobación explícita de la spec v0.5 y de D10–D13; no se implementan en esta
+etapa. Ver el [inventario](../inventario_rediseno_maqueta.md) y el
+[ADR 0003](../../docs/adr/0003-rediseno-maqueta.md).
+
 ## Resumen
 
 | ID | Resultado | Depende de | Hecho cuando | Estado / evidencia |
@@ -40,6 +48,10 @@ criterio verificable.
 | P15.3 | Demostración del 18 | P15.1, P15.2, P09.5 | Demo ejecutada con evidencia y pendientes acordados. | [ ] Cancelada el 10-dic-2026. |
 | P16 | Procedencia del libro y la hoja | I01–I02 | Cierre enlazado al libro y a las hojas `Base`/`ZLP_70`; filas SAP con hoja y huella; totales 1388/1054 y 1324/901 intactos. | [ ] Pendiente. |
 | P17 | R09 por hoja | P16, R09 v0.4 | Una hoja ajena modificada no bloquea; cambiar `Base` o `ZLP_70` exige revisión y no guarda. | [ ] Pendiente. |
+| P18 | `Configuración → Operarios` según maqueta | v0.5 aprobada; D10 y D13 resueltas; PANEL V05 | Personal activo/inactivo por fecha, códigos SAP con vigencia, ficha y métricas; altas, códigos, cierres, bajas y reactivación persisten con permiso e historial; sin datos ficticios. | [ ] Bloqueada por aprobación de v0.5 y D10/D13. |
+| P19 | `Gestionar turno` según maqueta | v0.5 aprobada; D11 y D13 resueltas; P18 si se exige operario | Asignación por operario/actividad con inicial/vigente, atendidas, pendientes, avance, estado, ajustes, justificaciones y bitácora persistidos con permiso; sin simulación ni estados de ejemplo. | [ ] Bloqueada por D11/D13. |
+| P20 | `Histórico → Desempeño por operario` | v0.5 aprobada; D12/D13 resueltas; P18/P19 y datos de atribución | Filtros mes/área/persona, Top 3, KPI, ranking y detalle diario con reglas aprobadas, conciliación con cierres y estados sin dato; sin cifras de ejemplo. | [ ] Bloqueada por D12/D13. |
+| P21 | Accesos de Productividad en el shell nuevo | v0.5 aprobada; PANEL V05 y D15/D13 de PANEL resueltas | `/cargar/`, `/cierres/` y consultas siguen accesibles desde el acceso secundario o destino aprobado; permisos, totales y activaciones sin regresión. | [ ] Bloqueada por PANEL V05 y D15. |
 
 ## Tareas abiertas
 
@@ -274,6 +286,102 @@ criterio verificable.
 - **Evidencia:** la detección de cambios y el rechazo ya están verificados; el
   versionado de la maestra no.
 - **Bloqueo:** D07.
+
+## Rediseño de maqueta v0.5 — tareas propuestas (borrador)
+
+Las tareas P18–P21 no están habilitadas. Cada una cita la sección de la
+[maqueta](../../docs/maqueta/Maqueta-Honda-Desempeno-General.html) que
+implementa y su verificación; los nombres, códigos, fechas, asignaciones y
+cifras del prototipo son ejemplos y no se trasladan como datos.
+
+### P18 — Configuración → Operarios
+
+- [ ] **Bloqueada:** requiere spec v0.5 aprobada, D10/D13 resueltas y PANEL V05.
+  Una sola tarea en `task/productividad-P18`.
+- **Fuente:** `spec.md` §2.1, R17, C16, §7.9; maqueta, `Configuración` →
+  pestaña `Operarios`, ficha y modales de alta, código SAP, cierre, baja,
+  reactivación y perfil.
+- **Alcance:** modelo y flujo aprobados para identidad de operario, estado
+  activo/inactivo por fecha, múltiples códigos SAP con vigencia y métricas
+  definidas; altas, cierres, bajas y reactivaciones por POST con permiso e
+  historial; una persona con varios códigos se presenta una sola vez.
+- **Sección de la maqueta:** `Configuración → Operarios` (lista por fecha,
+  estado, códigos y vigencias, ficha, métricas y modales).
+- **No incluye:** reglas de nómina, cuentas de acceso, códigos ficticios,
+  métricas sin fórmula aprobada, borrar `Base`/SAP ni retirar admin.
+- **Hecho cuando:** con datos aprobados en base temporal se registran altas,
+  códigos con vigencia, cierres, bajas y reactivación; la fecha consultada
+  filtra correctamente; el historial preserva autor/fecha; sin permiso/datos no
+  se inventa personal ni se escribe.
+- **Verificación:** pruebas de modelos/vistas con base temporal, permisos, POST
+  y CSRF, vigencias por fecha y códigos múltiples; contraste en navegador con
+  `Operarios` de la maqueta; suite, ambos `check` y `makemigrations --check`.
+
+### P19 — Gestionar turno
+
+- [ ] **Bloqueada:** requiere spec v0.5 aprobada, D11/D13 resueltas y, si
+  aplica, P18. Una sola tarea en `task/productividad-P19`.
+- **Fuente:** `spec.md` §2.1, R18, C17, §7.9; maqueta, vista `turno`
+  (`Gestionar turno`, tarjetas Local Picking/Packing, tabla por operario y
+  actividad, filtros, modales de meta/ajuste/justificación y bitácora).
+- **Alcance:** persistir turno/asignaciones aprobadas por fecha, área,
+  operario y actividad, con valor inicial/vigente, atendidas, pendientes,
+  avance, estado, ajustes, justificaciones y bitácora con autor y momento.
+  Los cálculos de reales, si existen, reutilizan servicios aprobados.
+- **Sección de la maqueta:** `Turno`/`Gestionar turno` (tarjetas, tabla,
+  filtros, modales y `Bitácora del turno`).
+- **No incluye:** simulación en memoria, asignación automática no aprobada,
+  metas por trabajador sin regla, alterar cierres SAP, permisos de edición de
+  lectores ni datos del 22-dic de ejemplo.
+- **Hecho cuando:** con reglas aprobadas se crea/ajusta una asignación y se
+  justifica; cada cambio queda en bitácora; el estado del turno concilia con
+  los datos aprobados; sin reglas/datos se muestra pendiente y no la
+  simulación; GET no escribe.
+- **Verificación:** pruebas de modelos/vista/POST con base temporal, permisos,
+  concurrencia/versión si aplica, historial y estados; contraste en navegador
+  con `Turno` de la maqueta; suite, checks y `makemigrations --check`.
+
+### P20 — Histórico → Desempeño por operario
+
+- [ ] **Bloqueada:** requiere spec v0.5 aprobada, D12/D13 resueltas, P18/P19 y
+  datos de atribución existentes. Una sola tarea en
+  `task/productividad-P20`.
+- **Fuente:** `spec.md` §2.1, R19, C18, §7.9; maqueta, `Histórico` → pestaña
+  `Desempeño por operario` (filtros, Top 3, KPI, ranking y detalle diario).
+- **Alcance:** aplicar filtros de mes, área y persona; calcular KPIs, Top 3,
+  ranking y detalle diario con reglas aprobadas sobre cierres/atribución
+  existentes; distinguir sin dato de cero y mostrar procedencia.
+- **Sección de la maqueta:** `Histórico → Desempeño por operario` y su detalle
+  diario.
+- **No incluye:** fórmulas o rankings no aprobados, cifras de ejemplo, datos
+  personales sin permiso, alterar cierres ni publicar comparativas no
+  acordadas.
+- **Hecho cuando:** con datos de control aprobados los totales y el detalle
+  diario concilian con los cierres/atribuciones; filtros y permisos funcionan;
+  sin datos se ve estado y no ranking ficticio.
+- **Verificación:** pruebas con base temporal y fixtures de atribución,
+  filtros, permisos y estados; comparación con totales de cierres existentes;
+  contraste en navegador con `Desempeño por operario`; suite y checks.
+
+### P21 — Accesos de Productividad en el shell nuevo
+
+- [ ] **Bloqueada:** requiere spec v0.5 aprobada, PANEL V05 y decisión
+  D15/D13 de PANEL. Una sola tarea en `task/productividad-P21`.
+- **Fuente:** `spec.md` R20–R21, C19; maqueta, navegación y acceso secundario
+  del shell; inventario §5.
+- **Alcance:** conservar accesibles `/cargar/`, `/cierres/` y sus variantes
+  (consulta, versiones, filas, cargas) desde el shell/acceso secundario
+  aprobado, sin cambiar su contenido funcional ni sus permisos.
+- **Sección de la maqueta:** cabecera/menú y pantallas de acceso secundario
+  del shell; no existe pantalla de cierre en la maqueta.
+- **No incluye:** integrar `/cargar/` en `Cargar SAP` sin D15, rediseñar
+  tablas de conciliación, cambiar activación/permisos ni borrar rutas.
+- **Hecho cuando:** los enlaces al acceso secundario responden según permiso;
+  carga/consulta/versiones/activación conservan totales y comportamiento; no
+  queda enlace muerto al retirar la vista anterior.
+- **Verificación:** pruebas de enlaces, permisos y regresión de `test_carga`,
+  `test_consulta`, `test_versiones`; suite completa y ambos `check`; recorrido
+  en navegador del shell y accesos.
 
 ## Reglas de cierre
 

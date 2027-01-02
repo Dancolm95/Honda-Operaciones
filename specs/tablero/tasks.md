@@ -47,6 +47,12 @@ no incluye cargar datos ni modificar cuentas.
 T13 se ejecutó en `main` (`029e24e`) y recibió revisión independiente
 `APROBADO` el 24-dic-2026 para su alcance de migración; no acredita ingresos
 HTTP reales ni una serie histórica horaria. T07 permanece abierta.
+**Rediseño v0.9 (borrador):** propone T17–T23 para pantallas de área, modal
+`Cargar SAP`, histórico de cortes y metas según la
+[maqueta](../../docs/maqueta/Maqueta-Honda-Desempeno-General.html). Requieren
+aprobación explícita de la spec v0.9 y de las decisiones D11–D13; no se
+implementan en esta etapa. Ver el [inventario](../inventario_rediseno_maqueta.md)
+y el [ADR 0003](../../docs/adr/0003-rediseno-maqueta.md).
 
 ## Resumen
 
@@ -69,6 +75,13 @@ HTTP reales ni una serie histórica horaria. T07 permanece abierta.
 | T14 | Archivar y resumir HUB diario | Aprobación explícita de v0.6, incluidas R16–R18 y el alcance mínimo D08 | Se archivan XLSX y versiones por fecha con intentos; HUB 21 da 8368, HUB 22 da 8366 y −2 con ambos días; sin anterior se indica faltante, sin alterar Local/Recepción ni lectores. | [ ] Habilitada por aprobación expresa del 28-dic-2026; sin autorización de escritura en el piloto. |
 | T15 | Consultar líneas pendientes de packing por corte en Local | v0.7 y recorte aprobado; `PACKING NUEVO` y cálculo existente | Cumple C14 con tres XLSX de control, procedencia y estados sin cambiar ingesta ni métricas vigentes. | [x] Cerrada el 29-dic-2026 con revisión `APROBADO`; integrada en `main` local (`ffc93dd`). |
 | T16 | Visualizar acumulados y variación de picking y packing por corte | v0.8 aprobada; T11, T12 y T15 integradas; documentación en `main` limpio | Cumple C15 con la serie de cortes fijos y controles aislados. | [x] Implementada por Codex el 30-dic-2026 (`5383f01`); revisada `APROBADO` por OpenCode e integrada en `main`. D10 operativa pendiente. |
+| T17 | Pantalla de Local y detalle diario según maqueta | v0.9 aprobada; PANEL V05; T12, T15 y T16 revisadas | Local muestra snapshot, estados y series reales, conserva evolucion horaria, tablas, pendientes y plan; detalle diario solo con cortes reales y sin cifras de ejemplo. | [ ] Bloqueada por aprobación de v0.9 y D11. |
+| T18 | Pantalla de Recepción y detalle diario según maqueta | v0.9 aprobada; PANEL V05; T03 revisada | Recepción muestra seis cifras, completitud y planificacion por factura; conserva estados `sin corte anterior`/`Base pendiente`; detalle diario real sin publicar parciales. | [ ] Bloqueada por aprobación de v0.9 y D11. |
+| T19 | Modal `Cargar Excel SAP` según maqueta | v0.9 aprobada; T17/T18 o acceso al formulario; D11 | Local por hora y Recepción diaria con fecha, hora, cinco crudos y Base opcional; mismas validaciones, permisos, rechazo atomico e historial; GET no escribe. | [ ] Bloqueada por v0.9 y decisión de integración. |
+| T20 | Histórico de cortes y archivos de origen | v0.9 aprobada; D11 resuelta; T17/T18 | Lista solo cortes/cargas/archivos reales, expande archivos por corte, muestra fecha/hora/estado y conserva permisos; sin nombres inventados. | [ ] Bloqueada por D11. |
+| T21 | `Configuración → Metas del área` | v0.9 aprobada; D12 resuelta; T10 revisada | Edita solo Local con componentes, meta, excepciones y proyecciones de `metas_local.py`, guarda por POST con permiso, registra `CambioLocal` y conserva admin hasta verificar. | [ ] Bloqueada por D12. |
+| T22 | Pantalla HUB según maqueta | T14 revisada y decidido su alcance de pantalla; v0.9 aprobada | Muestra solo resumen diario real aprobado de v0.6 o estado de pendiente; sin resumen/detalle diario ni cifras de ejemplo; permisos conservados. | [ ] Bloqueada por T14 y decisión de datos. |
+| T23 | Resumen mensual de despacho PBIX | D13 resuelta; fuente y reglas aprobadas | Tarjetas, selector de mes y detalle diario usan la fuente aprobada con controles; sin modo demo ni cifras ilustrativas; estados sin dato explícitos. | [ ] Bloqueada por D13. |
 
 ## Detalle de tareas
 
@@ -2245,3 +2258,154 @@ abrió ni modificó el piloto. **D10 sigue pendiente** por falta de dos cortes
 SAP reales comparables del mismo día con sus horas de extracción; el
 comportamiento técnico está verificado con datos sintéticos. D09 permanece
 pendiente y fuera del alcance de T16.
+
+## Rediseño de maqueta v0.9 — tareas propuestas (borrador)
+
+Las tareas T17–T23 no están habilitadas. Cada una cita la sección de la
+[maqueta](../../docs/maqueta/Maqueta-Honda-Desempeno-General.html) que
+implementa y la verificación exigida; las cifras, archivos, operarios y fechas
+de la maqueta son ejemplos y no se copian como datos.
+
+### T17 — Pantalla de Local y detalle diario
+
+- [ ] **Bloqueada:** requiere spec v0.9 aprobada, PANEL V05 y T12/T15/T16
+  revisadas. Una sola tarea en `task/tablero-T17`.
+- **Fuente:** `spec.md` §2.4, R19, C16, §7.8; maqueta, vista `local`,
+  `Histórico del área` y `detail-local`.
+- **Alcance:** presentar Local con estado, snapshot, botón de carga horaria e
+  histórico del área; conservar evolución horaria ECharts/T15, variaciones,
+  metas/proyecciones, tablas por colaborador y plan. Añadir detalle diario con
+  tabla/gráfico de cortes reales y selección de día sin interpolar huecos.
+- **Sección de la maqueta:** `Local` (cabecera, snapshot, botón actualizar,
+  `Histórico del área`) y `detail-local`.
+- **No incluye:** alterar fórmulas, crear modelos, metas por trabajador,
+  detalle por transporte retirado, HUB/PBIX ni modo demo.
+- **Hecho cuando:** con los cortes de control 21/22/02/03-12 los valores, metas,
+  proyecciones, tablas/T15 y estados coinciden con las vistas actuales; el
+  detalle diario muestra solo cortes reales y distingue ausencia de cero.
+- **Verificación:** pruebas de vista con base temporal y fixtures de cortes
+  completos/incompletos/sin Base; comparar contra los valores actuales;
+  navegador contrastando con `local` y `detail-local` de la maqueta; suite y
+  checks. No usar archivos ni cifras de ejemplo de la maqueta.
+
+### T18 — Pantalla de Recepción y detalle diario
+
+- [ ] **Bloqueada:** requiere spec v0.9 aprobada, PANEL V05 y T03 revisada.
+  Una sola tarea en `task/tablero-T18`.
+- **Fuente:** `spec.md` §2.4, R19, C16, §7.8; maqueta, vista `recepcion`,
+  `Histórico del área` y `detail-recepcion`/`detail-local` según corresponda.
+- **Alcance:** presentar Recepción con seis cifras aprobadas, completitud,
+  `Base pendiente`, actualización diaria e histórico del área; conservar la
+  tabla de planificación por factura y parámetros. Detalle diario real con
+  estados sin publicar parciales.
+- **Sección de la maqueta:** `Recepción` (snapshot, cifras, botón y
+  `Histórico del área`) y detalle diario.
+- **No incluye:** cambiar fórmulas de §6.2, nuevas reglas de reposición,
+  parámetros por factura fuera de su tabla, HUB/PBIX ni datos de ejemplo.
+- **Hecho cuando:** con los cortes de control 02/03-12 muestra 11531, 2464,
+  9067, 383, 627 y 402; sin corte anterior muestra el estado; la planificación
+  por factura conserva LC/LT/LP, estatus, proveedor, tipo y observaciones.
+- **Verificación:** pruebas de vista y permisos en base temporal con casos
+  completos/incompletos/sin corte anterior; contraste en navegador con
+  `recepcion` y su detalle; suite y checks.
+
+### T19 — Modal `Cargar Excel SAP`
+
+- [ ] **Bloqueada:** requiere spec v0.9 aprobada y destino de la navegación
+  (PANEL D13/D15). Una sola tarea en `task/tablero-T19`.
+- **Fuente:** `spec.md` R20, C17, §7.8; maqueta, diálogo `Cargar Excel SAP`
+  con pestañas `Local por hora` y `Recepción diaria`.
+- **Alcance:** reutilizar `FormularioTablero` y `carga_tablero.py` para
+  presentar el modal con pestañas, fecha, hora de extracción (solo Local, lista
+  R13), los cinco crudos y `Base` opcional. Conservar validaciones, rechazo
+  atómico, permisos `is_staff`, huellas, intentos y repetición.
+- **Sección de la maqueta:** diálogo `Cargar Excel SAP`, pestañas Local por
+  hora/Recepción diaria, campos de fecha, hora, archivos y Base.
+- **No incluye:** aceptar cargas parciales, cambiar reglas de validación,
+  integrar `/cargar/` de Productividad sin D15, ni cargar datos reales.
+- **Hecho cuando:** ambos flujos funcionan con los mismos criterios actuales;
+  faltantes/ilegibles se rechazan sin guardar; repetición y corrección
+  conservan historial; usuarios no autorizados reciben 403 y GET no escribe.
+- **Verificación:** pruebas de formulario/vista con base temporal para ambos
+  modos, rechazos, permisos, CSRF, repetición y versión; navegador con el modal
+  y contraste con la maqueta; suite y checks.
+
+### T20 — Histórico de cortes y archivos de origen
+
+- [ ] **Bloqueada:** requiere spec v0.9 aprobada y D11 resuelta sobre columnas,
+  filtros y permisos. Una sola tarea en `task/tablero-T20`.
+- **Fuente:** `spec.md` R21, C18; maqueta, `Histórico del área` y
+  `Histórico → Cortes cargados`.
+- **Alcance:** listar cortes reales con sus cargas/archivos de origen reales
+  (`CargaTablero`, `ArchivoTablero`, conjuntos), detalle expandible y estado;
+  conservar el enlace de consulta técnica. No usar nombres de archivo de la
+  maqueta. La pestaña `Desempeño por operario` depende de PRODUCTIVIDAD P20.
+- **Sección de la maqueta:** `Histórico`/`Histórico del área`, pestaña
+  `Cortes cargados` y detalle de archivos de origen.
+- **No incluye:** ranking por operario, nuevos modelos de histórico, filtros
+  sin fuente aprobada ni alterar cargas.
+- **Hecho cuando:** cada corte/carga real aparece una sola vez con fecha, hora
+  cuando consta, estado y archivos reales; expandir muestra nombres/huellas;
+  sin cargas se ve estado; permisos y paginación/filtros aprobados funcionan.
+- **Verificación:** pruebas con cargas y repeticiones/correcciones en base
+  temporal, permisos y ausencia de datos de ejemplo; navegador comparando la
+  pestaña `Cortes cargados`; suite y checks.
+
+### T21 — `Configuración → Metas del área`
+
+- [ ] **Bloqueada:** requiere spec v0.9 aprobada y D12 resuelta. Una sola
+  tarea en `task/tablero-T21`.
+- **Fuente:** `spec.md` R22, C19; maqueta, `Configuración → Metas del área` y
+  modal de edición.
+- **Alcance:** editar solo Local con `PerfilLocal`, `ParametroLocal`,
+  `CambioLocal` y `metas_local.py`: componentes `2W`/`4W`/`OLVA`, meta diaria,
+  excepciones por fecha, proyecciones horarias e historial. POST con permiso y
+  CSRF; estados sin meta; admin de Django permanece como respaldo.
+- **Sección de la maqueta:** `Configuración` → pestaña `Metas del área`,
+  tabla mensual de Local, componentes y modal de edición.
+- **No incluye:** metas de Recepción/HUB, metas por trabajador, cálculo
+  automático de proyecciones, migrar datos del piloto ni retirar admin.
+- **Hecho cuando:** los valores y el historial coinciden con `metas_local.py`
+  y con el admin; guardar una excepción solo cambia las horas necesarias;
+  permiso/CSRF y errores no escriben.
+- **Verificación:** pruebas de vista/POST con base temporal, comparación con
+  `metas_local.py` y admin, permisos y casos sin meta; contraste en navegador
+  con `Metas del área`; suite y checks.
+
+### T22 — Pantalla HUB
+
+- [ ] **Bloqueada:** requiere T14 implementada y revisada, spec v0.9 aprobada y
+  decisión sobre el alcance de pantalla/permisos. Una sola tarea en
+  `task/tablero-T22`.
+- **Fuente:** `spec.md` §2.4, R19, C20; maqueta, vista `hub` (sin resumen
+  diario ni detalle diario en el ejemplo).
+- **Alcance:** presentar HUB con el estado y resumen diario real aprobado de
+  v0.6 (una vez T14) o un estado explícito de pendiente; no publicar resumen
+  ni detalle diario no aprobados.
+- **Sección de la maqueta:** `HUB` y su estado «sin resumen diario disponible».
+- **No incluye:** pendientes, porcentajes, SLA, serie horaria, ampliación de
+  permisos ni cifras de ejemplo.
+- **Hecho cuando:** sin T14/datos muestra estado y no inventa totales; con T14
+  y datos autorizados muestra solo el resumen aprobado y sus permisos; lectores
+  sin autorización no reciben cifras.
+- **Verificación:** pruebas de vista con fixtures de T14, ausencia y permisos;
+  contraste en navegador con `hub`; suite y checks.
+
+### T23 — Resumen mensual de despacho PBIX
+
+- [ ] **Bloqueada:** requiere D13 resuelta y fuente/reglas aprobadas. Una sola
+  tarea en `task/tablero-T23`.
+- **Fuente:** `spec.md` R23, C20; maqueta, `Resumen mensual de despacho` y
+  `detail-prod`.
+- **Alcance:** implementar las tres tarjetas mensuales, selector de mes y
+  detalle diario solo cuando exista fuente y fórmula aprobadas; conservar
+  procedencia, estados sin dato y validación contra controles reales.
+- **Sección de la maqueta:** `overview` (`Local Lead`, `HUB Lead`, `Producción
+  Local`) y `detail-prod`/detalle diario.
+- **No incluye:** el modo demo, cifras/metas del ejemplo, leer PBIX en cliente
+  ni publicar sin regla aprobada.
+- **Hecho cuando:** los valores coinciden con los controles aprobados y se
+  distingue cero de sin dato; sin fuente se muestra estado pendiente.
+- **Verificación:** casos de control contra la fuente aprobada en base temporal,
+  meses vacíos/errores y contraste en navegador con la maqueta; documentar
+  límites de datos.

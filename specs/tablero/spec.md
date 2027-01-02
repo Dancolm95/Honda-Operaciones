@@ -1,10 +1,17 @@
 # Especificación — TABLERO (dashboard operativo)
 
 **ID:** TABLERO
-**Versión:** 0.8 (avance de Local por corte)
-**Estado:** **aprobada explícitamente por Daniel el 29-dic-2026** para T16.
-Se conservan las aprobaciones y el estado de las tareas anteriores. La
-validación operativa con cortes SAP reales (D10) sigue pendiente.
+**Versión:** 0.9 (pantallas de área e histórico según maqueta — borrador)
+**Estado:** **borrador; requiere aprobación explícita.** La v0.8 sigue siendo
+la última versión aprobada (Daniel, 29-dic-2026) para T16 y se conserva como
+historial. Se conservan las aprobaciones y el estado de las tareas anteriores.
+La validación operativa con cortes SAP reales (D10) sigue pendiente.
+La v0.9 propone únicamente la presentación de Local, Recepción y HUB, el
+modal de carga, el histórico de cortes y la pantalla de metas conforme a la
+[maqueta](../../docs/maqueta/Maqueta-Honda-Desempeno-General.html), sin
+cambiar cálculos aprobados ni implementar código. Ver el
+[inventario](../inventario_rediseno_maqueta.md) y el
+[ADR 0003](../../docs/adr/0003-rediseno-maqueta.md).
 **Aprobación anterior:** v0.7 **aprobada explícitamente por Daniel el 29-dic-2026**, incluido el
 recorte de la primera entrega a pendientes de packing por corte (T15).
 D09–D10 siguen abiertas para la paridad y la evolución intradía.
@@ -26,7 +33,7 @@ de las tareas. La v0.2 había sido aprobada el 21-dic-2026 (recorte MVP: dos
 tableros, cinco crudos, parámetros mensuales y fórmulas fijas). La v0.3
 incorpora la instrucción textual de Daniel del 21-dic-2026 sobre presentación
 de números.
-**Última actualización:** 2026-12-29
+**Última actualización:** 2027-01-01
 
 > **Nota de alcance hasta v0.6.** El MVP prioriza el resultado visible. No es un catálogo
 > de KPI ni un motor de indicadores: son dos pantallas con fórmulas fijas sobre
@@ -118,6 +125,43 @@ según §2.3, sin aprobar las demás piezas del backlog.
 - El permiso de carga reutiliza `is_staff`. No se amplía el acceso de los
   lectores Ricardo y Anderson, confirmado para Local y Recepción en D02,
   hasta decidir explícitamente quién puede ver HUB; ver D06.
+
+### 2.4 Pantallas de área e histórico — v0.9 propuesta
+
+La maqueta fija estructura, jerarquía e interacciones; sus cifras, archivos,
+operarios, fechas y estados son ejemplos y no reglas. La propuesta:
+
+- **Local:** pantalla de área con estado, snapshot y botón de carga horaria
+  según maqueta (`local`, `cargar/actualizar`), conservando los indicadores
+  aprobados de §6.1, la evolución horaria de §7.7, las tablas por colaborador,
+  pendientes T15 y metas/proyecciones. No se pierde ningún cálculo al
+  rediseñar; el detalle diario muestra lo que exista de forma verificable.
+- **Recepción:** pantalla de área con snapshot, seis cifras aprobadas, estado
+  de completitud, `Base pendiente` y actualización diaria, conservando la tabla
+  de planificación por factura y parámetros de §6.2.
+- **HUB:** pantalla con el estado y el resumen diario aprobado de v0.6 solo
+  cuando T14 esté implementado y revisado; sin resumen diario y sin detalle
+  diario mientras no existan datos y reglas. No se publican cifras de ejemplo.
+- **Cargar SAP:** el formulario existente de `carga_tablero.py` se presenta en
+  el modal `Cargar Excel SAP` con pestañas `Local por hora` y `Recepción
+  diaria`, fecha, hora de extracción, cinco archivos y `Base` opcional,
+  conservando validación, rechazo atómico, huellas, permisos e historial.
+- **Detalle diario:** gráfico/tabla de los cortes reales de Local y Recepción
+  con selección de día; HUB y el detalle mensual PBIX quedan bloqueados por
+  T14 y D13. El modo demo de la maqueta no se implementa.
+- **Histórico → Cortes cargados:** tabla de cortes y archivos de origen reales
+  de `CargaTablero`/`ArchivoTablero`, con detalle expandible y filtros
+  aprobados; no se inventan nombres de archivo ni cortes. El desempeño por
+  operario pertenece a PRODUCTIVIDAD v0.5.
+- **Configuración → Metas del área:** edición de metas y proyecciones de Local
+  reutilizando `PerfilLocal`, `ParametroLocal`, `CambioLocal` y
+  `metas_local.py`, con historial y estados sin meta; `admin.py` se conserva
+  como respaldo. Recepción/HUB y metas por trabajador quedan pendientes de
+  decisión.
+- **Continuidad:** las rutas `/local/`, `/recepcion/`, `/tablero/cargar/` y la
+  administración actuales conservan sus funciones hasta que la pantalla nueva
+  las reemplace con prueba de no regresión; los cálculos no se trasladan a
+  plantillas ni JavaScript.
 
 ## 3. Acceso
 
@@ -234,6 +278,11 @@ una serie histórica de extractos SAP por hora.
 | R16 (v0.6) | El total diario de HUB es la suma decimal de `# de Líneas` (`HUB-*.XLSX`, `Sheet1!E`) de las filas válidas de la versión activa, sin convertir DT a número ni tomar la cifra cacheada del libro como origen. Fecha del corte elegida por Alberto; sin archivo aceptado se muestra «sin carga». | Contraste `ZLP_75`/`Hub` del 21 y 22-12; aprobado el 28-dic-2026 |
 | R17 (v0.6) | «Corte hoy» = total del corte actual − total del día calendario anterior confirmado de HUB. La diferencia negativa se muestra tal cual; si falta el corte anterior no se publica diferencia. Los crudos diarios no se convierten en serie horaria. | `Hub!B2`, `B4`, `B5` del 22-12; negativo y ventana calendario aprobados el 28-dic-2026 |
 | R18 (v0.6) | Cada archivo HUB aceptado conserva bytes, procedencia y huella; reenvíos conservan intentos sin duplicar resultados ni reactivar una versión histórica. Una corrección del mismo corte conserva la versión anterior y deja una sola vigente por fecha. Fecha, archivo, usuario y hora de importación se registran por separado de una hora de extracción no comprobada. | Reglas de datos de `AGENTS.md`; aprobado el 28-dic-2026 |
+| R19 (v0.9, borrador) | Las pantallas de área Local, Recepción y HUB siguen la estructura, estados y acciones de la maqueta, sin publicar cifras, archivos ni fechas de ejemplo. Local y Recepción conservan íntegros los cálculos y estados de §6; HUB no muestra resumen ni detalle diario mientras T14 no esté implementado y revisado. El detalle diario solo usa cortes reales y distingue ausencia de cero. | Maqueta, vistas `local`, `recepcion`, `hub` y `detail`; D11–D12 |
+| R20 (v0.9, borrador) | El modal `Cargar Excel SAP` reutiliza `carga_tablero.py` con pestañas `Local por hora` y `Recepción diaria`, fecha, hora de extracción, cinco crudos y `Base` opcional. Conserva validación completa, rechazo atómico, permisos `is_staff`, huellas, intentos y repetición; GET no carga y los lectores no editan. | Maqueta, diálogo `Cargar Excel SAP`; R01, R06, R08, R13 |
+| R21 (v0.9, borrador) | `Histórico del área` y `Histórico → Cortes cargados` listan únicamente cortes, cargas y archivos reales aceptados (`CargaTablero`, `ArchivoTablero`, conjuntos), con fecha, hora cuando conste, estado y detalle expandible. Los filtros y columnas que no tengan fuente aprobada se omiten o muestran estado; no se copian los nombres de archivo de la maqueta. | Maqueta, `Histórico del área` y pestaña `Cortes cargados`; D11 |
+| R22 (v0.9, borrador) | `Configuración → Metas del área` edita solo los parámetros de Local reutilizando `PerfilLocal`, `ParametroLocal`, `CambioLocal` y `metas_local.py`, con componentes `2W`/`4W`/`OLVA`, excepciones por fecha, proyecciones horarias, estados sin meta y historial. No calcula metas automáticamente; `admin.py` se conserva hasta verificar la nueva pantalla. | Maqueta, `Metas del área`; R03, R05, R14; D12 |
+| R23 (v0.9, borrador) | El `Resumen mensual de despacho` y el detalle diario mensual (`Local Lead`, `HUB Lead`, `Producción Local`) no se implementan hasta que exista fuente, fórmula y validación aprobadas. Mientras tanto muestran estado pendiente explícito y nunca los ejemplos, metas, períodos ni el modo demo de la maqueta. | Maqueta, `overview` y `detail-prod`; D13 |
 
 ## 6. Cálculos fijos
 
@@ -536,6 +585,40 @@ correspondientes sigue pendiente (D10). Las pruebas sintéticas acreditan el
 comportamiento técnico, no la comparabilidad de las extracciones reales ni
 paridad con el PBIX. Fuera de fecha se pospone (D09); T15 queda intacta.
 
+### 7.8 Rediseño de pantallas e histórico v0.9 (borrador)
+
+**Enfoque.** Las pantallas nuevas reutilizan los servicios existentes de
+`tablero.py`, `carga_tablero.py`, `metas_local.py` y `panel.py`; no crean
+modelos, no trasladan cálculos a plantillas/JavaScript y no cambian las
+fórmulas de §6. `local.html` y `recepcion.html` evitan duplicar lógica:
+primero se extraen contextos/componentes reutilizables y luego se cambia la
+presentación. El gráfico de Local y el detalle diario reutilizan ECharts 6.0.0
+local y la serialización ya probada en T16.
+
+**Carga.** El modal de `Cargar SAP` reutiliza `FormularioTablero` y las
+validaciones de `carga_tablero.py`; la pestaña Local pide hora de extracción de
+la lista de R13 y la de Recepción no; los cinco crudos y `Base` son los
+mismos. No se aceptan cargas parciales nuevas ni se escribe por GET.
+
+**Histórico.** Los cortes y archivos se obtienen de `CargaTablero`,
+`ArchivoTablero` y los conjuntos existentes; no se diseña un almacén paralelo.
+El detalle expandible muestra los nombres y huellas reales y los intentos
+aceptados. El desempeño por operario se especifica en PRODUCTIVIDAD v0.5.
+
+**Metas.** La pantalla `Configuración → Metas del área` llama a las mismas
+funciones de `metas_local.py` que el admin; los POST exigen permiso y CSRF y
+registran `CambioLocal`. Antes de retirar el admin se prueban historial,
+excepciones por fecha y estados sin meta.
+
+**Comparación con el ETL anterior.** No se identificó una interfaz o pantalla
+equivalente en `docs/fase_1/proyecto_anterior/Proyecto_ETL_fuente/`; los
+antecedentes de cálculo siguen siendo los de §7.3 y §6 y no se copian
+credenciales ni arquitectura. La maqueta HTML no aporta reglas de negocio.
+
+**Límite.** Las pruebas automáticas usan base temporal y fixtures; la
+verificación visual compara con las secciones de la maqueta, no con sus
+cifras. HUB, PBIX y Turno permanecen bloqueados por sus decisiones.
+
 ## 8. Criterios de aceptación
 
 Los C01–C04 documentan la **aceptación histórica del MVP v0.4** y
@@ -560,6 +643,11 @@ packing 581 que v0.4 aceptó para el 02-12.
 | C13 (v0.7) | La vista identifica el corte y la fecha y hora de la última carga válida que alimenta el indicador. Para una fuente acumulativa confirmada, `350 → 800 → 1250` publica `1250`; una repetición, rechazo o llegada tardía no altera el valor vigente. Las vistas y permisos existentes siguen funcionando. | §7.6 | Por definir |
 | C14 (v0.7) | Para `PACKING NUEVO-2`, `-3` y `-22`, la tarjeta y el detalle concilian respectivamente en 544, 867 y 579 líneas pendientes (57, 47 y 45 filas). Solo se consulta la versión diaria vigente del corte, con origen y hora de carga verificables; una repetición no cambia cifras ni esa hora. Se distingue cero de «Sin datos» y se conservan permisos, picking/packing actuales y Recepción. | §7.6, recorte T15 | T15 |
 | C15 (v0.8) | ECharts local y la tabla coinciden en los acumulados vigentes de picking y packing. El gráfico distingue cero de una hora sin carga y el zoom no cambia los KPI. En un caso sintético, 120 a las 09:00, sin carga a las 10:30 y 180 a las 11:30 muestran un hueco y «+60 desde las 09:00». El primer punto no tiene variación; una disminución se muestra con signo negativo. Reenvíos, correcciones, cambio de día y cierres sin hora respetan §7.7. | §7.7 | T16 |
+| C16 (v0.9, borrador) | Las pantallas `Local` y `Recepción` muestran los mismos valores, metas, proyecciones, estados y tablas aprobadas que las vistas actuales para los cortes de control 21/22/02/03-12; no se pierde evolución horaria, T15, tablas por colaborador ni planificación por factura. Sin fuente se ve estado, no cero inventado. | R19; §6.1–§6.2 | T17, T18 |
+| C17 (v0.9, borrador) | El modal `Cargar SAP` ofrece las dos pestañas, fecha, hora, cinco crudos y `Base` opcional, rechaza faltantes/ilegibles sin guardar y conserva repetición, versión e historial; solo `is_staff` carga y GET no escribe. | R20; R01, R08, R13 | T19 |
+| C18 (v0.9, borrador) | `Histórico` de área y `Cortes cargados` listan solo cargas/archivos reales de la base, expanden los archivos de cada corte y muestran fecha/hora/estado sin archivos de ejemplo; filtros sin fuente aprobada no aparecen o indican pendiente. | R21; D11 | T20 |
+| C19 (v0.9, borrador) | `Configuración → Metas del área` reproduce los componentes, meta diaria, excepciones y proyecciones de Local iguales al admin y a `metas_local.py`; guarda por POST con permiso, registra historial y conserva estados sin meta. No edita Recepción, HUB ni metas por trabajador. | R22; R14 | T21 |
+| C20 (v0.9, borrador) | HUB no muestra resumen ni detalle diario hasta T14 y decisión de datos; el bloque mensual PBIX y su detalle muestran estado pendiente sin cifras, metas ni modo demo de la maqueta. | R19, R23; D12, D13 | T22, T23 |
 
 ## 9. Dudas y decisiones
 
@@ -576,9 +664,13 @@ packing 581 que v0.4 aceptó para el 02-12.
 | D09 (v0.7) | ¿Qué visual exacto, unidad, filtros, fecha de referencia y regla de vencimiento representan cada indicador operativo de Local? | Define qué se cuenta, cómo se clasifica y qué se acepta contra el PBIX. | **Abierta y pospuesta:** no bloquea el avance de picking y packing de T16. |
 | D10 (v0.7) | ¿Qué ventana y momento de extracción cubre cada fuente? ¿Hay cortes intradía comparables de Local? | Condiciona la validación operativa del gráfico, no la prueba técnica en aislamiento propuesta para T16. | **Parcialmente aclarada:** Daniel confirmó los cinco Excel por envío y mantener las diez horas fijas. Faltan dos cortes SAP comparables del mismo día para verificar ventana, hora y acumulados. |
 
+| D11 (v0.9) | ¿Qué columnas, filtros, agrupaciones y permisos tiene el histórico de cortes y archivos de origen, y cómo se corresponde con `/local/`, `/recepcion/` y `/tablero/cargar/`? | Maqueta, `Histórico del área` y `Cortes cargados`; PANEL D11 | **Bloquea T20 y la navegación asociada.** |
+| D12 (v0.9) | ¿La pantalla `Metas del área` sustituye gradualmente al admin o convive con él? ¿Qué permisos de edición (solo `is_staff`/Alberto), qué verificaciones y qué alcance por área se aprueban? | Maqueta, `Configuración → Metas del área`; `metas_local.py` | **Bloquea T21; Local tiene datos reutilizables, Recepción/HUB no.** |
+| D13 (v0.9) | ¿Qué fuente, modelo y regla de período/agregación/detalle diario corresponden al `Resumen mensual de despacho` (`Local Lead`, `HUB Lead`, `Producción Local`) y al `REPORTE HDP_V3.pbix`? | Maqueta, `overview` y `detail-prod`; PANEL D12 | **Bloquea T23; no usar cifras del ejemplo.** |
+
 Los estados de D03–D05 reflejan el momento de aprobación de v0.5;
 T10 y T11 se implementaron después. D06–D08 corresponden solo al
-incremento aprobado v0.6.
+incremento aprobado v0.6. D11–D13 corresponden al borrador v0.9.
 
 ## 10. Historial de cambios
 
@@ -603,3 +695,4 @@ incremento aprobado v0.6.
 | 2026-12-29 | 0.7 (recorte aprobado) | Daniel aprueba adelantar la consulta de líneas pendientes de packing por corte con la lógica existente. T15 no implementa vencimiento, gráfico intradía ni paridad con el PBIX. | Daniel / OpenCode |
 | 2026-12-29 | 0.8 (borrador) | Propone ECharts para picking y packing acumulados y variación entre cortes; mantiene cinco Excel, horas fijas y la ingesta vigente. Fuera de fecha queda para después. T16 no está habilitada hasta la aprobación. | Daniel / OpenCode |
 | 2026-12-29 | 0.8 (aprobada) | Daniel aprueba explícitamente el alcance de T16 y C15. Antigravity implementará tras integrar los documentos en `main` limpio. D10 sigue pendiente para la validación operativa. | Daniel / OpenCode |
+| 2027-01-01 | 0.9 (borrador) | Propone pantallas de área, modal de carga, histórico de cortes y metas según la maqueta, reutilizando cálculos y modelos existentes. Añade R19–R23, C16–C20 y D11–D13; mantiene aprobadas las reglas anteriores y bloquea HUB/PBIX hasta sus decisiones. | OpenCode |

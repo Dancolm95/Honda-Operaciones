@@ -1,0 +1,668 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Honda Operación · Inicio de Alberto</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#17243b;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}header,nav,article,dialog{background:white}header{border-bottom:1px solid #d9e2ef}.wrap,main{max-width:1190px;width:94%;margin:auto}header .wrap,.row,.menu,.kit,.key{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.between{justify-content:space-between}header .wrap{min-height:74px}header img{width:84px}header strong{border-left:1px solid #ccd8e9;padding-left:16px}.id{margin-left:auto}.avatar{background:#e5edff;color:#224cb2;border-radius:50%;padding:8px;font-weight:700}nav{border-bottom:1px solid #dbe4ef}.menu{gap:0}.menu button{padding:14px 18px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none}.menu button.active{color:#174fbb;border-color:#2565db}button,select,input{font:inherit}button,select{cursor:pointer}button{background:white;border:1px solid #c9d6e9;border-radius:8px;padding:8px 13px;color:#214371;font-weight:600}button:hover,button:focus-visible{background:#eef4ff}.primary{background:#245bd1;color:white;border-color:#245bd1}.primary:hover{background:#1949ae}button:focus-visible{outline:3px solid #75a0f1}main{padding:30px 0 40px}.kit{gap:8px}.title{margin-bottom:21px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px}h2{font-size:20px}h3{font-size:16px}.muted,small,footer{color:#51637b}.grid{display:grid;grid-template-columns:1.12fr 1fr;gap:18px}article{padding:24px;border:1px solid #dae4ee;border-radius:15px;box-shadow:0 4px 14px #142e5c06}article+article.lower, .lower{margin-top:17px}.tag{font-size:12px;color:#315378;background:#eff4fa;padding:4px 8px;border-radius:7px}figure{margin:19px 0}.metric{margin:14px 0}.metric b{font-size:20px}.track{background:#edf2f7;height:14px;border-radius:5px;overflow:hidden;margin-top:5px}.track div{height:100%;border-radius:5px}.circle{background:conic-gradient(#2565db 0 62.68%,#dce5f4 62.68%);border-radius:100%;height:146px;width:146px;display:grid;place-items:center}.circle b{height:108px;width:108px;border-radius:100%;background:white;display:grid;place-content:center;font-size:27px}.key{justify-content:space-evenly}.numbers{display:grid;gap:5px}.numbers b{font-size:19px}.numbers small{display:block}.border{border-top:1px solid #e1e8f0;margin-top:17px;padding-top:14px}.table{width:100%;border-collapse:collapse}th,td{padding:11px 5px;border-bottom:1px solid #e2e9f2;text-align:left}.scroll{overflow:auto}label{display:block;font-weight:600;margin:9px 0}input,select{padding:7px;max-width:100%;border:1px solid #c4d0e0;border-radius:6px}dialog{width:min(620px,94vw);max-height:85vh;overflow:auto;border:1px solid #c9d5e5;border-radius:16px;padding:23px;color:inherit}dialog::backdrop{background:#12274065}footer{font-size:13px;margin-top:16px}.tools{margin-top:15px}.shellB{display:grid;grid-template-columns:185px minmax(0,1fr);gap:20px}.side{border:0;background:transparent}.side .menu{align-items:stretch;flex-direction:column}.side button{text-align:left;border:0;border-radius:8px}.side button.active{background:#e0eafd}.side h3{margin:5px 0 12px}.fields{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.fields input{width:100%}.fine{font-size:13px;margin-top:12px}.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.kpis b{display:block;font-size:20px}
+@media(max-width:800px){.grid,.shellB{grid-template-columns:1fr}.side .menu{flex-direction:row;flex-wrap:wrap}.menu button{padding:9px}.title{align-items:start}.key{justify-content:flex-start}.id{font-size:13px}.fields{grid-template-columns:1fr}article{padding:17px}h1{font-size:25px}.wrap,main{width:94%}}
+
+.mband{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.mband h1{font-size:27px}.mband label{font-size:13px;color:#52647b}.mband select{font:600 14px system-ui;background:#fff;color:#183956;padding:9px 12px;border-color:#bacce2;margin-left:6px}
+.monthcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.monthcards article{border-top:3px solid #2158b8;padding:17px 20px}.monthcards h2{font-size:18px}.big{display:block;font-size:33px;letter-spacing:-1.5px;line-height:1.45}.pair{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:12px 0}.pair small{display:block}.pair strong{display:block;font-size:17px}.splitbar{height:8px;border-radius:4px;overflow:hidden;background:#ebc7b2;display:flex;margin-bottom:7px}.splitbar span{background:#1d7d75}.mfoot{font-size:13px;color:#40556e}.lasthead{margin-top:25px}.lasthead h2{font-size:23px}.empty{margin:10px 0;color:#52647b}.prodrow{background:#edf2fa}.prodrow span{background:#315ca9}.monthnote{font-size:12px;color:#536278;margin-top:8px}
+@media(max-width:760px){.monthcards{grid-template-columns:1fr}.monthcards article{padding:15px}.big{font-size:27px}.pair{margin:5px 0}}
+.sim{padding:9px 12px;color:#614616;background:#fff4d9;border-radius:8px;margin-bottom:14px}.snapshot{display:flex;gap:14px;align-items:center}.snapshot strong{font-size:27px;margin-left:auto}.snapshot strong small{font-size:13px}.dot{height:14px;width:14px;border-radius:50%;background:#137263}.dot.packing{background:#2565db}.shift th{font-size:12px;color:#536781}.sub{display:block}.meter{width:72px;height:5px;background:#e4eaf4;border-radius:5px}.meter i{display:block;height:100%;background:#2565db;border-radius:5px}.pill{display:inline-block;background:#eef2f8;color:#34526c;border-radius:6px;padding:3px 7px;font-size:12px}.complete{background:#dbf2e8;color:#136347}.ops{display:flex;gap:5px}.act{font-size:13px;padding:6px 10px}.title .act{background:#245bd1;color:white;font-size:15px;padding:8px 15px}.journal{padding:0;list-style:none}.journal li{display:flex;gap:22px;border-top:1px solid #dbe3ed;padding:10px 0;overflow-wrap:anywhere}.scroll{overflow-x:auto}.shift{min-width:790px}#shiftform select,#shiftform textarea,#shiftform input{display:block;width:100%;margin-top:4px}#shiftform textarea{font:inherit;border:1px solid #c4d0e0;padding:9px;min-height:72px;border-radius:6px}#err{color:#9d2a1a;margin:12px 0}.staffmetrics{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.staffmetrics b{display:block;font-size:30px}.staffmetrics article{padding:16px 22px}.code{display:inline-block;background:#eef3f9;border:1px solid #d7e3f0;border-radius:5px;padding:3px 7px;margin:2px 3px 2px 0;color:#214e84}.check{font-size:14px;font-weight:400}#staffForm label{display:block;margin:15px 0}#staffForm input{display:block;width:100%;margin-top:4px}#staffError{color:#9d2a1a;margin:10px 0}.title [data-reg="add"]{background:#245bd1;color:white;font-size:15px;padding:8px 15px}
+@media(max-width:650px){.staffmetrics{grid-template-columns:1fr;gap:8px}.staffmetrics article{display:flex;align-items:center;justify-content:space-between}.journal li{display:block}}
+
+.drill{cursor:pointer;transition:box-shadow .15s}.drill:hover{box-shadow:0 4px 18px #15377820}.drill:focus-visible{outline:3px solid #3978db;outline-offset:2px}.drilllink{display:block;color:#194fbd;font-size:13px;font-weight:650;border-top:1px solid #e1e8f0;padding-top:9px;margin-top:12px}.filters{display:flex;gap:20px;align-items:end;flex-wrap:wrap;margin:14px 0}.filters label{margin:0;flex:1;min-width:160px}.filters select{display:block;width:100%;margin-top:5px}.historytabs{display:flex;gap:8px;margin-bottom:18px}.positive{color:#126b59}.negative{color:#a33c2e}.source{color:#50637d;font-size:13px;margin:12px 0}.detailchart{height:340px;width:100%;margin-top:18px}.dayinfo{padding:12px;background:#f1f5fa;border-radius:8px;color:#294768;margin-top:12px}.table small{display:block}@media(max-width:650px){.kpis{grid-template-columns:1fr}.detailchart{height:290px}.filters{gap:8px}}
+
+.summarychart{width:100%;height:205px;margin:4px 0 8px}.monthcards .pair{min-height:64px;margin:10px 0 0}.monthcards .big{font-size:29px}.monthcards .mfoot{font-size:12px;min-height:34px}.monthcards .drilllink{margin-top:8px}.snapshotchart{width:100%;height:186px}.recepcionrow{justify-content:center;gap:22px;flex-wrap:nowrap;min-height:186px}#receptionSnapshot{width:47%;height:186px;flex-shrink:0}.turn-progress{width:76px;height:8px}
+@media(max-width:760px){.summarychart{height:205px}.recepcionrow{gap:10px}.snapshotchart{height:186px}.monthcards .mfoot{min-height:0}}
+
+.home-brand{display:inline-flex;align-items:center;gap:12px;color:#50617b;text-decoration:none;font-size:13px;font-weight:600;border-radius:6px}.home-brand:hover{color:#174fbb}.home-brand.active{color:#174fbb}.home-brand:focus-visible{outline:3px solid #75a0f1;outline-offset:5px}.view-switch{font-size:11px;color:#51637b;font-weight:400;margin:0}.view-switch select{display:block;font-size:12px;padding:4px 6px;margin-top:2px;background:#fff;color:#17243b}#mainMenu button:focus-visible{outline:3px solid #75a0f1;outline-offset:-3px}
+@media(max-width:650px){header .wrap{gap:10px}.home-brand{gap:6px}.home-brand img{width:62px}header .id{margin-left:0}.view-switch{margin-left:auto}header .avatar{display:none}}
+.file-panel{background:#f4f7fc;border:1px solid #dce5f1;border-radius:10px;padding:17px;margin:5px 0 12px}.source-table{margin-top:10px}.source-table code{font-size:13px;overflow-wrap:anywhere}.source-table th{font-size:12px}.cut-files-row[hidden]{display:none}.cut-files-row>td{padding:0;border:0}@media(max-width:650px){.file-panel{padding:12px}.source-table code{font-size:12px}}
+
+.top-three{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:16px}.top-three article{padding:15px;border-radius:10px;box-shadow:none}.top-three h2{font-size:16px}.podium{list-style:none;margin:12px 0 0;padding:0}.podium li{display:flex;gap:9px;align-items:center;padding:10px 0;border-top:1px solid #e1e8f0}.podium li strong{margin-left:auto;white-space:nowrap;color:#145e53;font-size:16px}.podium small{font-size:11px}.rank-number{display:grid;place-items:center;width:27px;height:27px;flex-shrink:0;border-radius:50%;background:#e1ecff;color:#194eab;font-weight:700}.ranking-table{min-width:1050px}.ranking-table th{font-size:12px}.ranking-table td{font-size:13px}
+@media(max-width:650px){.top-three{grid-template-columns:1fr}}
+</style>
+<header><div class="wrap"><a href="#inicio" data-action="resumen" class="home-brand" aria-label="Ir al inicio"><img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iQ2FwYV8yIiBkYXRhLW5hbWU9IkNhcGEgMiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB2aWV3Qm94PSIwIDAgNjk3LjYxIDMxMS4xNSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogIzFjMWMxYzsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBmaWxsOiAjMjI0OWYyOwogICAgICB9CiAgICA8L3N0eWxlPgogIDwvZGVmcz4KICA8ZyBpZD0iVGV4dG8iPgogICAgPGc+CiAgICAgIDxnPgogICAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTAsMjgyLjQ2YzEwLjYyLTI2LjA4LDIzLjkxLTUwLjksMzUuOTItNzYuMzIsMTMuNjItMjguODQsMjcuNi01Ny41MSw0MS40My04Ni4yNiwuMzMtLjY4LC43LTEuMzQsMS4yNi0yLjQyLDIsNi4wNiwzLjg3LDExLjY5LDUuNzIsMTcuMzIsNS45MSwxNy45OCwxMS44LDM1Ljk2LDE3Ljc3LDUzLjkzLC42MSwxLjgzLC40NiwzLjMzLS4zMyw1LjA5LTE2LjcxLDM2Ljk5LTMzLjM3LDczLjk5LTQ5Ljk2LDExMS4wMy0uOTQsMi4xLTEuOTQsMy00LjQxLDIuOTQtNy45Mi0uMi0xNS44NS0uMDYtMjMuNzgtLjA4LTEyLjI0LS4wMy0yMC4zNy02LjUyLTIzLjE2LTE4LjQ0LS4wNi0uMjYtLjMtLjQ4LS40NS0uNzIsMC0yLjAyLDAtNC4wNCwwLTYuMDZaIi8+CiAgICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMTkwLjUzLDMwOS44NmMtOC44NywxLjY1LTE3Ljc4LDEuODUtMjYuNTgtLjE1LTcuMDItMS42LTEyLjEyLTYuMTUtMTUuMTQtMTIuNS0zLjE5LTYuNy01LjgtMTMuNy04LjM4LTIwLjY3LTIwLjE3LTU0LjUxLTM3LjQxLTExMC4wMS01NS40Mi0xNjUuMjUtLjI3LS44NC0uMjEtMi4zMywuMzMtMi44MSwxMS45My0xMC43LDI1LjcxLTE0LjQ2LDQxLjIyLTkuOTYsOS41LDIuNzYsMTUuMyw5Ljg1LDE4Ljg0LDE4LjczLDUuODYsMTQuNywxMS41OSwyOS40NiwxNy4xNSw0NC4yOCw5LjQyLDI1LjEzLDE4LjY3LDUwLjMzLDI3Ljk5LDc1LjUsLjI0LC42NCwuNTEsMS4yOCwuNzksMiw0LjkxLTcuMTYsOS41NS0xNC4zNCwxNC42LTIxLjIyLDIyLjQ1LTMwLjU2LDQ1LjAxLTYxLjAzLDY3LjU1LTkxLjUyLDQuOTgtNi43NCw5LjcyLTEzLjY5LDE2LjI2LTE5LjEzLDEwLjA2LTguMzUsMjEuNTctMTEuOTIsMzQuNDgtOS45NCwxMy4yLDIuMDIsMjIuMDcsMTAuOTksMjQuMTIsMjQuMjgsMS40MSw5LjEyLDIuMjYsMTguMzMsMy4zMSwyNy41MSwxLjUyLDEzLjI3LDMsMjYuNTQsNC40OSwzOS44MSwxLjMxLDExLjY1LDIuNiwyMy4zLDMuOTEsMzQuOTUsMS4zNCwxMS44OCwyLjY5LDIzLjc2LDQuMDIsMzUuNjQsMS4zMSwxMS43MywyLjYxLDIzLjQ2LDMuOTIsMzUuMTksLjQ3LDQuMjQsLjk2LDguNDgsMS40NiwxMi45MWgtNjQuMDdjLTMuNzItNDIuNjYtOS40My04NS4yMi0xMC44NC0xMjguNTMtLjQ5LC41Ny0uODgsLjk1LTEuMTksMS4zOS0yNS40NSwzNi40Mi01MC44MSw3Mi45Mi03Ni40NCwxMDkuMjEtMy42Myw1LjE0LTguNTMsOS40LTEzLDEzLjkxLTEuMjcsMS4yOC0zLjEsMi4wMi00LjY3LDMuMDEtLjE3LC4wOS0uMzQsLjE4LS41MSwuMjYsMCwwLTIuMzMsMS4xMy00LjUyLDEuOTUtMS44NCwuNjktMy41OSwxLjA5LTMuNywxLjE1WiIvPgogICAgICAgIDxnPgogICAgICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNTk4LjQ1LDE1My43MmMtLjY1LTMuOTYtMS03Ljk5LTEuOTQtMTEuODgtMi41NS0xMC40OC03LjI0LTE5LjgzLTE1LjI4LTI3LjI3LS4xNy0uMTYtLjM1LS4zMy0uNTItLjQ5LDAsMCwwLDAsMCwwLTUtNC45My0xMC45Ni04LjMtMTcuNDctMTAuNzgtNy43OC0yLjk3LTE1Ljg5LTQuMTYtMjQuMi00LjM5LTUyLjgxLC4wMS0xMDUuNjUsLjAyLTE1OC40OCwuMDMtMS4wMSwwLTIuMDEsLjA3LTMuMDIsLjExLDAsMCwuMDYsMCwuMDYsMC0xLjcyLS4wMy0xLjc2LDEuMTgtMS43NiwyLjQsLjAyLDYuMjItLjE1LDEyLjQ1LC4xMywxOC42NiwuMzMsNy4yLDIuNTYsMTMuODgsNi45MywxOS42OSw0LjYxLDYuMTMsMTAuNTcsOS4zOSwxOC41Miw5LjM2LDQzLjY5LS4xMiw4Ny4zOC0uMDYsMTMxLjA2LS4wNiwxLjI0LDAsMi40OS0uMDIsMy43MywuMDYsOS4wNCwuNTQsMTUuMDgsNS4xNCwxNi43NSwxMy4xMywyLjcxLDEyLjk0LTMuMzgsMzAuOTgtMjQuNTQsMzEtMzQuNzUsLjA0LTY5LjUsMC0xMDQuMjUsLjAzLTIuNjMsMC01LjI5LC4xNC03Ljg5LC41Mi0xMy4xMiwxLjk1LTIzLjMyLDExLjU1LTI2LjA3LDI0LjU2LTEuNTcsNy40NC0yLjk4LDE0LjkxLTQuNDQsMjIuMzgtLjExLC41Ni0uMDEsMS4xNi0uMDEsMS44OGgxLjc2YzQzLjUzLDAsODcuMDcsLjAzLDEzMC42LS4wMiwxMy45Mi0uMDEsMjcuMzgtMi40NiwzOS44NC04LjkyLDIzLTExLjkyLDM1LjIzLTMxLjQ3LDM5LjUzLTU2LjUyLC40OS0yLjg1LC45My01LjcxLDEuNC04LjU2di0xMy45OWMtLjE1LS4zMS0uMzktLjYxLS40NC0uOTNaIi8+CiAgICAgICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik00NDMuNiwyNTQuNTdjLTEuMjQtLjM4LTIuNi0uNDktMy45LS41LTcuMjMtLjA1LTE0LjQ1LS4wMi0yMS42OC0uMDItNy4zOCwwLTE0Ljc3LS4wMS0yMi4xNSwwLTQuMjMsLjAxLTcuNywxLjY4LTEwLjMsNS0xLjc5LDIuMjgtMi4zNyw0LjgxLTEuMzIsNy42NCw0LjE2LDExLjE5LDguMjgsMjIuMzgsMTIuNCwzMy41OCwuODksMi40MSwyLjU5LDMuODEsNS4xLDQuMjMsNC41NSwuNzUsOC4yLS45OCwxMS4yNS00LjIyLDEwLjYtMTEuMjYsMjEuMjItMjIuNSwzMS43Ni0zMy44MiwxLjE4LTEuMjcsMi4xNS0yLjg5LDIuNzEtNC41MiwxLjEtMy4xOC0uNjYtNi40LTMuODctNy4zOFoiLz4KICAgICAgICA8L2c+CiAgICAgICAgPHBvbHlnb24gY2xhc3M9ImNscy0xIiBwb2ludHM9IjM3Ny41NSA5OS4wNSAzNzcuNjEgOTkuMDUgMzc3LjU4IDk4LjkxIDM3Ny41NSA5OS4wNSIvPgogICAgICA8L2c+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMiIgZD0iTTYzMy45Niw1Ljg3bDEuNzQsNy4xMWM1LjkxLDI0LjE2LDI0Ljc3LDQzLjAyLDQ4LjkzLDQ4LjkzbDcuMTEsMS43NGM3LjgzLDEuOTEsNy44MywxMy4wNCwwLDE0Ljk2bC03LjExLDEuNzRjLTI0LjE2LDUuOTEtNDMuMDIsMjQuNzctNDguOTMsNDguOTNsLTEuNzQsNy4xMWMtMS45MSw3LjgzLTEzLjA0LDcuODMtMTQuOTYsMGwtMS43NC03LjExYy01LjkxLTI0LjE2LTI0Ljc3LTQzLjAyLTQ4LjkzLTQ4LjkzbC03LjExLTEuNzRjLTcuODMtMS45MS03LjgzLTEzLjA0LDAtMTQuOTZsNy4xMS0xLjc0YzI0LjE2LTUuOTEsNDMuMDItMjQuNzcsNDguOTMtNDguOTNsMS43NC03LjExYzEuOTEtNy44MywxMy4wNC03LjgzLDE0Ljk2LDBaIi8+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=" alt="MP360"></a><strong>Honda Operación</strong><span class="id" id="profileName">Alberto · Operaciones</span><label class="view-switch">Vista de maqueta<select id="previewRole" aria-label="Vista de maqueta"><option value="alberto">Alberto</option><option value="lector">Solo consulta</option></select></label><span class="avatar" id="profileAvatar">A</span></div></header><nav aria-label="Navegación principal"><div class="wrap menu" id="mainMenu"></div></nav>
+<main><div id="page"></div><footer>Maqueta de Alberto · Resumen mensual de referencia y último corte operativo con períodos independientes.</footer></main>
+<dialog><div class="row between"><h2 id="dt"></h2><button onclick="this.closest('dialog').close()">Cerrar</button></div><div id="db"></div></dialog>
+<script type="text/plain" id="echarts-license">
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+
+
+
+
+========================================================================
+Apache ECharts Subcomponents:
+
+The Apache ECharts project contains subcomponents with separate copyright
+notices and license terms. Your use of the source code for these
+subcomponents is also subject to the terms and conditions of the following
+licenses.
+
+BSD 3-Clause (d3.js):
+The following files embed [d3.js](https://github.com/d3/d3) BSD 3-Clause:
+    `/src/chart/treemap/treemapLayout.ts`,
+    `/src/chart/tree/layoutHelper.ts`,
+    `/src/chart/graph/forceHelper.ts`,
+    `/src/util/number.ts`
+See `/licenses/LICENSE-d3` for details of the license.
+</script>
+<script src="../../src/honda_operacion/static/vendor/echarts-6.0.0/echarts.min.js"></script>
+<script>
+let previewRole='alberto',configPane='operarios';
+const canEdit=()=>previewRole==='alberto';
+const editActions=['turno','operarios','config','config-operarios','config-metas','metas','carga','cargaLocal','cargaRec'];
+const byArea=false;const $=q=>document.querySelector(q);const btn=(t,a,primary=false)=>!canEdit()&&editActions.includes(a)?'':'<button class="'+(primary?'primary':'')+'" data-action="'+a+'">'+t+'</button>';
+const row=(a,b)=>'<div class="row between">'+a+b+'</div>';
+const heading=(t,s,tools='')=>'<div class="title row between"><div><h1>'+t+'</h1><p class="muted">'+s+'</p></div><div class="kit">'+tools+'</div></div>';
+const local='<article>'+row('<h2>Despacho Local</h2>','<span class="tag">22 dic · 18:00</span>')+'<p class="muted">Líneas acumuladas del corte</p><div id="localSnapshot" class="snapshotchart" role="img" aria-label="Picking 950 líneas y packing 770 líneas"></div><div class="border row between"><span>Meta diaria pendiente</span>'+btn('Ver Local','local')+'</div></article>';
+const rec='<article>'+row('<h2>Recepción</h2>','<span class="tag">22 dic · Diario</span>')+'<p class="muted">Avance del plan mensual</p><div class="row recepcionrow"><div id="receptionSnapshot" role="img" aria-label="8.075 líneas avanzadas y 4.807 pendientes de 12.882 líneas del plan"></div><div class="numbers"><span><small>Plan del mes</small><b>12.882</b></span><span><small>Avanzadas</small><b>8.075</b></span><span><small>Pendientes</small><b>4.807</b></span></div></div><div class="border row between"><small>Líneas al último corte completo</small>'+btn('Ver Recepción','recepcion')+'</div></article>';
+const cutSources=[
+ ['3001','3001-22.xlsx'],
+ ['3005','3005-22.XLSX'],
+ ['PACKING NUEVO','PACKING NUEVO-22.XLSX'],
+ ['PENDIENTES','PENDIENTES-22.XLSX'],
+ ['RESUMEN EXPORTACION','RESUMEN EXPORTACION-22.XLSX']
+];
+const history=(area='Todas')=>'<div class="scroll"><table class="table"><thead><tr><th>Área</th><th>Fecha del corte</th><th>Extracción</th><th>Detalle</th><th>Origen</th></tr></thead><tbody>'+[
+ ['Local','18:00','950 picking · 770 packing','local'],
+ ['Recepción','Cierre diario','8.075 avanzadas · 4.807 pendientes','recepcion']
+].filter(r=>area==='Todas'||r[0]===area).map(r=>{
+ const id='cut-files-'+r[3];
+ return '<tr><td><b>'+r[0]+'</b></td><td>22/12/2026</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td><button type="button" class="act" data-cut-files="'+id+'" aria-expanded="false" aria-controls="'+id+'">Ver archivos de origen</button></td></tr>'+
+ '<tr id="'+id+'" class="cut-files-row" hidden><td colspan="5"><section class="file-panel"><div class="row between"><div><h3>Archivos del corte de '+r[0]+'</h3><p class="muted">22/12/2026 · '+r[1]+'</p></div><span class="tag">5 archivos asociados</span></div><table class="table source-table"><thead><tr><th>Tipo de archivo</th><th>Nombre recibido</th></tr></thead><tbody>'+cutSources.map(([type,name])=>'<tr><td>'+type+'</td><td><code>'+name+'</code></td></tr>').join('')+'</tbody></table><p class="fine">Nombres consultados en el piloto. Los Excel se muestran como referencia en esta maqueta.</p></section></td></tr>';
+}).join('')+'</tbody></table></div>';
+document.addEventListener('click',e=>{
+ const button=e.target.closest('[data-cut-files]');if(!button)return;
+ const panel=document.getElementById(button.dataset.cutFiles);
+ const open=panel.hidden;panel.hidden=!open;
+ button.setAttribute('aria-expanded',String(open));
+ button.textContent=open?'Ocultar archivos':'Ver archivos de origen';
+});
+
+
+let month='2025-10';
+// Recuentos del modelo importado en REPORTE HDP_V3.pbix, por período de creación.
+const resumenMensual={
+  '2025-10':{local:{ok:1259,ng:410,pt:0},hub:{ok:34,ng:0,pt:0},produccion:{cumplen:12,dias:15}},
+  '2026-12':{local:{ok:451,ng:1,pt:73,parcial:'Última creación registrada: 11 dic 2026'},hub:null,produccion:null}
+};
+const porcentaje=valor=>valor.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2}).replace('.',',');
+const sinDatos=nombre=>'<article><h2>'+nombre+'</h2><p class="empty">Sin datos del período</p></article>';
+function lead(nombre,datos){
+ if(!datos)return sinDatos(nombre);
+ const {ok,ng,pt,parcial}=datos, actual=ok+ng?100*ok/(ok+ng):0, proyectado=ok+ng+pt?100*(ok+pt)/(ok+ng+pt):0;
+ const kind=nombre==='Local Lead'?'local':'hub';
+ return '<article><div class="row between"><h2>'+nombre+'</h2>'+(parcial?'<span class="tag">Parcial</span>':'')+'</div><div class="pair"><div><small>Actual</small><b class="big">'+porcentaje(actual)+' %</b></div><div><small>Proyectado</small><strong>'+porcentaje(proyectado)+' %</strong></div></div><div id="monthly-'+kind+'" class="summarychart" role="img" aria-label="'+ok+' OK, '+ng+' NG y '+pt+' pendientes"></div><p class="mfoot">Despachos por estado'+(parcial?' · '+parcial:'')+'</p></article>';
+}
+function tarjetaProduccion(datos){
+ if(!datos)return sinDatos('Producción Local');
+ const valor=100*datos.cumplen/datos.dias;
+ return '<article><h2>Producción Local</h2><div class="pair"><div><small>Acumulado del mes (MTD)</small><b class="big">'+porcentaje(valor)+' %</b></div></div><div id="monthly-prod" class="summarychart" role="img" aria-label="Producción y apertura por día del mes seleccionado"></div><p class="mfoot">'+datos.cumplen+' de '+datos.dias+' días registrados cumplieron</p></article>';
+}
+function monthly(){
+  const datos=resumenMensual[month];
+  return drillCard(lead('Local Lead',datos.local),'local')+drillCard(lead('HUB Lead',datos.hub),'hub')+drillCard(tarjetaProduccion(datos.produccion),'prod');
+}
+const roster=['Operario A','Operario B','Operario C','Operario D'];
+// Escenario de práctica independiente del corte del piloto.
+const shifts=[
+ {area:'Local',person:0,task:'Picking',initial:250,goal:250,done:170},
+ {area:'Local',person:1,task:'Packing',initial:200,goal:200,done:155},
+ {area:'Local',person:2,task:'Picking',initial:150,goal:150,done:150},
+ {area:'Local',person:3,task:'Packing',initial:null,goal:null,done:35}
+];
+let activity='Todas', notice='', journal=[];
+const escapeText=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const taskBtn=(label,action,index='')=>!canEdit()?'':'<button type="button" class="act" data-shift="'+action+'" data-index="'+index+'">'+label+'</button>';
+const totals=task=>shifts.filter(x=>x.task===task&&x.area==='Local').reduce((sum,x)=>sum+(x.done??0),0);
+function shiftView(){
+ const cards=['Picking','Packing'].map(t=>'<article class="snapshot"><span class="dot '+t.toLowerCase()+'"></span><div><h2>'+t+'</h2><small>Local · Atendidas al corte de las 11:30</small></div><strong>'+totals(t)+' <small>líneas</small></strong></article>').join('');
+ const rows=shifts.map((r,i)=>{
+ if(activity!=='Todas'&&activity!==r.task)return '';
+ const pct=r.goal&&r.done!==null?Math.round(100*r.done/r.goal):null;
+ const pending=r.goal===null||r.done===null?'—':Math.max(0,r.goal-r.done);
+ const state=r.goal===null?'Sin meta':r.done===null?'Sin corte':r.done>=r.goal?'Completado':'En curso';
+ const notes=journal.filter(e=>e.idx===i&&e.kind==='Justificación').length;
+ return '<tr><td><b>'+escapeText(roster[r.person])+'</b><small class="sub">'+r.area+' · '+r.task+'</small></td><td>'+ (r.initial??'—')+'</td><td><b>'+(r.goal??'—')+'</b></td><td>'+(r.done??'—')+'</td><td>'+pending+'</td><td>'+(pct===null?'—':'<b>'+pct+' %</b><div class="turn-progress" data-pct="'+pct+'" role="img" aria-label="'+pct+' por ciento de avance"></div>')+'</td><td><span class="pill '+(state==='Completado'?'complete':'')+'">'+state+'</span>'+(notes?'<small class="sub">Con justificación</small>':'')+'</td><td><div class="ops">'+taskBtn('Justificar','note',i)+(r.goal===null?taskBtn('Asignar','new',i):taskBtn('Ajustar','adjust',i))+'</div></td></tr>';
+ }).join('');
+ const logs=journal.map(e=>'<li><div><b>'+escapeText(e.kind)+'</b> · '+escapeText(roster[shifts[e.idx].person])+' · '+shifts[e.idx].task+'<small class="sub">'+escapeText(e.time)+' · Alberto</small></div><div>'+escapeText(e.change)+(e.note?'<small class="sub">'+escapeText(e.note)+'</small>':'')+'</div></li>').join('');
+ return heading('Gestionar turno','Turno de ejemplo del 22 de diciembre de 2026',taskBtn('Asignar metas del día','new'))+
+ '<p class="sim"><b>Simulación</b> · Operarios y cifras de ejemplo. Los cambios duran hasta que recargues la página.</p><section class="grid">'+cards+'</section>'+
+ '<article class="lower"><div class="row between"><div><h2>Asignación del día</h2><small>Metas y avance en líneas por operario y actividad</small></div><label>Actividad <select id="activity">'+['Todas','Picking','Packing','Creación','Reposición'].map(a=>'<option '+(activity===a?'selected':'')+'>'+a+'</option>').join('')+'</select></label></div><div class="scroll"><table class="table shift"><thead><tr>'+['Operario','Inicial','Vigente','Atendidas','Pendientes','Avance','Estado','Acciones'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div><p class="fine" role="status">'+escapeText(notice)+'</p></article>'+
+ '<article class="lower"><div class="row between"><h2>Bitácora del turno</h2><span class="tag">'+journal.length+' registros</span></div>'+(logs?'<ol class="journal">'+logs+'</ol>':'<p class="muted">Aquí verás quién registró cada asignación, ajuste o justificación.</p>')+'</article>';
+}
+function shiftModal(mode,idx){
+ if(!canEdit())return;
+ const r=idx===null?null:shifts[idx], create=mode==='new';
+ $('#dt').textContent=create?'Asignar metas del día':mode==='adjust'?'Cambiar asignación':'Registrar justificación';
+ let body='';
+ if(create)body='<label>Fecha del turno<input value="22/12/2026" readonly></label><label>Operario activo<select name="person" required>'+personOptions(r?.person??3)+'</select></label><p class="fine">La lista usa los activos del día. Las personas con varios códigos aparecen una sola vez.</p><label>Área<select name="area">'+['Local','HUB','Recepción'].map(a=>'<option '+(a===(r?.area??'Local')?'selected':'')+'>'+a+'</option>').join('')+'</select></label><label>Actividad<select name="task">'+(r?.area==='Recepción'?['Creación','Reposición']:['Picking','Packing']).map(t=>'<option '+(t===(r?.task??'Packing')?'selected':'')+'>'+t+'</option>').join('')+'</select></label>';
+ else body='<p><b>'+roster[r.person]+' · '+r.task+'</b></p><p class="muted">Meta vigente: '+(r.goal??'sin asignar')+' · Atendidas: '+(r.done??'sin corte')+'</p>';
+ if(mode!=='note')body+='<label>'+(create?'Meta inicial':'Nueva meta vigente')+' (líneas)<input type="number" name="quantity" min="1" step="1" required placeholder="Cantidad de líneas" '+(!create?'value="'+r.goal+'"':'')+'></label>';
+ if(!create)body+='<label>'+(mode==='note'?'Justificación':'Motivo del cambio')+'<textarea name="note" required maxlength="400" placeholder="'+(mode==='note'?'Ej. Apoyo en Recepción desde las 11:30':'Ej. Se redistribuyen 70 líneas por apoyo en Recepción')+'"></textarea></label>';
+ $('#db').innerHTML='<form id="shiftform">'+body+'<small>'+(mode==='note'?'La justificación se añade a la bitácora. La meta vigente se conserva.':mode==='adjust'?'El ajuste conserva la meta inicial y las líneas atendidas.':'Esta meta corresponde a la actividad elegida para el turno.')+'</small><p id="err" role="alert"></p><button class="primary">'+(mode==='note'?'Guardar justificación':create?'Asignar metas del día':'Guardar cambio')+'</button></form>';
+ $('#shiftform').onsubmit=e=>{
+ e.preventDefault();const data=new FormData(e.target),n=Number(data.get('quantity')),note=String(data.get('note')??'').trim();const fail=msg=>$('#err').textContent=msg;
+ if(mode!=='note'&&(!Number.isSafeInteger(n)||n<1))return fail('Ingresa una cantidad entera mayor que cero.');
+ if(!create&&!note)return fail('Escribe el motivo antes de guardar.');
+ let target=idx,kind,change;
+ if(create){
+ const person=Number(data.get('person')),task=data.get('task'),area=data.get('area');
+ if(!people[person]||!isActive(person,dayOfShift))return fail('Selecciona un operario activo en la fecha del turno.');
+ if(!['Local','HUB','Recepción'].includes(area)||(area==='Recepción'?!['Creación','Reposición'].includes(task):!['Picking','Packing'].includes(task)))return fail('Revisa el área y la actividad.');
+ target=shifts.findIndex(s=>s.person===person&&s.task===task&&s.area===area);
+ if(target>=0&&shifts[target].goal!==null)return fail('Ya hay una meta para esta actividad. Usa Ajustar en la fila del operario.');
+ if(target<0){target=shifts.length;shifts.push({person,area,task,initial:n,goal:n,done:null});}else Object.assign(shifts[target],{initial:n,goal:n});
+ kind='Meta inicial';change=n+' líneas asignadas';activity='Todas';
+ }else if(mode==='adjust'){if(n===r.goal)return fail('La cantidad coincide con la meta vigente.');kind='Cambio de asignación';change=r.goal+' → '+n+' líneas';r.goal=n;}
+ else {kind='Justificación';change=r.goal===null?'Sin meta asignada':'Meta vigente: '+r.goal+' líneas';}
+ journal.unshift({idx:target,kind,change,note,time:new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})});
+ notice=kind+' registrada en la bitácora.';if(mode==='adjust')notice='Cambio de asignación registrado en la bitácora.';
+ $('dialog').close();show('turno');
+ };
+ if(create)$('#shiftform select[name="area"]').onchange=e=>{
+ const tasks=e.target.value==='Recepción'?['Creación','Reposición']:['Picking','Packing'];
+ $('#shiftform select[name="task"]').innerHTML=tasks.map(t=>'<option>'+t+'</option>').join('');
+ };
+ if(!$('dialog').open)$('dialog').showModal();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-shift]');if(b)shiftModal(b.dataset.shift,b.dataset.index===''?null:Number(b.dataset.index));});
+document.addEventListener('change',e=>{if(e.target.id==='activity'){activity=e.target.value;show('turno');}});
+
+const dayOfShift='2026-12-22';
+const people=[
+ {id:0,periods:[{start:'2026-12-01',end:null}]},
+ {id:1,periods:[{start:'2026-11-01',end:null}]},
+ {id:2,periods:[{start:'2026-12-01',end:null}]},
+ {id:3,periods:[{start:'2026-12-01',end:null}]},
+ {id:4,periods:[{start:'2026-11-01',end:'2026-12-01'}]}
+];
+roster.push('Operario E');
+const bindings=[
+ {person:4,code:'SPT09680',start:'2026-11-01',end:'2026-12-01'},
+ {person:0,code:'SPT09680',start:'2026-12-01',end:null},
+ {person:1,code:'SPT09681',start:'2026-11-01',end:null},
+ {person:1,code:'SPT09701',start:'2026-12-01',end:null},
+ {person:2,code:'SPT09682',start:'2026-12-01',end:null}
+];
+let staffDay=dayOfShift, includeInactive=false, staffNotice='', staffLog=[];
+const validDay=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
+const inPeriod=(p,d)=>p.start<=d&&(!p.end||d<p.end);
+const isActive=(id,d)=>people[id].periods.some(p=>inPeriod(p,d));
+const codesFor=(id,d)=>bindings.filter(b=>b.person===id&&inPeriod(b,d)).map(b=>b.code);
+const fmt=d=>d?d.split('-').reverse().join('/'):'Vigente';
+const regBtn=(text,action,id='')=>!canEdit()?'':'<button type="button" class="act" data-reg="'+action+'" data-person="'+id+'">'+text+'</button>';
+const safe=escapeText;
+function personOptions(selected){
+ return people.filter(p=>isActive(p.id,dayOfShift)).map(p=>'<option value="'+p.id+'" '+(p.id===selected?'selected':'')+'>'+safe(roster[p.id])+' · '+safe(codesFor(p.id,dayOfShift).join(' / ')||'Sin código SAP')+'</option>').join('');
+}
+function staffView(){
+ const active=people.filter(p=>isActive(p.id,staffDay)), absentCode=active.filter(p=>codesFor(p.id,staffDay).length===0);
+ const rows=people.filter(p=>includeInactive||isActive(p.id,staffDay)).map(p=>{
+ const on=isActive(p.id,staffDay),codes=codesFor(p.id,staffDay);
+ return '<tr><td><b>'+safe(roster[p.id])+'</b></td><td><span class="pill '+(on?'complete':'')+'">'+(on?'Activo':'Inactivo')+'</span></td><td>'+(codes.length?codes.map(c=>'<code class="code">'+safe(c)+'</code>').join(' '):'<span class="muted">'+(on?'Sin código asignado':'Consultar historial')+'</span>')+'</td><td>'+regBtn('Ver ficha','profile',p.id)+'</td></tr>';
+ }).join('');
+ return heading('Operarios','Personas y códigos SAP para la asignación del turno',regBtn('Registrar operario','add'))+
+ '<p class="sim"><b>Simulación</b> · Personas y códigos ficticios. Los cambios duran hasta recargar la página.</p>'+
+ '<section class="staffmetrics"><article><small>Activos en la fecha elegida</small><b>'+active.length+'</b></article><article><small>Códigos vigentes de los activos</small><b>'+active.reduce((n,p)=>n+codesFor(p.id,staffDay).length,0)+'</b></article><article><small>Activos por vincular a SAP</small><b>'+absentCode.length+'</b></article></section>'+
+ '<article class="lower"><div class="row between"><h2>Lista de operarios</h2><div class="kit"><label>Fecha de consulta <input id="staffDay" type="date" value="'+staffDay+'"></label><label class="check"><input id="inactive" type="checkbox" '+(includeInactive?'checked':'')+'> Incluir inactivos</label></div></div><div class="scroll"><table class="table"><thead><tr><th>Operario</th><th>Estado</th><th>Códigos SAP vigentes</th><th>Detalle</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="fine" role="status">'+safe(staffNotice)+'</p></article>'+
+ '<article class="lower"><h2>Lista disponible al asignar metas</h2><p class="muted">Para el turno del '+fmt(dayOfShift)+', el selector ofrece '+people.filter(p=>isActive(p.id,dayOfShift)).length+' personas activas. Cada persona aparece una vez con sus códigos vigentes.</p></article>';
+}
+function profile(id){
+ const p=people[id],on=isActive(id,staffDay);
+ $('#dt').textContent=roster[id];
+ const employment=p.periods.map(x=>'<tr><td>'+fmt(x.start)+'</td><td>'+(x.end?fmt(x.end):'Vigente')+'</td></tr>').join('');
+ const codes=bindings.map((b,i)=>b.person!==id?'':'<tr><td><code>'+safe(b.code)+'</code></td><td>'+fmt(b.start)+'</td><td>'+(b.end?fmt(b.end):'Vigente')+'</td><td>'+(!b.end?regBtn('Cerrar vigencia','close',i):'')+'</td></tr>').join('');
+ $('#db').innerHTML='<p><span class="pill '+(on?'complete':'')+'">'+(on?'Activo':'Inactivo')+' al '+fmt(staffDay)+'</span></p><h3 class="border">Códigos SAP e historial</h3><div class="scroll"><table class="table"><tr><th>Código</th><th>Desde</th><th>Fin de vigencia</th><th></th></tr>'+codes+'</table></div>'+(!codes?'<p class="muted">Aún sin código SAP.</p>':'')+
+ '<div class="tools">'+regBtn('Asignar código SAP','code',id)+'</div><h3 class="border">Vinculación laboral</h3><table class="table"><tr><th>Fecha de ingreso</th><th>Baja a partir del</th></tr>'+employment+'</table><div class="tools">'+(p.periods.some(x=>!x.end)?regBtn('Registrar baja','deactivate',id):regBtn('Reactivar operario','reactivate',id))+'</div><p class="fine">Una baja o un cierre se aplican desde la fecha elegida. Las consultas anteriores conservan la vinculación de ese momento.</p>';
+ if(!$('dialog').open)$('dialog').showModal();
+}
+function registryModal(mode,id){
+ if(!canEdit())return;
+ if(mode==='profile')return profile(id);
+ const titles={add:'Registrar operario',code:'Asignar código SAP',close:'Cerrar vigencia del código',deactivate:'Registrar baja',reactivate:'Reactivar operario'};
+ $('#dt').textContent=titles[mode];
+ let fields='';
+ if(mode==='add')fields='<label>Nombre del operario<input name="name" required maxlength="80" placeholder="Nombre completo"></label>';
+ else fields='<p><b>'+safe(roster[mode==='close'?bindings[id].person:id])+'</b></p>';
+ if(mode==='code')fields+='<label>Código SAP<input name="code" required maxlength="30" autocomplete="off" spellcheck="false" placeholder="Código exacto de SAP"></label>';
+ if(mode==='close')fields+='<p><code>'+safe(bindings[id].code)+'</code></p>';
+ fields+='<label>'+(['deactivate','close'].includes(mode)?'Deja de estar vigente a partir del':'Vigente desde')+'<input type="date" name="date" required value="'+staffDay+'"></label>';
+ if(mode==='deactivate')fields+='<p class="fine">La baja cierra también los códigos vigentes de la persona en esa fecha.</p>';
+ if(mode==='code')fields+='<p class="fine">Una persona puede usar varios códigos. Para reutilizar uno que pertenece a otra persona, primero cierra su vigencia.</p>';
+ $('#db').innerHTML='<form id="staffForm">'+fields+'<p id="staffError" role="alert"></p><button class="primary">Guardar en la maqueta</button></form>';
+ $('#staffForm').onsubmit=e=>{
+ e.preventDefault();const data=new FormData(e.target),date=String(data.get('date')??'');
+ const fail=message=>$('#staffError').textContent=message;
+ if(!validDay(date))return fail('Selecciona una fecha válida.');
+ if(mode==='add'){
+ const name=String(data.get('name')??'').trim();if(!name)return fail('Ingresa el nombre.');
+ id=people.length;roster.push(name);people.push({id,periods:[{start:date,end:null}]});
+ }else if(mode==='code'){
+ const code=String(data.get('code')??'');if(!code.trim())return fail('Ingresa el código SAP.');
+ const period=people[id].periods.find(p=>inPeriod(p,date));if(!period)return fail('El operario debe estar activo desde la fecha elegida.');
+ const conflict=bindings.find(b=>b.code===code&&(!b.end||date<b.end)&&(!period.end||b.start<period.end));
+ if(conflict)return fail('Este código ya tiene una vigencia que coincide con '+roster[conflict.person]+'. Cierra esa vigencia antes de reasignarlo.');
+ bindings.push({person:id,code,start:date,end:period.end});
+ }else if(mode==='close'){
+ const b=bindings[id];if(b.end)return fail('Este código ya tiene una fecha de cierre.');
+ if(date<=b.start)return fail('El cierre debe ser posterior al inicio de la vigencia.');
+ b.end=date;
+ }else if(mode==='deactivate'){
+ const period=people[id].periods.find(p=>!p.end);
+ if(!period||date<=period.start)return fail('La baja debe ser posterior al último ingreso.');
+ if(bindings.some(b=>b.person===id&&b.start>=date))return fail('Hay códigos que comienzan en esa fecha o después. Revisa sus vigencias antes de registrar la baja.');
+ period.end=date;bindings.filter(b=>b.person===id&&(!b.end||b.end>date)).forEach(b=>b.end=date);
+ }else if(mode==='reactivate'){
+ const periods=people[id].periods;
+ if(periods.some(p=>!p.end)||date<periods[periods.length-1].end)return fail('El nuevo ingreso debe ser posterior o igual a la baja anterior.');
+ periods.push({start:date,end:null});
+ }
+ staffNotice=titles[mode]+' · cambio guardado en la maqueta.';staffLog.push({mode,id,date});$('dialog').close();show('operarios');
+ };
+ if(!$('dialog').open)$('dialog').showModal();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-reg]');if(b)registryModal(b.dataset.reg,b.dataset.person===''?null:Number(b.dataset.person));});
+document.addEventListener('change',e=>{
+ if(e.target.id==='staffDay'&&validDay(e.target.value)){staffDay=e.target.value;show('operarios');}
+ if(e.target.id==='inactive'){includeInactive=e.target.checked;show('operarios');}
+});
+
+const dailyPbix={"local": [{"day": "2025-10-01", "OK": 49, "NG": 1, "PT": 0}, {"day": "2025-10-02", "OK": 76, "NG": 5, "PT": 0}, {"day": "2025-10-03", "OK": 84, "NG": 15, "PT": 0}, {"day": "2025-10-06", "OK": 13, "NG": 0, "PT": 0}, {"day": "2025-10-07", "OK": 115, "NG": 40, "PT": 0}, {"day": "2025-10-09", "OK": 55, "NG": 23, "PT": 0}, {"day": "2025-10-10", "OK": 53, "NG": 49, "PT": 0}, {"day": "2025-10-13", "OK": 33, "NG": 41, "PT": 0}, {"day": "2025-10-14", "OK": 48, "NG": 9, "PT": 0}, {"day": "2025-10-15", "OK": 65, "NG": 4, "PT": 0}, {"day": "2025-10-16", "OK": 63, "NG": 2, "PT": 0}, {"day": "2025-10-17", "OK": 60, "NG": 4, "PT": 0}, {"day": "2025-10-20", "OK": 56, "NG": 34, "PT": 0}, {"day": "2025-10-21", "OK": 53, "NG": 27, "PT": 0}, {"day": "2025-10-22", "OK": 48, "NG": 24, "PT": 0}, {"day": "2025-10-23", "OK": 59, "NG": 24, "PT": 0}, {"day": "2025-10-24", "OK": 37, "NG": 41, "PT": 0}, {"day": "2025-10-27", "OK": 50, "NG": 32, "PT": 0}, {"day": "2025-10-28", "OK": 66, "NG": 26, "PT": 0}, {"day": "2025-10-29", "OK": 69, "NG": 7, "PT": 0}, {"day": "2025-10-30", "OK": 68, "NG": 2, "PT": 0}, {"day": "2025-10-31", "OK": 39, "NG": 0, "PT": 0}, {"day": "2026-12-01", "OK": 56, "NG": 0, "PT": 0}, {"day": "2026-12-02", "OK": 83, "NG": 0, "PT": 0}, {"day": "2026-12-03", "OK": 57, "NG": 0, "PT": 0}, {"day": "2026-12-04", "OK": 72, "NG": 0, "PT": 0}, {"day": "2026-12-07", "OK": 81, "NG": 0, "PT": 0}, {"day": "2026-12-10", "OK": 81, "NG": 0, "PT": 0}, {"day": "2026-12-11", "OK": 21, "NG": 1, "PT": 73}], "hub": [{"day": "2025-10-01", "OK": 1, "NG": 0, "PT": 0}, {"day": "2025-10-02", "OK": 7, "NG": 0, "PT": 0}, {"day": "2025-10-09", "OK": 1, "NG": 0, "PT": 0}, {"day": "2025-10-13", "OK": 1, "NG": 0, "PT": 0}, {"day": "2025-10-14", "OK": 5, "NG": 0, "PT": 0}, {"day": "2025-10-16", "OK": 1, "NG": 0, "PT": 0}, {"day": "2025-10-17", "OK": 4, "NG": 0, "PT": 0}, {"day": "2025-10-20", "OK": 6, "NG": 0, "PT": 0}, {"day": "2025-10-21", "OK": 2, "NG": 0, "PT": 0}, {"day": "2025-10-22", "OK": 1, "NG": 0, "PT": 0}, {"day": "2025-10-23", "OK": 2, "NG": 0, "PT": 0}, {"day": "2025-10-24", "OK": 2, "NG": 0, "PT": 0}, {"day": "2025-10-27", "OK": 1, "NG": 0, "PT": 0}], "prod": [{"day": "2025-10-01", "opening": 8, "done": 79, "ok": 1}, {"day": "2025-10-02", "opening": 495, "done": 869, "ok": 1}, {"day": "2025-10-03", "opening": 799, "done": 813, "ok": 1}, {"day": "2025-10-07", "opening": 817, "done": 1617, "ok": 1}, {"day": "2025-10-09", "opening": 2538, "done": 1823, "ok": 1}, {"day": "2025-10-10", "opening": 2098, "done": 1752, "ok": 1}, {"day": "2025-10-13", "opening": 1792, "done": 1373, "ok": 1}, {"day": "2025-10-15", "opening": 1439, "done": 1508, "ok": 1}, {"day": "2025-10-16", "opening": 886, "done": 1169, "ok": 1}, {"day": "2025-10-17", "opening": 703, "done": 1187, "ok": 1}, {"day": "2025-10-20", "opening": 344, "done": 606, "ok": 1}, {"day": "2025-10-21", "opening": 992, "done": 641, "ok": 1}, {"day": "2025-10-06", "opening": 1474, "done": 797, "ok": 0}, {"day": "2025-10-14", "opening": 1775, "done": 985, "ok": 0}, {"day": "2025-10-22", "opening": 1791, "done": 1198, "ok": 0}]};
+Object.values(dailyPbix).forEach(rows=>rows.sort((a,b)=>a.day.localeCompare(b.day)));
+let historyTab='cuts', historyMonth='2026-12', historyArea='Todas', historyPerson='all';
+let detailKind='local', detailMonth=month, detailMode='pbix', pickedDay=null, activePlot=null;
+const labelsKpi={local:'Local Lead',hub:'HUB Lead',prod:'Producción Local'};
+const numeric=v=>Number(v).toLocaleString('es-ES');
+const delta=v=>(v>0?'+':'')+numeric(v);
+const monthOptions=(value,months=['2025-10','2026-11','2026-12'])=>months.map(m=>'<option value="'+m+'" '+(m===value?'selected':'')+'>'+({'2025-10':'Octubre 2025','2026-11':'Noviembre 2026','2026-12':'Diciembre 2026'})[m]+'</option>').join('');
+const demoProduction=[1500,1850,1700,1300,1920,1790,2100].map((done,i)=>({day:'2025-10-'+String(i+1).padStart(2,'0'),done,target:1700,ok:done>=1700?1:0}));
+const personHistory=[];
+const samplePeople=[
+ {person:0,area:'Local',task:'Picking',goal:250,done:[230,280,250,170]},
+ {person:1,area:'Local',task:'Packing',goal:200,done:[180,220,200,155]},
+ {person:2,area:'HUB',task:'Picking',goal:160,done:[170,140,160,180]},
+ {person:3,area:'Recepción',task:'Reposición',goal:150,done:[130,160,150,145]}
+];
+samplePeople.forEach(s=>[5,12,19,22].forEach((d,i)=>personHistory.push({...s,day:'2026-12-'+String(d).padStart(2,'0'),initial:s.goal,done:s.done[i]})));
+personHistory.push({person:4,area:'Local',task:'Picking',goal:200,initial:200,done:190,day:'2026-11-20'},{person:4,area:'Local',task:'Picking',goal:200,initial:200,done:220,day:'2026-11-21'});
+const activeHistoryPeople=()=>people.filter(p=>isActive(p.id,dayOfShift));
+const historicRows=()=>personHistory.filter(r=>isActive(r.person,dayOfShift)&&r.day.slice(0,7)===historyMonth&&(historyArea==='Todas'||r.area===historyArea)&&(historyPerson==='all'||String(r.person)===historyPerson));
+function monthlyRanking(){
+ const groups=new Map();
+ personHistory.filter(r=>isActive(r.person,dayOfShift)&&r.day.slice(0,7)===historyMonth&&(historyArea==='Todas'||r.area===historyArea)).forEach(r=>{
+ const key=r.area+'|'+r.person;
+ if(!groups.has(key))groups.set(key,{area:r.area,person:r.person,picking:0,packing:0,other:0,goal:0,done:0,hasMeta:true});
+ const g=groups.get(key);g.goal+=r.goal??0;g.done+=r.done;
+ g.hasMeta=g.hasMeta&&Number.isFinite(r.goal)&&r.goal>0;
+ g[r.task==='Picking'?'picking':r.task==='Packing'?'packing':'other']+=r.done;
+ });
+ const ranking=[];
+ for(const area of ['Local','HUB','Recepción']){
+ const rows=[...groups.values()].filter(g=>g.area===area).map(g=>({...g,rate:g.hasMeta&&g.goal>0?g.done/g.goal:null})).sort((a,b)=>{
+ if(a.rate===null&&b.rate!==null)return 1;if(b.rate===null&&a.rate!==null)return -1;
+ return (b.rate??0)-(a.rate??0)||roster[a.person].localeCompare(roster[b.person],'es');
+ });
+ let lastRate=null,lastRank=null;
+ rows.forEach((g,index)=>{
+ g.rank=g.rate===null?null:g.rate===lastRate?lastRank:index+1;
+ g.tied=g.rate!==null&&rows.some(other=>other.person!==g.person&&other.rate===g.rate);
+ lastRate=g.rate;lastRank=g.rank;ranking.push(g);
+ });
+ }
+ return ranking;
+}
+function generalVolumeRanking(){
+ const groups=new Map();
+ for(const row of monthlyRanking()){
+ if(!groups.has(row.person))groups.set(row.person,{person:row.person,areas:[],picking:0,packing:0,other:0,goal:0,done:0,hasMeta:true});
+ const g=groups.get(row.person);g.areas.push(row.area);
+ for(const field of ['picking','packing','other','goal','done'])g[field]+=row[field];
+ g.hasMeta=g.hasMeta&&row.hasMeta;
+ }
+ const rows=[...groups.values()].map(g=>({...g,rate:g.hasMeta&&g.goal>0?g.done/g.goal:null})).sort((a,b)=>b.done-a.done||roster[a.person].localeCompare(roster[b.person],'es'));
+ let previousTotal=null,previousPosition=null;
+ rows.forEach((g,i)=>{
+ g.position=g.done===previousTotal?previousPosition:i+1;
+ g.volumeTie=rows.some(other=>other.person!==g.person&&other.done===g.done);
+ previousTotal=g.done;previousPosition=g.position;
+ });
+ return rows;
+}
+function topThreeCards(ranking){
+ const areas=historyArea==='Todas'?['Local','HUB','Recepción']:[historyArea];
+ return '<section class="top-three">'+areas.map(area=>{
+ const rows=ranking.filter(g=>g.area===area&&g.rank!==null&&g.rank<=3);
+ return '<article><h2>Top 3 · '+area+'</h2><small>'+ranking.filter(g=>g.area===area&&g.rate!==null).length+' activos con datos evaluables</small>'+(rows.length?'<ol class="podium">'+rows.map(g=>'<li><span class="rank-number">'+g.rank+'</span><div><b>'+safe(roster[g.person])+'</b><small class="sub">'+numeric(g.done)+' / '+numeric(g.goal)+' líneas'+(g.tied?' · Puesto compartido':'')+'</small></div><strong>'+porcentaje(g.rate*100)+' %</strong></li>').join('')+'</ol>':'<p class="empty">Sin datos evaluables de operarios activos.</p>')+'</article>';
+ }).join('')+'</section>';
+}
+function historyView(){
+ const tabs='<div class="historytabs">'+btn('Cortes cargados','hist-cuts',historyTab==='cuts')+btn('Desempeño por operario','hist-people',historyTab==='people')+'</div>';
+ if(historyTab==='cuts')return heading('Histórico','Consulta por fecha y área')+tabs+'<article><h2>Cortes disponibles del piloto</h2>'+history()+'</article>';
+ if(historyPerson!=='all'&&!activeHistoryPeople().some(p=>String(p.id)===historyPerson))historyPerson='all';
+ const records=historicRows(), totals=records.reduce((a,r)=>({goal:a.goal+r.goal,done:a.done+r.done}),{goal:0,done:0});
+ const ranking=monthlyRanking(),shown=generalVolumeRanking().filter(g=>historyPerson==='all'||String(g.person)===historyPerson);
+ const summary=shown.map(g=>'<tr><td><span class="pill">#'+g.position+'</span>'+(g.volumeTie?'<small class="sub">Empate</small>':'')+'</td><td><b>'+safe(roster[g.person])+'</b></td><td><strong>'+numeric(g.done)+'</strong></td><td>'+g.areas.join(', ')+'</td><td>'+(g.rate===null?'Sin meta':porcentaje(g.rate*100)+' %')+'</td><td>'+numeric(g.picking)+'</td><td>'+numeric(g.packing)+'</td><td>'+numeric(g.other)+'</td><td>'+numeric(g.goal)+'</td><td class="'+(g.done>=g.goal?'positive':'negative')+'">'+delta(g.done-g.goal)+'</td><td>'+btn('Ver días','person-'+g.person)+'</td></tr>').join('');
+ return heading('Histórico de operarios','Top 3 mensual por área · Porcentaje de cumplimiento')+tabs+'<p class="sim"><b>Datos de ejemplo</b> · Cuatro cierres simulados de diciembre y dos de noviembre. Los acumulados suman únicamente esos días.</p>'+
+ '<article><div class="filters"><label>Mes<select id="historyMonth">'+monthOptions(historyMonth)+'</select></label><label>Área<select id="historyArea">'+['Todas','Local','HUB','Recepción'].map(a=>'<option '+(a===historyArea?'selected':'')+'>'+a+'</option>').join('')+'</select></label><label>Operario<select id="historyPerson"><option value="all">Todos los activos</option>'+activeHistoryPeople().map(p=>'<option value="'+p.id+'" '+(String(p.id)===historyPerson?'selected':'')+'>'+safe(roster[p.id])+'</option>').join('')+'</select></label></div>'+topThreeCards(ranking)+'<div class="kpis"><div><small>Asignadas acumuladas</small><b>'+numeric(totals.goal)+'</b></div><div><small>Atendidas acumuladas</small><b>'+numeric(totals.done)+'</b></div><div><small>Diferencia frente a lo asignado</small><b>'+delta(totals.done-totals.goal)+'</b></div></div><h2 class="border">Operarios por líneas realizadas</h2><div class="scroll"><table class="table ranking-table"><thead><tr>'+['Puesto por líneas','Operario','Líneas realizadas ↓','Áreas','Cumplimiento','Picking','Packing','Recepción','Asignadas','Diferencia','Detalle'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+summary+'</tbody></table></div>'+(!records.length?'<p class="empty">Sin registros de operarios activos para esta selección.</p>':'')+'</article>'+
+ (historyPerson!=='all'?'<article class="lower"><h2>'+safe(roster[Number(historyPerson)])+' · Detalle diario</h2><div id="personChart" class="detailchart"></div><div class="scroll">'+personTable(records)+'</div></article>':'');
+}
+function personTable(rows){return '<table class="table"><thead><tr>'+['Día','Área y actividad','Asignadas','Atendidas','Faltaron','Superaron'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr><td>'+fmt(r.day)+'</td><td>'+r.area+' · '+r.task+'</td><td>'+r.goal+'</td><td>'+r.done+'</td><td>'+Math.max(0,r.goal-r.done)+'</td><td>'+Math.max(0,r.done-r.goal)+'</td></tr>').join('')+'</tbody></table>';}
+function detailRows(){
+ if(detailKind==='prod'&&detailMode==='demo')return detailMonth==='2025-10'?demoProduction:[];
+ return dailyPbix[detailKind].filter(r=>r.day.slice(0,7)===detailMonth);
+}
+function detailView(){
+ const prod=detailKind==='prod', demo=prod&&detailMode==='demo', rows=detailRows();
+ const info=demo?'<p class="sim"><b>Ejemplo con metas</b> · Siete días ficticios con meta de 1.700 líneas para probar la comparación. La meta de este ejemplo es una decisión visual pendiente de validación operativa.</p>':
+ '<p class="source">Fuente · REPORTE HDP_V3.pbix'+(prod?' · Los colores corresponden al indicador diario original. La meta histórica no está informada.':' · Estados de los despachos agrupados por fecha de creación.')+'</p>';
+ let summary='';
+ if(prod){const done=rows.reduce((n,r)=>n+r.done,0),ok=rows.filter(r=>r.ok===1).length;summary='<div class="kpis"><div><small>Líneas trabajadas registradas</small><b>'+numeric(done)+'</b></div><div><small>Días con indicador conforme</small><b>'+ok+' de '+rows.length+'</b></div><div><small>Cumplimiento registrado</small><b>'+(rows.length?porcentaje(ok/rows.length*100)+' %':'—')+'</b></div></div>';}
+ else {const total=rows.reduce((a,r)=>({OK:a.OK+r.OK,NG:a.NG+r.NG,PT:a.PT+r.PT}),{OK:0,NG:0,PT:0});summary='<div class="kpis">'+[['Dentro de plazo · OK',total.OK],['Fuera de plazo · NG',total.NG],['Pendientes · PT',total.PT]].map(([t,n])=>'<div><small>'+t+'</small><b>'+numeric(n)+'</b></div>').join('')+'</div>';}
+ const heads=prod?['Día','Trabajadas',demo?'Meta de ejemplo':'Apertura','Indicador', 'Faltaron','Superaron']:['Creación','OK','NG','PT','Actual (%)'];
+ const table='<table class="table"><thead><tr>'+heads.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr><td>'+fmt(r.day)+'</td>'+(prod?'<td>'+numeric(r.done)+'</td><td>'+numeric(demo?r.target:r.opening)+'</td><td>'+(r.ok?'Conforme':'Sin cumplir')+'</td><td>'+(demo?Math.max(0,r.target-r.done):'Sin meta')+'</td><td>'+(demo?Math.max(0,r.done-r.target):'Sin meta')+'</td>':'<td>'+r.OK+'</td><td>'+r.NG+'</td><td>'+r.PT+'</td><td>'+(r.OK+r.NG?porcentaje(r.OK/(r.OK+r.NG)*100):'Sin evaluados')+'</td>')+'</tr>').join('')+'</tbody></table>';
+ return heading(labelsKpi[detailKind]+' · Detalle diario','Consulta el resultado de cada día',btn('Volver al resumen','resumen'))+
+ '<div class="filters"><label>Mes<select id="detailMonth">'+monthOptions(detailMonth,['2025-10','2026-12'])+'</select></label>'+(prod?'<label>Vista<select id="detailMode"><option value="pbix" '+(!demo?'selected':'')+'>Datos reales del PBIX</option><option value="demo" '+(demo?'selected':'')+'>Ejemplo con metas</option></select></label>':'')+'</div>'+info+
+ '<article>'+summary+(rows.length?'<div id="dailyChart" class="detailchart"></div><p class="fine">Selecciona una barra para consultar ese día.</p><div id="dayInfo" aria-live="polite" class="dayinfo">Selecciona un día del gráfico.</div><details class="border"><summary>Ver todas las cifras diarias</summary><div class="scroll">'+table+'</div></details>':'<p class="empty">Sin datos del período.</p>')+'</article>';
+}
+function chartBase(rows){return {animation:false,tooltip:{trigger:'axis'},grid:{left:58,right:22,top:48,bottom:44},legend:{top:0},xAxis:{type:'category',name:'Día',data:rows.map(r=>r.day.slice(8)),axisLabel:{interval:0}},yAxis:{type:'value',min:0,minInterval:1},series:[]}}
+function renderDetailChart(){
+ if(activePlot){activePlot.dispose();activePlot=null}
+ const host=$('#dailyChart');
+ if(!host)return;
+ const rows=detailRows();if(!rows.length)return;
+ activePlot=echarts.init(host,null,{renderer:'svg'});const o=chartBase(rows),demo=detailKind==='prod'&&detailMode==='demo';
+ if(detailKind==='prod'){
+ o.yAxis.name='Líneas';o.series=[{name:'Trabajadas',type:'bar',data:rows.map(r=>({value:r.done,itemStyle:{color:r.ok?'#197c66':'#b65543'}}))},{name:demo?'Meta de ejemplo':'Apertura',type:'line',symbol:'circle',lineStyle:{color:'#253e96',width:2},itemStyle:{color:'#253e96'},data:rows.map(r=>demo?r.target:r.opening)}];
+ }else{o.yAxis.name='Despachos';o.series=[['OK','#197c66'],['NG','#b65543'],['PT','#d7a455']].map(([name,color])=>({name,type:'bar',stack:'states',itemStyle:{color},data:rows.map(r=>r[name])}));}
+ activePlot.setOption(o);activePlot.on('click',p=>{
+ const r=rows[p.dataIndex];if(!r)return;
+ $('#dayInfo').innerHTML='<b>'+fmt(r.day)+'</b> · '+(detailKind==='prod'?r.done+' líneas trabajadas · '+(r.ok?'Conforme':'Sin cumplir')+(demo?' · Faltaron '+Math.max(0,r.target-r.done)+' · Superaron '+Math.max(0,r.done-r.target):' · Apertura '+r.opening+' · Meta histórica sin informar'):r.OK+' OK · '+r.NG+' NG · '+r.PT+' PT');
+ });
+}
+function renderPersonChart(){
+ if(activePlot){activePlot.dispose();activePlot=null}
+ const host=$('#personChart');if(!host)return;const rows=historicRows();activePlot=echarts.init(host,null,{renderer:'svg'});const o=chartBase(rows);o.yAxis.name='Líneas';
+ o.series=[{name:'Atendidas',type:'bar',data:rows.map(r=>({value:r.done,itemStyle:{color:r.done>=r.goal?'#197c66':'#b65543'}}))},{name:'Asignadas',type:'line',data:rows.map(r=>r.goal),itemStyle:{color:'#253e96'}}];activePlot.setOption(o);
+}
+function attachHistoricalView(id){
+ if(id==='detail'){renderDetailChart();$('#detailMonth').onchange=e=>{detailMonth=e.target.value;month=detailMonth;show('detail')};if($('#detailMode'))$('#detailMode').onchange=e=>{detailMode=e.target.value;show('detail')};}
+ if(id==='hist'){for(const name of ['historyMonth','historyArea','historyPerson']){const el=$('#'+name);if(el)el.onchange=e=>{if(name==='historyMonth')historyMonth=e.target.value;if(name==='historyArea')historyArea=e.target.value;if(name==='historyPerson')historyPerson=e.target.value;show('hist')}}renderPersonChart();}
+}
+function drillCard(content,kind){return content.replace('<article>','<article class="drill" role="link" tabindex="0" data-action="detail-'+kind+'">').replace('</article>','<span class="drilllink">Ver detalle por día →</span></article>');}
+window.addEventListener('resize',()=>activePlot?.resize());
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.drill')){e.preventDefault();show(e.target.dataset.action)}});
+
+
+let summaryPlots=[];
+function clearSummaryPlots(){summaryPlots.forEach(p=>p.dispose());summaryPlots=[];}
+function makePlot(id,option){
+ const el=document.getElementById(id);if(!el)return;
+ const chart=echarts.init(el,null,{renderer:'svg'});chart.setOption(option);summaryPlots.push(chart);
+}
+function compactAxes(){return {animation:false,tooltip:{trigger:'axis',confine:true},grid:{left:42,right:18,top:35,bottom:29},xAxis:{type:'category',axisTick:{show:false},axisLine:{lineStyle:{color:'#d8e2ef'}},axisLabel:{color:'#52647a'}},yAxis:{type:'value',min:0,minInterval:1,axisLabel:{color:'#52647a',fontSize:10},splitLine:{lineStyle:{color:'#e4eaf3'}}}}}
+function renderSummaryPlots(){
+ for(const kind of ['local','hub']){
+ const data=resumenMensual[month][kind];if(!data)continue;
+ const option=compactAxes();option.xAxis.data=['OK','NG','PT'];option.yAxis.name='Despachos';
+ option.series=[{type:'bar',barMaxWidth:53,label:{show:true,position:'top',fontWeight:600,color:'#243954'},data:[[data.ok,'#197c66'],[data.ng,'#b65543'],[data.pt,'#d7a455']].map(([value,color])=>({value,itemStyle:{color,borderRadius:[3,3,0,0]}}))}];
+ makePlot('monthly-'+kind,option);
+ }
+ const rows=dailyPbix.prod.filter(r=>r.day.slice(0,7)===month);
+ if(rows.length){
+ const option=compactAxes();option.grid.top=43;option.grid.left=35;option.xAxis.data=rows.map(r=>r.day.slice(8));option.xAxis.axisLabel.interval=2;option.xAxis.axisLabel.fontSize=10;option.yAxis.name='Líneas';
+ option.legend={top:0,textStyle:{fontSize:10},itemWidth:12,itemHeight:9};
+ option.series=[{name:'Trabajadas',type:'bar',barMaxWidth:20,data:rows.map(r=>({value:r.done,itemStyle:{color:r.ok?'#197c66':'#b65543'}}))},{name:'Apertura',type:'line',symbol:'none',lineStyle:{width:2,color:'#253e96'},itemStyle:{color:'#253e96'},data:rows.map(r=>r.opening)}];
+ makePlot('monthly-prod',option);
+ }
+ makePlot('localSnapshot',{animation:false,tooltip:{trigger:'axis',axisPointer:{type:'shadow'},confine:true},grid:{left:73,right:47,top:17,bottom:31},xAxis:{type:'value',name:'Líneas',nameLocation:'middle',nameGap:23,min:0,minInterval:1,axisLabel:{fontSize:11},splitLine:{lineStyle:{color:'#edf1f7'}}},yAxis:{type:'category',data:['Packing','Picking'],axisTick:{show:false},axisLine:{show:false}},series:[{type:'bar',barMaxWidth:22,label:{show:true,position:'right',fontSize:16,fontWeight:650},data:[{value:770,itemStyle:{color:'#2565db'}},{value:950,itemStyle:{color:'#137263'}}]}]});
+ makePlot('receptionSnapshot',{animation:false,tooltip:{trigger:'item',confine:true,formatter:'{b} · {c} líneas'},title:{text:'62,7 %',top:'center',left:'center',textStyle:{fontSize:25,color:'#17243b'}},series:[{type:'pie',radius:['66%','86%'],label:{show:false},data:[{name:'Avanzadas',value:8075,itemStyle:{color:'#2565db'}},{name:'Pendientes',value:4807,itemStyle:{color:'#dce5f4'}}]}]});
+ document.querySelectorAll('.turn-progress').forEach((el,i)=>{
+ el.id='turn-progress-'+i;
+ makePlot(el.id,{animation:false,grid:{left:0,right:0,top:0,bottom:0},xAxis:{type:'value',min:0,max:100,show:false},yAxis:{type:'category',data:['Avance'],show:false},series:[{type:'bar',data:[Math.min(100,Number(el.dataset.pct))],showBackground:true,backgroundStyle:{color:'#e4eaf4'},itemStyle:{color:'#2565db',borderRadius:4},barWidth:5}]});
+ });
+}
+window.addEventListener('resize',()=>summaryPlots.forEach(p=>p.resize()));
+
+const overview=()=>'<div class="mband"><div><h1>Resumen mensual de despacho</h1><p class="muted">Indicadores de Power BI</p></div><label>Mes del resumen <select id="month"><option value="2025-10">Octubre 2025</option><option value="2026-12">Diciembre 2026</option></select></label></div><div id="kpi" aria-live="polite" class="monthcards">'+monthly()+'</div><p class="monthnote">Fuente mensual: REPORTE HDP_V3.pbix.</p><div class="mband lasthead"><div><h2>Último corte operativo</h2><p class="muted">Datos cargados en el piloto · 22 de diciembre de 2026</p></div><div class="kit">'+btn('Cargar SAP','carga',true)+btn('Gestionar turno','turno')+'</div></div><section class="grid">'+local+rec+'</section>';
+function configurationView(){
+ const tabs='<div class="historytabs">'+btn('Operarios','config-operarios',configPane==='operarios')+btn('Metas del área','config-metas',configPane==='metas')+'</div>';
+ return heading('Configuración','Operarios, códigos SAP y metas del área')+tabs+(configPane==='operarios'?staffView().replace('<h1>Operarios</h1>','<h2>Operarios</h2>'):'<article><h2>Metas del área</h2><p class="muted">Local · Por mes o por fecha · 2W, 4W y OLVA</p><div class="tools">'+btn('Editar metas del área','metas')+'</div></article>');
+}
+function refreshNavigation(id){
+ document.getElementById('mainMenu').innerHTML=canEdit()?btn('Turno','turno')+btn('Histórico','hist')+btn('Configuración','config'):btn('Histórico','hist');
+ const parent=id==='detail'?'hist':id;
+ document.querySelectorAll('#mainMenu button').forEach(b=>{b.classList.toggle('active',b.dataset.action===parent);if(b.dataset.action===parent)b.setAttribute('aria-current','page')});
+ const home=document.querySelector('.home-brand');
+ home.classList.toggle('active',id==='resumen');
+ if(id==='resumen')home.setAttribute('aria-current','page');else home.removeAttribute('aria-current');
+ document.getElementById('profileName').textContent=canEdit()?'Alberto · Operaciones':'Usuario · Solo consulta';
+ document.getElementById('profileAvatar').textContent=canEdit()?'A':'L';
+}
+function show(id){
+ if(!canEdit()&&editActions.includes(id))id='resumen';
+ if(id==='fuentes'||id==='hist-files'){historyTab='cuts';id='hist'}
+ if(id==='operarios'){configPane='operarios';id='config'}
+ if(id==='config-operarios'||id==='config-metas'){configPane=id.slice(7);id='config'}
+
+ clearSummaryPlots();
+ if(id.startsWith('detail-')){detailKind=id.slice(7);detailMonth=month;detailMode='pbix';id='detail'}
+ if(['hist-people','hist-cuts'].includes(id)){historyTab=id.slice(5);id='hist'}
+ if(id.startsWith('person-')){historyPerson=id.slice(7);historyTab='people';id='hist'}
+ if(activePlot){activePlot.dispose();activePlot=null}
+ let body='';if(id==='config')body=configurationView();else if(id==='turno')body=shiftView();else if(id==='resumen')body=overview();
+else if(id==='hist')body=historyView();
+else if(id==='detail')body=detailView();
+else if(id==='local'||id==='recepcion'){let l=id==='local';body=heading(l?'Despacho Local':'Recepción','22 de diciembre de 2026',btn(l?'Cargar corte horario':'Actualizar cierre diario',l?'cargaLocal':'cargaRec',true))+(l?local:rec)+'<article class="lower"><h2>Histórico del área</h2>'+history(l?'Local':'Recepción')+'</article>';body=body.replace(btn(l?'Ver Local':'Ver Recepción',id),'');}
+else if(id==='hub')body=heading('HUB','Consulta de Alberto')+'<article><h2>Sin resumen diario disponible</h2><p>Los indicadores de HUB quedan pendientes de la carga y validación del circuito.</p></article>';
+$('#page').innerHTML=body;attachHistoricalView(id);renderSummaryPlots();if($('#month')){$('#month').value=month;$('#month').onchange=e=>{clearSummaryPlots();month=e.target.value;$('#kpi').innerHTML=monthly();renderSummaryPlots()}}refreshNavigation(id);if($('#area'))$('#area').onchange=e=>$('#result').innerHTML=history(e.target.value);}
+function modal(id){if(!canEdit())return;const isGoal=id==='metas',l=id!=='cargaRec';$('#dt').textContent=isGoal?'Metas del área':'Cargar Excel SAP';
+$('#db').innerHTML=isGoal?'<label>Periodo <input type="month" value="2026-12"></label><label>Excepción por fecha (opcional) <input type="date"></label>'+['Picking','Packing'].map(t=>'<h3 class="border">'+t+'</h3><div class="fields">'+['2W','4W','OLVA'].map(x=>'<label>'+x+'<input type="number" min="0" placeholder="Líneas"></label>').join('')+'</div>').join('')+'<details class="border"><summary>Proyecciones por hora</summary><p>En la aplicación, cada hora admite una proyección para picking y otra para packing.</p></details>':
+'<div class="row border">'+btn('Local por hora','cargaLocal',l)+btn('Recepción diaria','cargaRec',!l)+'</div><label>Fecha del corte <input type="date"></label>'+(l?'<label>Hora de extracción <select>'+['08:00','09:00','10:30','11:30','12:30','13:30','15:30','17:30','18:00','20:00'].map(h=>'<option>'+h+'</option>').join('')+'</select></label>':'')+'<h3 class="border">Cinco archivos del mismo corte</h3><ol>'+['3001','3005','PACKING NUEVO','PENDIENTES','RESUMEN EXPORTACION'].map(x=>'<li>'+x+'</li>').join('')+'</ol><p>Base del día opcional.</p>';$('#db').innerHTML+='<p class="border fine">Vista previa del formulario. Los cambios y las cargas se realizan en la aplicación.</p>';if(!$('dialog').open)$('dialog').showModal();}
+document.onclick=e=>{const b=e.target.closest('[data-action]');if(!b)return;e.preventDefault();const id=b.dataset.action;if(['metas','carga','cargaLocal','cargaRec'].includes(id))modal(id);else show(id);};
+document.getElementById('previewRole').onchange=e=>{
+ previewRole=e.target.value;
+ if(document.querySelector('dialog').open)document.querySelector('dialog').close();
+ show('resumen');
+};
+show(location.hash==='#turno'?'turno':location.hash==='#operarios'?'operarios':location.hash==='#historico'?'hist':location.hash==='#config'?'config':'resumen');</script></html>

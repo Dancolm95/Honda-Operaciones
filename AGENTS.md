@@ -29,6 +29,12 @@ el «Hecho cuando» y la evidencia.
 5. `specs/hoja_de_ruta.md` — calendario y avance de la entrega.
 6. `specs/archivo/` — historial y evidencia ya cerrados; no se editan salvo
    para corregir enlaces.
+7. `docs/maqueta/Maqueta-Honda-Desempeno-General.html` — referencia versionada
+   de navegación, jerarquía e interacción del rediseño. Sus cifras, nombres,
+   fechas, archivos y el selector `Vista de maqueta` son ejemplos y **no** son
+   datos, reglas ni permisos aprobados. El
+   [inventario de rediseño](specs/inventario_rediseno_maqueta.md) y el
+   [ADR 0003](docs/adr/0003-rediseno-maqueta.md) enmarcan su uso.
 
 Una sola `spec.md` vigente por capacidad. Si una regla cambia, primero se
 actualiza la spec y la spec vuelve a borrador hasta su aprobación explícita.
@@ -65,9 +71,15 @@ diferencias y quién las aprobó. No copies su arquitectura ni sus credenciales.
    existencia del archivo.
 3. **Codex `sdd-implement`** — implementa una sola tarea pendiente y
    desbloqueada, añade pruebas, registra evidencia en `tasks.md` y hace commit
-   local.
+   local. Si la tarea es de interfaz, contrasta la pantalla con la sección de la
+   maqueta que cita la tarea y registra esa verificación; no copia sus datos de
+   ejemplo ni el selector `Vista de maqueta`.
 4. **OpenCode `/sdd-review <capacidad> [tarea]`** — revisa la spec o valida la
    tarea con veredicto `APROBADO`, `CAMBIOS NECESARIOS` o `NO VERIFICABLE`.
+   En tareas de interfaz comprueba que la sección de la maqueta citada esté
+   implementada, que no se hayan introducido datos/permisos de ejemplo y que
+   las funciones conservadas mantengan prueba de acceso. La aprobación de una
+   spec no sustituye la revisión de cada tarea.
 5. **Usuario** — hace el merge lineal y el push al confirmar la tarea.
 
 `/sdd-status <capacidad>` retoma el trabajo: informa fase, bloqueos y próximo
@@ -103,6 +115,16 @@ PYTHONPATH=src .venv/bin/python -m honda_operacion.movimientos data/MOVIMIENTOS.
 
 La evidencia con base temporal no demuestra la integración real. La base piloto
 solo se lee, salvo que una tarea lo justifique.
+
+**Verificación contra la maqueta (tareas de interfaz):** cada tarea debe citar
+la sección o interacción de `docs/maqueta/Maqueta-Honda-Desempeno-General.html`
+que implementa y declarar cómo se verificó (pruebas Django de vista/permisos y
+contraste en navegador o renderizado equivalente). La verificación debe
+comprobar jerarquía, estados vacíos/pendientes, acciones permitidas y que no se
+publican cifras, operarios, archivos ni fechas de ejemplo. Si la tarea retira
+componentes, debe evidenciar además que no quedan enlaces ni funciones
+huérfanas. La maqueta no autoriza escrituras en el piloto ni cambios de
+permisos por sí sola.
 
 ## Estilo de código y comentarios
 

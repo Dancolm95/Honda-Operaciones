@@ -1,9 +1,10 @@
 # Arquitectura y evolución de Honda Operación
 
-**Fecha:** 2026-12-30. **Estado:** referencia documental; las ampliaciones de
-la reunión del 30-dic quedan como propuestas pendientes de validación operativa.
-La autorización para documentarlas no aprueba reglas de negocio ni modifica
-las specs aprobadas.
+**Fecha:** 2027-01-01. **Estado:** referencia documental; las ampliaciones de
+la reunión del 30-dic y el rediseño de interfaz según la maqueta quedan como
+propuestas pendientes de validación y aprobación explícita. La autorización
+para documentarlas no aprueba reglas de negocio, no modifica las specs
+aprobadas y no autoriza código, migraciones ni retiro de componentes.
 
 ## Referencias vigentes
 
@@ -22,6 +23,65 @@ mantienen en las fuentes existentes:
 
 Estas referencias describen el contrato aprobado. El estado verificado de las
 entregas está en sus `tasks.md` y en [memory.md](memory.md).
+
+Para el rediseño de interfaz, la referencia visual versionada es
+[`docs/maqueta/Maqueta-Honda-Desempeno-General.html`](docs/maqueta/Maqueta-Honda-Desempeno-General.html),
+el inventario de pantallas y lógica reutilizable es
+[`specs/inventario_rediseno_maqueta.md`](specs/inventario_rediseno_maqueta.md)
+y la decisión propuesta está en el [ADR 0003](docs/adr/0003-rediseno-maqueta.md).
+
+## Mapa actual de la aplicación
+
+| Superficie / ruta | Implementación actual | Papel en el sistema |
+| --- | --- | --- |
+| `/` | `views` de inicio/`panel.py`, `templates/acceso.html`, `productividad.css` | Inicio por áreas Local/Recepción/HUB con estados, fuentes y accesos a módulos (PANEL v0.3). |
+| `/local/` | `consulta_tablero.py`, `templates/local.html`, `local.css`, `local-acumulados.js`, `tablero.py` | Tablero Local: indicadores, evolución horaria ECharts/T15/T16, metas/proyecciones, tablas por colaborador y plan. |
+| `/recepcion/` | `consulta_tablero.py`, `templates/recepcion.html`, `tablero.py` | Tablero Recepción: seis cifras, completitud, `Base pendiente` y planificación por factura. |
+| `/tablero/cargar/` | `carga_tablero.py`, `templates/carga_tablero.html` | Formulario protegido de cinco crudos y `Base` opcional para Local por hora o Recepción diaria. |
+| `/cargar/` | `carga.py`, `templates/carga.html` | Carga web del cierre de Productividad (Seguimiento, 3001, 3005). |
+| `/ingesta/`, `/ingesta/cargar/` | `consulta_ingesta.py`, `carga_ingesta.py`, `ingesta.py`, plantillas y `ingesta.css` | Consulta y carga técnica del libro de Seguimiento. |
+| `/movimientos/` y detalle | `consulta_movimientos.py`, `movimientos.py`, plantillas | Consulta de archivos, filas y detalle de movimientos. |
+| `/cierres/`, `/cierres/<id>/<centro>/versiones/` | `consulta.py`, plantillas `consulta.html`, `versiones.html`, `filas.html`, `cargas.html` | Conciliación de Productividad, procedencia e historial/activación de versiones. |
+| `/admin/` | `admin.py` | Administración de `ParametroLocal`, `ParametroFactura`, `PerfilLocal` y `CambioLocal`. |
+| `/ingresar/`, `/salir/` | `LoginView`/`LogoutView`, `login.html`, `campo_acceso.html` | Autenticación de sesión. |
+
+**Datos y lógica compartida:** `models.py` conserva cierres/reportes/cargas de
+Productividad, libro archivado (INGESTA), movimientos, archivos/cargas/conjuntos
+horarios del tablero y parámetros/metas. `productividad.py`, `tablero.py`,
+`metas_local.py`, `ingesta.py`, `movimientos.py`, `panel.py` y `acceso.py`
+concentran lectura, validaciones, cálculos, historial y permisos reutilizables
+según el inventario §3. Los estáticos locales incluyen ECharts 6.0.0 con
+licencia.
+
+## Mapa propuesto del rediseño (borrador)
+
+La maqueta define la presentación; el contenido y los permisos se detallan en
+los borradores [PANEL v0.4](specs/panel/spec.md),
+[TABLERO v0.9](specs/tablero/spec.md) y
+[PRODUCTIVIDAD v0.5](specs/productividad/spec.md). Nada de este mapa está
+aprobado para implementación.
+
+| Sección / superficie propuesta | Origen visual en la maqueta | Reutiliza / depende de |
+| --- | --- | --- |
+| Shell común (cabecera, identidad, avatar, cierre de sesión, menú por rol) | Cabecera, menú `Turno`/`Histórico`/`Configuración` y variante lector | `mp360.html`/`base.html`, sesión real y permisos de `acceso.py`; PANEL V05, D11. No reproduce `Vista de maqueta`. |
+| Inicio `/` | `Resumen mensual de despacho` + `Último corte operativo` | `panel.py` y `tablero.py` para Local/Recepción reales; bloque PBIX bloqueado por D12; HUB según R13–R16/T14; PANEL V06–V07. |
+| Pantallas de área Local y Recepción | `Local`, `Recepción`, `Histórico del área`, botón de carga | `contexto_local`/`contexto_recepcion`, `tablero.py`, `local-acumulados.js`, ECharts local; TABLERO T17–T18. |
+| Detalle diario | `detail-local`/área y detalle mensual | Cortes reales de Local/Recepción; detalle HUB/PBIX bloqueado por T14/D13; sin modo demo. |
+| Modal `Cargar Excel SAP` | Diálogo con `Local por hora` / `Recepción diaria` | `FormularioTablero` y `carga_tablero.py`; conserva validación, huellas, permisos e historial; TABLERO T19. |
+| `Turno` / `Gestionar turno` | Tarjetas, tabla por operario/actividad, modales y bitácora | Requiere modelos y reglas aprobadas (PRODUCTIVIDAD P19, D11/D13); sin simulación. |
+| `Histórico` / `Histórico del área` | `Cortes cargados` con archivos de origen expandibles | `CargaTablero`, `ArchivoTablero`, conjuntos reales; TABLERO T20/D11. |
+| `Histórico → Desempeño por operario` | Filtros, Top 3, KPI, ranking y detalle diario | Requiere atribución/reglas aprobadas (PRODUCTIVIDAD P20, D12/D13). |
+| `Configuración → Operarios` | Lista por fecha, códigos SAP vigentes, ficha y modales | Requiere modelos y reglas aprobadas (PRODUCTIVIDAD P18, D10/D13). |
+| `Configuración → Metas del área` | Metas Local, componentes `2W`/`4W`/`OLVA`, proyecciones y modal | `PerfilLocal`, `ParametroLocal`, `CambioLocal`, `metas_local.py`, admin como respaldo; TABLERO T21/D12. |
+| Pantalla HUB | `HUB` sin resumen diario en el ejemplo | Depende de T14 y decisión de pantalla/permisos; TABLERO T22. |
+| Acceso secundario «Fuentes y accesos» | No tiene pantalla propia en la maqueta | Conserva enlaces a INGESTA, Movimientos, Productividad (`/cargar/`, `/cierres/`), admin y login; PANEL V05–V06, D13/D15, PRODUCTIVIDAD P21. |
+| Retiro de vistas anteriores | Reemplazo por las superficies nuevas | Solo tras revisión de reemplazos y destinos verificados; PANEL V08, D14. |
+
+**Brechas explícitas:** no existen modelos/reglas aprobadas de Operarios,
+Turno ni Desempeño por operario; T14 (HUB diario) no está implementado; los
+KPIs mensuales PBIX no tienen fuente/modelo/fórmula aprobados; `/cargar/` y
+`/cierres/` no tienen ubicación definitiva en la navegación nueva. Hasta
+resolverlas se muestran estados pendientes y no datos de la maqueta.
 
 ## Fuentes comparadas
 

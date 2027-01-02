@@ -1,17 +1,27 @@
 # Especificación — PANEL
 
 **ID:** PANEL
-**Versión:** 0.3 (inicio por áreas)
-**Estado:** **aprobada explícitamente por Daniel el 28-dic-2026** para
-el alcance mínimo de V03 y V04: Recepción con cinco crudos, HUB
-limitado a líneas y diferencia respecto del día calendario anterior,
-visible inicialmente solo para personal autorizado. La v0.1 fue aprobada por Daniel el
+**Versión:** 0.4 (rediseño de inicio y navegación según maqueta — borrador)
+**Estado:** **borrador; requiere aprobación explícita.** La v0.3 sigue siendo
+la última versión aprobada (Daniel, 28-dic-2026) y se conserva como historial.
+La v0.1 fue aprobada por Daniel el
 10 de diciembre de 2026 para
 el bloque funcional visible. La v0.2 fue aprobada explícitamente por Daniel el
 17 de diciembre de 2026, incluidas las propuestas D05–D07: inicio «Estado de
 fuentes» en `/`, textos legibles junto a los estados y fechas de los cortes
-cargados.
-**Última actualización:** 2026-12-28
+cargados. La v0.3 fue aprobada explícitamente para V03–V04: áreas Local,
+Recepción y HUB con sus reglas de corte y acceso.
+**Última actualización:** 2027-01-01
+
+> **Alcance de la v0.4 (borrador).** Propone el shell, la navegación principal
+> y el inicio conforme a la [maqueta](../../docs/maqueta/Maqueta-Honda-Desempeno-General.html),
+> sin implementar código. La maqueta aporta estructura e interacción; sus
+> cifras, operarios, fechas y el selector `Vista de maqueta` son ejemplos y no
+> reglas. Las reglas aprobadas R01–R16 y C01–C12 se conservan como historial;
+> al aprobarse la v0.4, R17–R20 y C13–C15 rigen la presentación nueva sin
+> alterar cálculos, permisos ni datos de TABLERO/PRODUCTIVIDAD. Ver el
+> [inventario](../inventario_rediseno_maqueta.md) y el
+> [ADR 0003](../../docs/adr/0003-rediseno-maqueta.md).
 
 ## 1. Objetivo
 
@@ -100,6 +110,39 @@ de MP quedan por confirmar con Alberto (D09).
   de solo lectura: los botones **enlazan** a formularios protegidos,
   no ejecutan escrituras por GET.
 
+### 2.2 Rediseño de inicio y navegación — v0.4 propuesta
+
+La [maqueta](../../docs/maqueta/Maqueta-Honda-Desempeno-General.html) se toma
+como referencia de estructura, no de datos. El alcance propuesto es:
+
+- **Shell y navegación:** cabecera con marca, identidad real, avatar, cierre
+  de sesión y menú principal. Quien edita ve `Turno`, `Histórico` y
+  `Configuración`; quien solo consulta ve `Histórico`. La marca o inicio vuelve
+  a la pantalla inicial. No se incluye el selector `Vista de maqueta` ni se
+  cambia el permiso efectivo desde el navegador. La correspondencia exacta de
+  roles y permisos está en D11.
+- **Inicio:** dos bloques en este orden. Primero `Resumen mensual de despacho`
+  con `Local Lead`, `HUB Lead`, `Producción Local`, selector de mes y detalle
+  gráfico cuando exista una fuente y una regla aprobadas; mientras no existan,
+  se muestra un estado explícito de pendiente de definición y nunca las cifras,
+  metas o ejemplos de la maqueta. Después `Último corte operativo` con tarjetas
+  reales de Local y Recepción, sus estados y fechas, y el drill hacia el detalle
+  diario; HUB conserva los estados y límites de R13–R16 y D06.
+- **Acciones:** `Cargar SAP` abre el formulario protegido de carga de TABLERO
+  (el modal se especifica en TABLERO T19). `Gestionar turno` solo se muestra
+  cuando exista la pantalla y la regla aprobada de Turno; no se ofrece un botón
+  que prometa una pantalla inexistente. Los accesos de solo lectura no ven
+  acciones de edición.
+- **Continuidad de funciones:** los bloques actuales de fuentes, tabla de hojas,
+  resumen de datos cargados y accesos a Libro, Productividad y Movimientos se
+  trasladan a un acceso secundario «Fuentes y accesos» (o a la pantalla que
+  apruebe D11) antes de retirar la vista anterior. Ninguna ruta ni permiso
+  existente desaparece por el rediseño.
+- **Fuera de esta v0.4:** las fórmulas mensuales de PBIX, HUB diario, Turno,
+  Histórico y Configuración, que se detallan en TABLERO y PRODUCTIVIDAD o
+  quedan bloqueadas por sus decisiones. Las pruebas usan base temporal; no se
+  autorizan escrituras en el piloto.
+
 ## 3. Actores y permisos
 
 | Actor | Puede | No puede |
@@ -149,6 +192,10 @@ corrige la referencia genérica de la v0.1: `panel.py` lee `CargaOrigen` y
 | R14 (v0.3) | Local distingue última hora completa con extracción conocida de cierre diario sin hora; Recepción usa el último corte diario completo y señala uno posterior incompleto; HUB muestra solo la versión diaria aceptada. Fechas de extracción/corte e importación no se confunden ni se mezclan entre áreas. | Decisiones de Daniel sobre resumen diario y última carga; TABLERO R01, R05, R09, R13 |
 | R15 (v0.3) | «Actualizar Recepción» solicita los cinco archivos de TABLERO en su formulario diario; «Actualizar HUB» solicita un XLSX y fecha en el formulario HUB **solo al existir ese flujo implementado**. Ambos enlaces se ofrecen solo a personal activo. El panel no cambia permisos, no escribe por GET ni acepta archivos directamente. | Confirmaciones de Daniel; TABLERO §3, R01 y v0.6 |
 | R16 (v0.3) | Quien solo tiene `ver_tablero` conserva consulta de Local y Recepción; no se le muestran cifras HUB ni se le habilita su carga. El personal activo puede ver las tres áreas y cargar donde exista formulario. La ampliación a Ricardo y Anderson requiere otra decisión. | TABLERO D02 y D06; aprobación del 28-dic-2026 |
+| R17 (v0.4, borrador) | El shell y la navegación siguen la estructura de la maqueta: marca e inicio, identidad real, avatar y cierre de sesión; menú `Turno`, `Histórico` y `Configuración` para edición y solo `Histórico` para consulta. No se reproduce el selector `Vista de maqueta` ni se confían permisos al cliente. La equivalencia de roles y permisos requiere D11. | Maqueta, cabecera y menú; decisión de Daniel del 2027-01-01 |
+| R18 (v0.4, borrador) | El inicio presenta `Resumen mensual de despacho` y `Último corte operativo`. El bloque operativo usa solo cortes completos y estados reales de Local y Recepción, con sus fechas y enlaces/drill a detalle; conserva las reglas v0.3 de no interpolar, no publicar parciales y separar fechas. El bloque mensual solo publica cifras cuando exista fuente y regla aprobadas en TABLERO; hasta entonces muestra un estado pendiente explícito y no datos de ejemplo. | Maqueta, `overview`; PANEL v0.3 R13–R16; D12 |
+| R19 (v0.4, borrador) | `Cargar SAP` abre el formulario protegido de TABLERO. `Gestionar turno` solo aparece cuando el flujo de Turno existe y está aprobado. Los botones son enlaces o formularios POST con permiso; GET no escribe y los lectores no ven acciones de edición. | Maqueta, `overview`; PANEL R15; AGENTS |
+| R20 (v0.4, borrador) | Antes de retirar la vista anterior, los bloques de fuentes, tabla de hojas, resumen de datos y accesos a Libro, Productividad y Movimientos se conservan en el acceso secundario «Fuentes y accesos» o en el destino que apruebe D11. Cada función actual mantiene ruta, permiso y prueba de acceso; no se elimina ningún enlace sin reemplazo verificado. | [Inventario](../inventario_rediseno_maqueta.md) §5; AGENTS |
 
 ## 6. Datos y validaciones
 
@@ -288,6 +335,21 @@ HUB se contrasta en TABLERO §7.5 con
 `src/etl/jobs/despacho_3005.py`, `limpiar_transformar_datos`.
 PANEL no replica esa función ni suma celdas del libro.
 
+### 7.10 Enfoque propuesto v0.4 (borrador)
+
+Reutilizar `mp360.html`, `base.html` y `productividad.css` como base del shell;
+la marca, el menú y el avatar se alimentan de la sesión y de los permisos
+efectivos. El inicio reutiliza `panel.py:resumen_local`, `resumen_diario`,
+`resumen_productividad`, `resumen_libro`, `resumen_movimientos` y
+`fuentes_libro`, y los servicios de lectura de `tablero.py`; PANEL no traslada
+cálculos ni crea modelos. El bloque mensual no consulta archivos PBIX mientras
+no exista un modelo/fuente aprobados. Las pruebas de vistas usan base temporal
+y datos controlados; el navegador se contrasta con las secciones citadas de la
+maqueta, sin copiar sus nombres, cifras ni el selector de rol. La
+[maqueta](../../docs/maqueta/Maqueta-Honda-Desempeno-General.html) y el
+[inventario](../inventario_rediseno_maqueta.md) fijan el alcance de cada
+tarea.
+
 ## 8. Criterios de aceptación
 
 | ID | Criterio verificable | Fuente | Tareas |
@@ -304,6 +366,9 @@ PANEL no replica esa función ni suma celdas del libro.
 | C10 (v0.3) | Local y Recepción aparecen primero con la fecha de **sus** fuentes aceptadas; Local muestra meta/proyección/real solo para una hora completa confirmada y, sin ella, el cierre diario como diario y «sin carga horaria». Recepción usa únicamente un corte diario completo con sus seis cifras de TABLERO; si hay corte incompleto posterior lo advierte sin publicar parciales. | R13–R14; TABLERO R01, R05, R09, C03, C07–C08 | V03 |
 | C11 (v0.3) | Solo personal activo ve «Actualizar Recepción», que abre el modo diario de carga completa y **rechaza sin escritura** un envío con cualquiera de los cinco crudos de R01 faltante. El modo parcial anterior sigue funcionando por separado. Los lectores no ven botones de carga. Se conservan enlaces secundarios del panel v0.2 y no hay escrituras por GET ni modelos nuevos. | R04, R13, R15 | V03 |
 | C12 (v0.3) | Tras T14, el personal ve HUB con fecha, 8368 para el 21-12 y 8366 y −2 para el 22-12 si ambos cortes se aceptaron; sin día anterior muestra «sin corte anterior». «Actualizar HUB» abre la carga protegida con fecha y XLSX. Quien solo consulta Local/Recepción no recibe cifras HUB por la restricción D06. Un error de un área no oculta las demás. | R13–R16; TABLERO C09–C10 | V04 |
+| C13 (v0.4, borrador) | El shell muestra marca, identidad real, avatar, cierre de sesión y la navegación que corresponde al rol aprobado; la marca vuelve al inicio. No existe el selector `Vista de maqueta`. Las rutas conservadas responden 200/403 según permiso y GET no escribe. | R17, R19; D11 | V05 |
+| C14 (v0.4, borrador) | El inicio muestra el bloque operativo con el último corte completo real de Local y Recepción, sus fechas y estados, sin parciales ni cifras de ejemplo; las tarjetas abren detalle cuando existe y los botones de carga solo aparecen con permiso y destino real. El bloque mensual no inventa datos y muestra estado pendiente hasta aprobación. | R18–R19; PANEL C10–C12; D12 | V06, V07 |
+| C15 (v0.4, borrador) | Fuentes, fechas, enlaces y accesos de v0.2/v0.3 siguen disponibles en «Fuentes y accesos» antes de retirar la vista anterior; no hay enlaces muertos ni funciones huérfanas. | R20; [inventario](../inventario_rediseno_maqueta.md) §5 | V05, V06, V08 |
 
 ## 9. Dudas abiertas
 
@@ -327,6 +392,11 @@ Dudas de la v0.2:
 | D08 (v0.3) | ¿Reemplazar la prioridad «Estado de fuentes» por las tres áreas, sin quitar las consultas existentes? | Aprobación de spec v0.3 | **Aprobada explícitamente por Daniel el 28-dic-2026.** |
 | D09 (v0.3) | ¿Dónde quedan las fuentes/otros módulos y qué lineamientos visuales MP se aplican? | Revisión con Alberto de jerarquía y recursos visuales; no usar identidad nueva inventada | **Diseño inicial aprobado con estilo actual y sin eliminar enlaces; ajustes visuales futuros pendientes de Alberto.** |
 | D10 (v0.3) | ¿Cuándo ofrecer HUB a Ricardo y Anderson y qué detalle diario les corresponde? | Decisión TABLERO D06 y autorización de permisos | **Acceso inicial solo a personal autorizado, aprobado el 28-dic-2026; ampliación a lectores pendiente.** |
+| D11 (v0.4) | ¿Qué permisos o condición definen editor y lector para la navegación nueva? ¿`is_staff` ve `Turno`/`Histórico`/`Configuración` y quien solo tiene `ver_tablero` ve únicamente `Histórico`, conservando o no Local/Recepción? ¿Dónde quedan «Fuentes y accesos» y las rutas técnicas? | Aprobación explícita de la spec y confirmación de permisos; no ampliar accesos por inferencia | **Bloquea V05–V07 y la ubicación de accesos.** |
+| D12 (v0.4) | ¿Qué fuente, período, agregación y reglas tienen `Local Lead`, `HUB Lead`, `Producción Local`, el selector de mes y el detalle diario mensual de la maqueta? ¿Cómo se obtiene y valida `REPORTE HDP_V3.pbix` frente al PBIX real? | Contraste operativo y spec de TABLERO; no usar cifras ni metas del ejemplo (incluido el modo demo) | **Bloquea V07 y T23.** |
+| D13 (v0.4) | ¿Qué ruta y contenido exacto tendrá «Fuentes y accesos» y qué enlaces muestra a cada rol: libro, movimientos, cierres, cargas técnicas y administración? | Aprobación de la spec y D11; inventario §3 y §5 | **Bloquea la ubicación definitiva del acceso secundario; no bloquea conservar las rutas actuales.** |
+| D14 (v0.4) | ¿Qué evidencia mínima exige el retiro de cada plantilla, hoja de estilos o selector heredado: pruebas automáticas, contraste en navegador y revisión de enlaces? | Aprobación de la spec y AGENTS; inventario §5 | **Bloquea V08.** |
+| D15 (v0.4) | ¿La carga de cierre de Productividad (`/cargar/`) y las consultas de cierres/versiones (`/cierres/`) quedan como acceso secundario o se integran después al modal `Cargar SAP`? | Decisión funcional conjunta PANEL–PRODUCTIVIDAD–TABLERO; conservar `/cargar/` mientras no se decida | **Bloquea solo su integración al modal; no su permanencia actual.** |
 
 ## 10. Historial de cambios
 
@@ -338,3 +408,4 @@ Dudas de la v0.2:
 | 2026-12-17 | 0.2 | Aprobación explícita de Daniel: inicio «Estado de fuentes», reemplazo en `/` de las siete tarjetas, estados legibles y fechas de los cortes cargados (D05–D07 confirmadas). | Daniel |
 | 2026-12-24 | 0.3 (borrador) | Prioriza Local, Recepción y HUB por último dato aceptado de cada área; botón para carga diaria de cinco crudos de Recepción y, tras T14, carga de un XLSX HUB. Mantiene acceso existente y deja la identidad visual detallada para Alberto. Cambia R02/R06/R12 solo para tarjetas nuevas; requiere aprobación explícita. | Daniel / OpenCode |
 | 2026-12-28 | 0.3 (aprobada) | Daniel aprueba expresamente ambas specs con HUB limitado a líneas y diferencia diaria calendario, visible solo para personal autorizado. V03 puede implementarse; V04 depende de V03 y T14 revisadas y mergeadas. La aprobación no autoriza escrituras en el piloto. | Daniel |
+| 2027-01-01 | 0.4 (borrador) | Propone shell, navegación y inicio según la maqueta, con datos reales de Local/Recepción y bloque mensual PBIX pendiente de decisión. Conserva R01–R16 y C01–C12 como historial; añade R17–R20, C13–C15 y D11–D15. Requiere aprobación explícita. | OpenCode |
